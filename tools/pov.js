@@ -1,7 +1,8 @@
 /* Point of view: every relationship label is worked out from where the signed-in
    family member stands. A viewer is one of
      {t:'line',n}            a person on the main line (ahnentafel number n)
-     {t:'col',c,g,br,name}   a relative g generations below the parents of line person c
+     {t:'col',c,g,ln,name}   a relative g generations below the parents of line person c;
+                            ln is their line of descent, from that couple's child down to themselves
      {t:'guest'}             someone visiting
    Needs gen, P, D, $, el and esc from the page. */
 const POV=(()=>{
@@ -49,7 +50,7 @@ const POV=(()=>{
     const s=k.sx||'u',kc=k.pos[0],kg=k.pos[1],id=V.t==='line',mc=id?V.n:V.c,mg=id?1:V.g;
     let x,y;
     if(id&&isAnc(mc,kc))return'Your '+word(0,kg+gen(mc)-gen(kc)-1,s);
-    if(mc===kc){x=mg;y=kg;if(!id&&V.br&&V.br===k.br){if(V.name===k.name)return'You';x--;y--}}
+    if(mc===kc){x=mg;y=kg;if(!id&&V.ln&&k.ln){let n=0;while(n<V.ln.length&&n<k.ln.length&&V.ln[n]===k.ln[n])n++;x-=n;y-=n}}
     else if(isAnc(kc,mc)){x=mg+gen(kc)-gen(mc);y=kg}
     else if(isAnc(mc,kc)){x=mg;y=kg+gen(mc)-gen(kc)}
     else return'';
@@ -63,13 +64,13 @@ const POV=(()=>{
   function set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}location.hash='';location.reload()}
   function picker(){
     const line=[1,3,2].filter(n=>P.has(n)).map(n=>({label:P.get(n).name,v:{t:'line',n}}));
-    const named=D.kin.filter(k=>k.liv&&k.pos).map(k=>({label:k.name,v:{t:'col',c:k.pos[0],g:k.pos[1],br:k.br,name:k.name}})).sort((a,b)=>a.label.localeCompare(b.label));
+    const named=D.kin.filter(k=>k.liv&&k.pos).map(k=>({label:k.name,v:{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}})).sort((a,b)=>a.label.localeCompare(b.label));
     const couples=[6,7,14,15,12,13,4,5].filter(c=>P.has(2*c)&&P.has(2*c+1)&&!P.get(2*c).ph&&!P.get(2*c+1).ph);
     const last=n=>n.replace(/^.*? (?=(Bax|Juppin|de |d')|[^ ]+$)/,'');
     const ov=el('div',{class:'pov-ov',role:'dialog','aria-modal':'true','aria-labelledby':'pov-h'});
     ov.innerHTML=`<div class="pov-card"><div class="eyebrow">Welcome</div><h2 id="pov-h">Who are you?</h2>
       <p class="pov-sub">Choose your name and the whole family is shown from where you stand.</p>
-      <div class="pov-list">${[...line,...named].map((o,i)=>`<button class="chip" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>
+      <input class="pov-find" type="search" placeholder="Type your name" aria-label="Find your name"><div class="pov-list">${[...line,...named].map((o,i)=>`<button class="chip" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>
       <div class="pov-other"><h3>Not on the list?</h3>
         <label>I descend from<select id="pov-c">${couples.map(c=>`<option value="${c}">${esc(P.get(2*c).name)} and ${esc(P.get(2*c+1).name)}</option>`).join('')}</select></label>
         <label>as their<select id="pov-g"><option value="1">child</option><option value="2" selected>grandchild</option><option value="3">great-grandchild</option><option value="4">great-great-grandchild</option></select></label>
@@ -80,14 +81,16 @@ const POV=(()=>{
     ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>set(all[+b.dataset.i].v));
     ov.querySelector('#pov-go').onclick=()=>set({t:'col',c:+ov.querySelector('#pov-c').value,g:+ov.querySelector('#pov-g').value});
     ov.querySelector('#pov-guest').onclick=()=>set({t:'guest'});
+    ov.querySelector('.pov-find').oninput=e=>{const q=e.target.value.toLowerCase();ov.querySelectorAll('[data-i]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))};
     if(chosen)ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()});
-    const f=ov.querySelector('button');if(f)f.focus();
+    ov.querySelector('.pov-find').focus();
   }
   function start(){
     const st=el('style',{});st.textContent=`.pov-ov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(4,7,15,.82);backdrop-filter:blur(10px);overflow:auto}
 .pov-card{width:min(680px,100%);background:var(--panel,#0d1526);border:1px solid rgba(200,214,240,.14);border-radius:18px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .pov-card h2{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:30px;margin:6px 0 6px}
 .pov-sub{color:var(--mut,#93a0b8);margin:0 0 18px;font-size:15px}
+.pov-find{width:100%;font:inherit;font-size:15px;color:#e8edf7;background:rgba(200,214,240,.06);border:1px solid rgba(200,214,240,.18);border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .pov-list{display:flex;flex-wrap:wrap;gap:8px;max-height:38vh;overflow:auto}
 .pov-other{margin-top:22px;padding-top:18px;border-top:1px solid rgba(200,214,240,.12);display:grid;gap:10px}
 .pov-other h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut,#93a0b8);font-weight:500}
@@ -103,6 +106,6 @@ const POV=(()=>{
     if(!chosen)picker();
     else if(!isDavid&&!location.hash.slice(1))try{focusPerson(home())}catch(e){}
   }
-  return{rel,kin,kinLine,one,start,isDavid};
+  return{rel,kin,kinLine,one,start,isDavid,picker,meName};
 })();
 const relName=a=>POV.rel(a);

@@ -48,6 +48,8 @@ sub("esc(x===1?'You':((P.get(x)||{}).name||'?').split(' ')[0])", "esc(x===1?POV.
 sub("""<div class="rank">${esc(k.rel||'')}</div>""", """<div class="rank">${esc(POV.kinLine(k))}</div>""")
 sub("<br><span>${esc(k.rel||'')}${k.sp?", "<br><span>${esc(POV.kinLine(k))}${k.sp?")
 sub("\nshow(location.hash.slice(1)||'net',false);", "\nshow(location.hash.slice(1)||'net',false);POV.start();")
+i = h.rindex("</script>")  # the other styles load after the main page script
+h = h[:i] + open(HERE + "/classic.js", encoding="utf-8").read() + h[i:]
 sub("<title>Bax Finney Lineage</title>", "<title>Bax de Savignac and Finney</title>")
 
 assert "—" not in h
