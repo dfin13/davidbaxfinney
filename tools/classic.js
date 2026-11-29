@@ -1,4 +1,4 @@
-/* A second style for the same archive: "Classic", a calm light reading view.
+/* A second style for the same archive: "Classic", a plain reading view on airmail paper and ink.
    Styles are chosen per browser (localStorage 'fp.style'); add a new one by
    giving it a name in STYLES and a draw function. Needs D, P, POV, gen, esc, el. */
 ;(()=>{
@@ -14,28 +14,28 @@
   const yrs=x=>x.b||x.d?`${x.b||'?'} to ${x.d||(x.b&&x.b>1925?'':'?')}`.replace(/ to $/,''):'';
   const people=[...P.values()].filter(p=>!p.ph).sort((a,b)=>a.ahn-b.ahn);
   const prof=a=>((D.profiles||[]).find(x=>x.ahn===a)||{}).text;
-  const st=el('style',{});st.textContent=`#classic{position:fixed;inset:0;z-index:80;overflow:auto;background:#f6f1e7;color:#2a241c;font:17px/1.6 Georgia,'Iowan Old Style',serif;color-scheme:light}
+  const st=el('style',{});st.textContent=`#classic{position:fixed;inset:0;z-index:80;overflow:auto;background:#E9EEF0;color:#14233B;font:16px/1.55 Geist,system-ui,sans-serif;color-scheme:light}
 #classic *{box-sizing:border-box}
-#classic header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px max(16px,calc(50% - 520px));background:#f6f1e7ee;backdrop-filter:blur(6px);border-bottom:1px solid #d9cfbc}
+#classic header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px max(16px,calc(50% - 520px));background:#E9EEF0ee;backdrop-filter:blur(6px);border-bottom:1px solid #B9C6CC}
 #classic h1{font:500 22px Fraunces,Georgia,serif;margin:0 auto 0 0}
 #classic nav{display:flex;gap:4px;flex-wrap:wrap}
-#classic button{font:500 14px Geist,system-ui,sans-serif;color:#5b4a2f;background:none;border:1px solid #cdbf9f;border-radius:999px;padding:7px 14px;cursor:pointer}
-#classic button[aria-selected=true],#classic button:hover{background:#2a241c;color:#f6f1e7;border-color:#2a241c}
-#classic button:focus-visible,#classic input:focus-visible,#classic a:focus-visible{outline:2px solid #8a5a1c;outline-offset:2px}
-#classic input{font:15px Geist,system-ui,sans-serif;padding:8px 14px;border:1px solid #cdbf9f;border-radius:999px;background:#fffdf8;color:inherit;width:min(240px,100%)}
+#classic button{font:500 14px Geist,system-ui,sans-serif;color:#14233B;background:none;border:1px solid #B9C6CC;border-radius:6px;padding:7px 14px;cursor:pointer}
+#classic button[aria-selected=true],#classic button:hover{background:#14233B;color:#E9EEF0;border-color:#14233B}
+#classic button:focus-visible,#classic input:focus-visible,#classic a:focus-visible{outline:2px solid #2F6B4F;outline-offset:2px}
+#classic input{font:15px Geist,system-ui,sans-serif;padding:8px 14px;border:1px solid #B9C6CC;border-radius:6px;background:#FBFCFC;color:inherit;width:min(240px,100%)}
 #classic main{max-width:1040px;margin:0 auto;padding:22px 16px 80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
-#classic h2{font:500 13px Geist,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a7650;margin:26px 0 8px;padding-bottom:6px;border-bottom:1px solid #d9cfbc}
+#classic h2{font:500 15px Geist,system-ui,sans-serif;color:#55677A;margin:26px 0 8px;padding-bottom:6px;border-bottom:1px solid #B9C6CC}
 #classic h2:first-child{margin-top:0}
 #classic ul{list-style:none;margin:0;padding:0}
 #classic li a{display:block;padding:8px 10px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer}
-#classic li a:hover,#classic li a.on{background:#ebe2cf}
-#classic li small,#classic .rel{font:13px Geist,system-ui,sans-serif;color:#8a7650;display:block}
-#c-card{position:sticky;top:86px;background:#fffdf8;border:1px solid #d9cfbc;border-radius:14px;padding:26px;max-height:calc(100vh - 110px);overflow:auto}
+#classic li a:hover,#classic li a.on{background:#D9E2E6}
+#classic li small,#classic .rel{font:13px Geist,system-ui,sans-serif;color:#55677A;display:block}
+#c-card{position:sticky;top:86px;background:#FBFCFC;border:1px solid #B9C6CC;border-radius:8px;padding:26px;max-height:calc(100vh - 110px);overflow:auto}
 #c-card h3{font:500 30px/1.15 Fraunces,Georgia,serif;margin:4px 0 4px;text-wrap:balance}
-#c-card .yrs{color:#8a5a1c;margin-bottom:12px}
+#c-card .yrs{color:#2F6B4F;margin-bottom:12px}
 #c-card p{margin:0 0 14px}
 #c-card .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-#classic .story{padding:14px 0;border-bottom:1px solid #e4dac6}
+#classic .story{padding:14px 0;border-bottom:1px solid #CBD6DB}
 #classic .story b{font:500 20px Fraunces,Georgia,serif;display:block}
 @media(max-width:760px){#classic main{grid-template-columns:1fr}#c-card{position:static;max-height:none;order:-1}}`;
   document.head.appendChild(st);
@@ -52,15 +52,15 @@
   function list(){
     const box=$c('#c-list');let h='';
     if(tab==='line'){const by={};people.forEach(p=>{if(hit(p.name+' '+(p.full||'')))(by[gen(p.ahn)]=by[gen(p.ahn)]||[]).push(p)});
-      Object.keys(by).forEach(g=>{const t=+g===0?'David':GEN[g]||(g-2)+' times great-grandparents';h+=`<h2>${POV.isDavid||+g===0?t:"David's "+t.toLowerCase()}</h2><ul>`+by[g].map(p=>`<li><a data-a="${p.ahn}" tabindex="0"><span>${esc(p.name)}</span><small>${esc(POV.rel(p.ahn))}${yrs(p)?' · '+yrs(p):''}</small></a></li>`).join('')+'</ul>'})}
+      Object.keys(by).forEach(g=>{const t=+g===0?'David':GEN[g]||(g-2)+' times great-grandparents';h+=`<h2>${POV.isDavid||+g===0?t:"David's "+t.toLowerCase()}</h2><ul>`+by[g].map(p=>`<li><a data-a="${p.ahn}" tabindex="0"><span>${esc(p.name)}</span><small>${esc(POV.rel(p.ahn))}${yrs(p)?', '+yrs(p):''}</small></a></li>`).join('')+'</ul>'})}
     else if(tab==='kin'){const by=new Map();D.kin.forEach((k,i)=>{if(hit(k.name))(by.get(k.near)||by.set(k.near,[]).get(k.near)).push([k,i])});
       [...by.keys()].sort((a,b)=>a-b).forEach(a=>{h+=`<h2>Around ${esc((P.get(a)||{}).name||'')}</h2><ul>`+by.get(a).map(([k,i])=>`<li><a data-k="${i}" tabindex="0"><span>${esc(k.name)}</span><small>${esc(POV.kinLine(k))}</small></a></li>`).join('')+'</ul>'})}
-    else h=D.stories.filter(s=>hit(s.title+' '+s.text+' '+(s.place||''))).sort((a,b)=>(a.year||0)-(b.year||0)).map(s=>`<div class="story"><b>${esc(s.title)}</b><span class="rel">${s.year||''}${s.place?' · '+esc(s.place):''}</span>${esc(s.text)}</div>`).join('');
+    else h=D.stories.filter(s=>hit(s.title+' '+s.text+' '+(s.place||''))).sort((a,b)=>(a.year||0)-(b.year||0)).map(s=>`<div class="story"><b>${esc(s.title)}</b><span class="rel">${s.year||''}${s.place?', '+esc(s.place):''}</span>${esc(s.text)}</div>`).join('');
     box.innerHTML=h||'<p>No one by that name.</p>';
   }
   const link=(a,label)=>P.has(a)&&!P.get(a).ph?`<button data-a="${a}">${label}: ${esc(P.get(a).name)}</button>`:'';
   function person(a){const p=P.get(a);if(!p)return;const kin=D.kin.filter(k=>k.near===a);
-    $c('#c-card').innerHTML=`<span class="rel">${esc(POV.rel(a))}</span><h3>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?' · born at '+esc(p.bp):''}</div>
+    $c('#c-card').innerHTML=`<span class="rel">${esc(POV.rel(a))}</span><h3>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?', born at '+esc(p.bp):''}</div>
       ${p.occ?`<p><i>${esc(p.occ)}</i></p>`:''}<p>${esc(prof(a)||p.note||'')}</p>
       <div class="go">${link(a*2,'Father')}${link(a*2+1,'Mother')}${a>1?link(Math.floor(a/2),'Child'):''}</div>
       ${kin.length?`<h2>Brothers, sisters and cousins</h2><ul>${kin.map(k=>`<li><a data-k="${D.kin.indexOf(k)}" tabindex="0">${esc(k.name)}<small>${esc(POV.kinLine(k))}</small></a></li>`).join('')}</ul>`:''}`;

@@ -12,7 +12,7 @@ The private family portal served at davidbaxfinney.com.
 ## Publish a new version
 
 ```
-python3 -I tools/build_portal.py /path/to/lineage.html /path/to/portal_kin.json
+python3 -I tools/build_portal.py /path/to/lineage.html /path/to/portal_kin.json /path/to/more.json ...
 node tools/lock.mjs
 git add public/portal.bin && git commit -m "Update the archive" && git push
 ```

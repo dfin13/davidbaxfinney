@@ -1,9 +1,11 @@
 """Turn the private family explorer into the portal page.
 
-    python3 -I tools/build_portal.py EXPLORER.html [KIN.json] > nothing; writes build/portal.html
+    python3 -I tools/build_portal.py EXPLORER.html [EXTRA.json ...]      writes build/portal.html
 
 EXPLORER.html is the single-file explorer kept outside this repository.
-KIN.json (optional) holds {"add": [relatives], "patch": {name: fields}}.
+Each EXTRA.json layers more family onto it, in order. Any of these keys:
+  "add" or "kin": [relatives]        "patch": {relative's name: fields}
+  "people": [direct ancestors by ahnentafel number]   "fill": [{ahn, missing fields}]
 No family data lives in this repository: only build/portal.html (ignored by git)
 and its encrypted form, public/portal.bin, ever hold it.
 """
@@ -11,7 +13,7 @@ import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = sys.argv[1]
-extra = json.load(open(sys.argv[2], encoding="utf-8")) if len(sys.argv) > 2 else {}
+extras = [json.load(open(f, encoding="utf-8")) for f in sys.argv[2:]]
 h = open(src, encoding="utf-8").read()
 
 
@@ -30,10 +32,31 @@ for k in D["kin"]:
     m = re.match(r"(half-)?(brother|sister) of ", k.get("rel") or "", re.I)
     if m:  # a sibling of someone on the main line
         k["pos"], k["sx"] = [k["near"], 1], "m" if m.group(2).lower() == "brother" else "f"
-    k.update(extra.get("patch", {}).get(k["name"], {}))
-have = {(k["name"].lower(), k["near"]) for k in D["kin"]}
-ahns = {p["ahn"] for p in D["people"]}
-D["kin"] += [k for k in extra.get("add", []) if (k["name"].lower(), k["near"]) not in have and k["near"] in ahns]
+seen = {p["ahn"]: p for p in D["people"]}
+for x in extras:
+    for p in x.get("people", []):  # new ancestors, and names for those shown as not yet named
+        if p["ahn"] not in seen or seen[p["ahn"]].get("ph"):
+            if p["ahn"] in seen:
+                D["people"].remove(seen[p["ahn"]])
+            seen[p["ahn"]] = p
+            D["people"].append(p)
+    for f in x.get("fill", []):
+        for key, v in f.items():
+            if f["ahn"] in seen and key != "ahn":
+                seen[f["ahn"]].setdefault(key, v)
+    for k in D["kin"]:
+        k.update(x.get("patch", {}).get(k["name"], {}))
+    for k in x.get("add", []) + x.get("kin", []):
+        same = [o for o in D["kin"] if o["name"].lower() == k["name"].lower()]  # one person reached by two routes
+        if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
+            continue
+        D["kin"].append(k)
+for a in sorted(seen):  # keep every line unbroken down to the family
+    c = a // 2
+    while c > 7 and c not in seen:
+        seen[c] = {"ahn": c, "name": "Not yet named", "ph": True}
+        D["people"].append(seen[c])
+        c //= 2
 
 txt = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 assert not re.search(r'"rel":"your ', txt), "a relationship is still written from one person's side"

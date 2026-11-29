@@ -72,7 +72,7 @@ const POV=(()=>{
     const couples=[6,7,14,15,12,13,4,5].filter(c=>P.has(2*c)&&P.has(2*c+1)&&!P.get(2*c).ph&&!P.get(2*c+1).ph);
     const last=n=>n.replace(/^.*? (?=(Bax|Juppin|de |d')|[^ ]+$)/,'');
     const ov=el('div',{class:'pov-ov',role:'dialog','aria-modal':'true','aria-labelledby':'pov-h'});
-    ov.innerHTML=`<div class="pov-card"><div class="eyebrow">Welcome</div><h2 id="pov-h">Who are you?</h2>
+    ov.innerHTML=`<div class="pov-card"><h2 id="pov-h">Who are you?</h2>
       <p class="pov-sub">Choose your name and the whole family is shown from where you stand.</p>
       <input class="pov-find" type="search" placeholder="Type your name" aria-label="Find your name"><div class="pov-list">${[...line,...named].map((o,i)=>`<button class="chip" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>
       <div class="pov-other"><h3>Not on the list?</h3>
@@ -90,14 +90,14 @@ const POV=(()=>{
     ov.querySelector('.pov-find').focus();
   }
   function start(){
-    const st=el('style',{});st.textContent=`.pov-ov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(4,7,15,.82);backdrop-filter:blur(10px);overflow:auto}
-.pov-card{width:min(680px,100%);background:var(--panel,#0d1526);border:1px solid rgba(200,214,240,.14);border-radius:18px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+    const st=el('style',{});st.textContent=`.pov-ov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(4,7,15,.9);overflow:auto}
+.pov-card{width:min(680px,100%);background:var(--panel,#0d1526);border:1px solid rgba(200,214,240,.14);border-radius:10px;padding:28px}
 .pov-card h2{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:30px;margin:6px 0 6px}
 .pov-sub{color:var(--mut,#93a0b8);margin:0 0 18px;font-size:15px}
 .pov-find{width:100%;font:inherit;font-size:15px;color:#e8edf7;background:rgba(200,214,240,.06);border:1px solid rgba(200,214,240,.18);border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .pov-list{display:flex;flex-wrap:wrap;gap:8px;max-height:38vh;overflow:auto}
 .pov-other{margin-top:22px;padding-top:18px;border-top:1px solid rgba(200,214,240,.12);display:grid;gap:10px}
-.pov-other h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut,#93a0b8);font-weight:500}
+.pov-other h3{margin:0;font-size:15px;font-weight:500}
 .pov-other label{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--mut,#93a0b8)}
 .pov-other select{font:inherit;font-size:15px;background:rgba(200,214,240,.06);border:1px solid rgba(200,214,240,.18);border-radius:10px;padding:9px 10px;color:#e8edf7;width:100%;min-width:0}
 .pov-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.chip.ghost{opacity:.75}
