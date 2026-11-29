@@ -4,10 +4,14 @@
      {t:'col',c,g,ln,name}   a relative g generations below the parents of line person c;
                             ln is their line of descent, from that couple's child down to themselves
      {t:'guest'}             someone visiting
+     {t:'name',name}         as stored at sign-in, resolved below
    Needs gen, P, D, $, el and esc from the page. */
 const POV=(()=>{
   const KEY='fp.viewer';
   let V=null;try{V=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(V&&V.t==='name'){ /* set at sign-in: find where that person stands */
+    const n=[1,2,3].find(a=>P.has(a)&&P.get(a).name===V.name),k=D.kin.find(k=>k.name===V.name&&k.pos);
+    V=n?{t:'line',n}:k?{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}:null}
   const chosen=!!V;V=V||{t:'line',n:1};
   const isDavid=V.t==='line'&&V.n===1;
   const W={par:{m:'father',f:'mother',u:'parent'},ch:{m:'son',f:'daughter',u:'child'},sib:{m:'brother',f:'sister',u:'brother or sister'},unc:{m:'uncle',f:'aunt',u:'uncle or aunt'},nep:{m:'nephew',f:'niece',u:'nephew or niece'}};

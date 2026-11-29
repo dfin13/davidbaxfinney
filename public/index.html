@@ -17,10 +17,11 @@ main{position:relative;width:min(420px,100%);background:rgba(13,21,38,.82);backd
 .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 h1{font:500 34px/1.12 Fraunces,Georgia,serif;margin:10px 0 10px;text-wrap:balance}
 p{color:var(--mut);margin:0 0 22px;font-size:15px}
-label{display:block;font-size:13px;color:var(--mut);margin-bottom:7px}
+label{display:block;font-size:13px;color:var(--mut);margin:14px 0 7px}
+small{display:block;font-size:12.5px;color:var(--mut);margin-top:6px;opacity:.85}
 input{width:100%;font:inherit;color:var(--text);background:rgba(200,214,240,.06);border:1px solid rgba(200,214,240,.2);border-radius:12px;padding:13px 14px;outline:none}
 input:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px rgba(230,201,138,.18)}
-button{width:100%;margin-top:14px;font:500 15px Geist,system-ui,sans-serif;color:#1a1408;background:var(--gold);border:0;border-radius:12px;padding:13px;cursor:pointer;transition:filter .15s}
+button{width:100%;margin-top:20px;font:500 15px Geist,system-ui,sans-serif;color:#1a1408;background:var(--gold);border:0;border-radius:12px;padding:13px;cursor:pointer;transition:filter .15s}
 button:hover{filter:brightness(1.08)}button:disabled{opacity:.6;cursor:progress}
 button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 #msg{min-height:22px;margin:14px 0 0;font-size:14px;color:#f0a8a0}
@@ -33,44 +34,56 @@ footer{margin-top:18px;font-size:13px;color:var(--mut)}
 <main>
   <div class="eyebrow">Private</div>
   <h1>The family archive</h1>
-  <p>Our people, their journeys and their stories, kept for the family. Enter the family password to come in.</p>
+  <p>Our people, their journeys and their stories, kept for the family. Sign in to see them from your own place in the tree.</p>
   <form id="f">
-    <label for="pw">Family password</label>
-    <input id="pw" type="password" autocomplete="current-password" required autofocus>
-    <button id="go" type="submit">Enter</button>
+    <label for="un">Your login</label>
+    <input id="un" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    <small>First name, last initial, year you were born. Example: MarieD1950</small>
+    <label for="pw">Your password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <small>Your father's first name and the year your mother was born. Example: Paul1925</small>
+    <button id="go" type="submit">Sign in</button>
     <p id="msg" role="alert"></p>
   </form>
-  <footer>Family and no password yet? Ask David.</footer>
+  <footer>Capitals, accents and hyphens do not matter. Not working? Ask David to add you.</footer>
 </main>
 <script>
-/* The archive is stored locked (public/portal.bin, written by tools/lock.mjs):
-   "FP1" + salt(16) + nonce(12) + AES-256-GCM(gzip(page)), key = PBKDF2-SHA256, 600,000 rounds.
-   Nothing is sent anywhere: the password opens the file here, in this browser. */
+/* Sign-in is checked by the family's own server (see public/site.json), which
+   locks a login for 15 minutes after 5 wrong tries. A correct sign-in returns the
+   key to the locked archive, public/portal.bin: "FP2" + nonce(12) + AES-256-GCM(gzip(page)). */
 (()=>{
-const ROUNDS=600000,KEY='fp.key',$=id=>document.getElementById(id);
+const KEY='fp.key',$=id=>document.getElementById(id);
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let file;
 const load=()=>file||(file=fetch('portal.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('missing');return r.arrayBuffer()}).then(b=>new Uint8Array(b)));
-async function keyFrom(pw,salt){
-  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:ROUNDS,hash:'SHA-256'},base,256));
+async function signIn(user,pass){
+  const cfg=await fetch('site.json').then(r=>r.json());
+  const r=await fetch(cfg.api+'/rest/v1/rpc/sign_in',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({p_user:plain(user),p_pass:plain(pass)})});
+  if(!r.ok)throw new Error('down');
+  return r.json();
 }
-async function open(raw){
+async function show(key){
   const f=await load();
-  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-  const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:f.slice(19,31)},key,f.slice(31));
+  const k=await crypto.subtle.importKey('raw',b64(key),'AES-GCM',false,['decrypt']);
+  const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:f.slice(3,15)},k,f.slice(15));
   const page=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  try{sessionStorage.setItem(KEY,btoa(String.fromCharCode(...raw)))}catch(e){}
+  try{sessionStorage.setItem(KEY,key)}catch(e){}
   document.open();document.write(page);document.close();
 }
 $('f').addEventListener('submit',async e=>{
-  e.preventDefault();const go=$('go'),msg=$('msg');msg.textContent='';go.disabled=true;go.textContent='Opening';
-  try{const f=await load();await open(await keyFrom($('pw').value,f.slice(3,19)))}
-  catch(err){msg.textContent=err.message==='missing'?'The archive is not here yet. Please try again later.':'That password did not open the archive.';go.disabled=false;go.textContent='Enter';$('pw').select()}
+  e.preventDefault();const go=$('go'),msg=$('msg');msg.textContent='';go.disabled=true;go.textContent='Signing in';
+  try{
+    const a=await signIn($('un').value,$('pw').value);
+    if(a.ok){try{localStorage.setItem('fp.viewer',JSON.stringify({t:'name',name:a.person}))}catch(e){}await show(a.key);return}
+    msg.textContent=a.locked?`Too many tries. This login is paused for ${a.minutes} minutes.`:a.busy?'Please wait a few minutes and try again.':a.left?`That did not match. ${a.left} ${a.left===1?'try':'tries'} left.`:'That login and password did not match.';
+  }catch(err){msg.textContent=err.message==='missing'?'The archive is not here yet. Please try again later.':'Could not reach the sign-in service. Please try again.'}
+  go.disabled=false;go.textContent='Sign in';$('pw').select();
 });
 /* stay signed in for this browser tab */
 (async()=>{let k;try{k=sessionStorage.getItem(KEY)}catch(e){}
-  if(k)try{await open(Uint8Array.from(atob(k),c=>c.charCodeAt(0)))}catch(e){try{sessionStorage.removeItem(KEY)}catch(_){}}})();
-/* a quiet field of stars */
+  if(k)try{await show(k)}catch(e){try{sessionStorage.removeItem(KEY)}catch(_){}}})();
+
 (()=>{const c=$('sky'),x=c.getContext('2d');if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   let w,h,s=[];const fit=()=>{const d=devicePixelRatio||1;w=c.width=innerWidth*d;h=c.height=innerHeight*d;s=Array.from({length:Math.round(innerWidth*innerHeight/9000)},()=>({x:Math.random()*w,y:Math.random()*h,r:(Math.random()*1.1+.3)*d,p:Math.random()*6.28,v:.3+Math.random()*.7}))};
   fit();addEventListener('resize',fit);
