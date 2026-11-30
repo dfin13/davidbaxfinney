@@ -1,16 +1,7 @@
-/* A second style for the same archive: "Classic", a plain reading view on airmail paper and ink.
-   Styles are chosen per browser (localStorage 'fp.style'); add a new one by
-   giving it a name in STYLES and a draw function. Needs D, P, POV, gen, esc, el. */
+/* The "Classic" style: a plain reading view on airmail paper and ink.
+   Needs FPStyle (styles.js), D, P, POV, gen, esc, el. */
 ;(()=>{
-  const KEY='fp.style',STYLES={stars:'Constellation',classic:'Classic'};
-  let style='stars';try{style=localStorage.getItem(KEY)||'stars'}catch(e){}
-  if(!STYLES[style])style='stars';
-  const setStyle=s=>{try{localStorage.setItem(KEY,s)}catch(e){}location.reload()};
-  const next=()=>{const k=Object.keys(STYLES);return k[(k.indexOf(style)+1)%k.length]};
-  const bar=document.querySelector('header.bar'),ask=document.getElementById('askbar');
-  if(bar){const b=el('button',{class:'pov-me',title:'Change how the archive looks'},STYLES[style]);b.onclick=()=>setStyle(next());bar.insertBefore(b,ask)}
-  if(style!=='classic')return;
-
+  if(FPStyle.current!=='classic')return;
   const yrs=x=>x.b||x.d?`${x.b||'?'} to ${x.d||(x.b&&x.b>1925?'':'?')}`.replace(/ to $/,''):'';
   const people=[...P.values()].filter(p=>!p.ph).sort((a,b)=>a.ahn-b.ahn);
   const prof=a=>((D.profiles||[]).find(x=>x.ahn===a)||{}).text;
@@ -42,11 +33,11 @@
   const root=el('div',{id:'classic'});
   root.innerHTML=`<header><h1>Bax de Savignac &amp; Finney</h1><input id="c-q" type="search" placeholder="Find anyone" aria-label="Find anyone">
     <nav><button data-t="line" aria-selected="true">Ancestors</button><button data-t="kin">Relatives</button><button data-t="stories">Stories</button></nav>
-    <button id="c-me"></button><button id="c-style">Style: Classic</button></header>
+    <button id="c-me"></button><button id="c-style">Style</button></header>
     <main><section id="c-list"></section><aside id="c-card" aria-live="polite"></aside></main>`;
   document.body.appendChild(root);
   const $c=id=>root.querySelector(id);let tab='line',q='';
-  $c('#c-me').textContent='Viewing as '+POV.meName();$c('#c-me').onclick=POV.picker;$c('#c-style').onclick=()=>setStyle(next());
+  $c('#c-me').textContent='Viewing as '+POV.meName();$c('#c-me').onclick=POV.picker;$c('#c-style').onclick=FPStyle.choose;
   const hit=s=>!q||s.toLowerCase().includes(q);
   const GEN=['','Parents','Grandparents','Great-grandparents'];
   function list(){
