@@ -69,6 +69,15 @@ lines[di] = "const D=" + txt + ";"
 h = "\n".join(lines)
 
 # ---------- page ----------
+# refined origins: the data goes in before the breakdown code; the two places that show a breakdown use it
+ORIGP = os.path.join(os.path.dirname(os.path.abspath(src)), "origins_refined.json")
+if os.path.exists(ORIGP):
+    O = json.load(open(ORIGP, encoding="utf-8"))
+    o = json.dumps({k: O[k] for k in ("taxonomy", "groups", "aliases", "terminal", "people")}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    sub("const MIXC=new Map();", "const ORIG=" + o + ";\n" + open(HERE + "/origins.js", encoding="utf-8").read() + "\nconst MIXC=new Map();")
+    sub("const m=mixOf(a);if(m&&!p.ph)L+=mixHTML(m,", "const m=mixOf(a);if(m&&!p.ph)L+=ORIGF.html(a,")
+    sub("${mixHTML(mm,' ')", "${ORIGF.html(1,' ')")
+    sub("ORIGF.html(a,p.mix&&a<=3?'Ancestry, from DNA':'Ancestry, from the family tree')", "ORIGF.html(a,a<=7?'Ancestry, from DNA and records':'Ancestry, from the family tree')")
 if os.path.exists(HERE + "/starmap.py"):  # how the star map draws the living, the unknown and the distant
     scope = {}
     exec(open(HERE + "/starmap.py", encoding="utf-8").read(), scope)

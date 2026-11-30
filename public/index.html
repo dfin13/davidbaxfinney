@@ -175,9 +175,9 @@ async function show(key){
   document.open();document.write(page);document.close();
 }
 function remember(a,keep){
-  ['fp.key','fp.token','fp.person','fp.until'].forEach(drop);
+  ['fp.key','fp.token','fp.person','fp.until','fp.pkey','fp.pfile'].forEach(drop);
   const box=keep?localStorage:sessionStorage;
-  try{box.setItem('fp.key',a.key);box.setItem('fp.token',a.token||'');box.setItem('fp.person',a.person);if(keep)box.setItem('fp.until',String(Date.now()+DAYS*864e5))}catch(e){}
+  try{box.setItem('fp.key',a.key);box.setItem('fp.token',a.token||'');box.setItem('fp.person',a.person);if(a.pkey){box.setItem('fp.pkey',a.pkey);box.setItem('fp.pfile',a.pfile)}if(keep)box.setItem('fp.until',String(Date.now()+DAYS*864e5))}catch(e){}
   try{localStorage.setItem('fp.lang',lang)}catch(e){}
 }
 $('f').addEventListener('submit',async e=>{
@@ -193,7 +193,7 @@ $('f').addEventListener('submit',async e=>{
   again();$('pw').select();
 });
 /* already signed in: open straight away, with no flash of the form */
-(async()=>{const until=+read('fp.until');if(until&&until<Date.now()){['fp.key','fp.token','fp.person','fp.until'].forEach(drop);return}
+(async()=>{const until=+read('fp.until');if(until&&until<Date.now()){['fp.key','fp.token','fp.person','fp.until','fp.pkey','fp.pfile'].forEach(drop);return}
   const k=read('fp.key');if(!k)return;document.body.classList.add('opening');
   try{await show(k)}catch(e){drop('fp.key');document.body.classList.remove('opening')}})();
 })();
