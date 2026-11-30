@@ -76,10 +76,10 @@ const ORIGF=(()=>{
     const B=Object.entries(r.broad).filter(e=>e[1]>=.05).sort((x,y)=>y[1]-x[1]).map(([g,v])=>{const G=GRP[g]||GRP.nt,N=r.names&&r.names[g];return{g,v,c:col(g),name:N?L(N.en,N.fr):L(G.name,G.name_fr||G.name)}});if(!B.length)return'';
     const dna=r.dna?Object.entries(r.dna.measured).filter(e=>e[1]>0).sort((x,y)=>y[1]-x[1]).map(([l,v])=>({v,c:col(kwg(l)),name:l})):null;
     const plain=x=>`<span class="og-d"><i style="background:${x.c}"></i>${esc(x.name)} <b>${f(x.v)}%</b></span>`;
-    return`<div class="sec og"><h3>${label||L('Ancestry','Origines')}</h3>
-      <div class="og-v" data-v="best">${view(B,x=>groupRow(x,r.specific,r.notes))}</div>
+    return`<div class="sec og"><div class="og-h"><h3>${label||L('Ancestry','Origines')}</h3>${dna?`<div class="og-tg" role="group" aria-label="${L('Which figures','Quels chiffres')}"><button type="button" data-v="best" aria-pressed="true">${L('Best estimate','Meilleure estimation')}</button><button type="button" data-v="dna" aria-pressed="false">${L('23andMe report','Rapport 23andMe')}</button></div>`:''}</div>
+      <div class="og-v" data-v="best">${view(B,x=>groupRow(x,r.specific,null))}</div>
       ${dna?`<div class="og-v" data-v="dna" hidden>${view(dna,plain)}</div>`:''}
-      ${dna?`<p class="og-foot"><button type="button" class="og-sw">${L('DNA as reported','ADN tel que rapporté')}</button></p>`:''}</div>`}
+</div>`}
   /* the working notes (reasons, evidence grades, ranges) stay in the vault; the page shows the findings */
   const st=el('style',{});st.textContent=`.og [hidden]{display:none!important}
 .og .og-key{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:flex-start}
@@ -108,7 +108,12 @@ const ORIGF=(()=>{
 .og-bar>span[data-g]{cursor:pointer}
 .og-smb:focus-visible,.og-g summary:focus-visible,.og-sw:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .og-seg:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.og-foot{font-size:12.5px;color:var(--mut);margin:10px 0 0}.og-sw{font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+.og-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.og-h h3{margin-right:auto}
+.og-tg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px;flex:none}
+.og-tg button{font:inherit;font-size:12px;line-height:1;padding:6px 11px;border:0;border-radius:999px;background:none;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+.og-tg button[aria-pressed=true]{background:var(--fg);color:var(--bg,var(--ink))}
+.og-tg button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.og-v{transition:opacity .2s}
 @media (prefers-reduced-motion:reduce){.og-chev{transition:none}}`;
   document.head.appendChild(st);
   const toggle=(sec,id)=>{const p=sec.querySelector('#'+id);if(!p)return;const open=p.hidden;p.hidden=!open;
@@ -125,7 +130,7 @@ const ORIGF=(()=>{
     if(ps){toggle(sec,ps.parentNode.dataset.of);return}
     const s=e.target.closest('.og-bar>span[data-g]');        /* a big segment opens its group */
     if(s){const d=s.closest('.og-v').querySelector(`.og-g[data-g="${s.dataset.g}"]`);if(d)d.open=!d.open;return}
-    const w=e.target.closest('.og-sw');if(!w)return;
-    const v=sec.querySelectorAll('.og-v');const showDna=v[1].hidden;v[0].hidden=showDna;v[1].hidden=!showDna;
-    w.textContent=showDna?L('Best estimate','Meilleure estimation'):L('DNA as reported','ADN tel que rapporté')});
+    const w=e.target.closest('.og-tg button');if(!w||w.getAttribute('aria-pressed')==='true')return;
+    sec.querySelectorAll('.og-tg button').forEach(x=>x.setAttribute('aria-pressed',x===w));
+    sec.querySelectorAll('.og-v').forEach(v=>v.hidden=v.dataset.v!==w.dataset.v)});
   return{get,html,col}})();
