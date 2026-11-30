@@ -28,14 +28,11 @@ const FPStyle=(()=>{
     ov.querySelector('.out').onclick=signOut;ov.querySelector('.mine').focus();
   }
   function settingsPanel(){
-    const skin=FPStore.get('fp.skin')||'night',size=FPStore.get('fp.size')||'1',lang=FPStore.get('fp.lang')==='fr'?'fr':'en';
+    const size=FPStore.get('fp.size')||'1',lang=FPStore.get('fp.lang')==='fr'?'fr':'en';
     const pick=(cls,items,cur)=>`<div class="row" style="margin-top:0">${items.map(k=>`<button class="${cls}" data-v="${k[0]}" aria-pressed="${k[0]===cur}">${k[1]}</button>`).join('')}</div>`;
     const ov=POV.dialog('fp-set','Settings',`<h2>${T('Settings','Réglages')}</h2>
-      <h3>${T('Look of the maps','Apparence des cartes')}</h3><p>${T('Changes the family map and the journeys. The rest of the site stays the same.','Change la carte de la famille et les voyages. Le reste du site ne change pas.')}</p>
-      ${pick('skin',[['night',T('Night','Nuit')],['chart',T('Old chart','Carte ancienne')],['day',T('Daylight','Jour')]],skin)}
       <h3>${T('Text size','Taille du texte')}</h3>${pick('size',[['1',T('Normal','Normale')],['2',T('Large','Grande')],['3',T('Larger','Très grande')]],size)}
       <h3>${T('Language','Langue')}</h3>${pick('lang',[['en','English'],['fr','Français']],lang)}`);
-    ov.querySelectorAll('.skin').forEach(b=>b.onclick=()=>{try{localStorage.setItem('fp.skin',b.dataset.v)}catch(e){}FPStore.set('fp.skin',b.dataset.v);location.reload()});
     ov.querySelectorAll('.size').forEach(b=>b.onclick=()=>{FPStore.set('fp.size',b.dataset.v);document.documentElement.dataset.size=b.dataset.v;ov.querySelectorAll('.size').forEach(x=>x.setAttribute('aria-pressed',x===b))});
     ov.querySelectorAll('.lang').forEach(b=>b.onclick=()=>{FPStore.set('fp.lang',b.dataset.v);location.reload()});
   }
@@ -44,10 +41,10 @@ const FPStyle=(()=>{
   const everyone=()=>people.map(p=>({label:p.name,ref:{a:p.ahn}})).concat(D.kin.map((k,i)=>({label:k.name,ref:{k:i}})));
   function related(first){const all=everyone(),find=n=>all.find(o=>o.label.toLowerCase()===n.trim().toLowerCase());
     const ov=POV.dialog('fp-rel',T('How are we related?','Quel est notre lien ?'),`<h2>${T('How are two people related?','Quel lien entre deux personnes ?')}</h2>
-      <style>#fp-rel .ans{margin-top:16px;padding-top:14px;border-top:1px solid #cfd6dc}#fp-rel .ans b{font-weight:500;font-size:19px;display:block;margin-bottom:10px}
-#fp-rel .top{text-align:center;font-weight:500;padding:8px;border:1px solid #7A8A94;border-radius:6px}#fp-rel .legs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#fp-rel .legs ol{list-style:none;margin:0;padding:0}#fp-rel .legs li{padding:6px 8px;text-align:center}#fp-rel .legs li::before{content:'';display:block;width:1px;height:12px;background:#7A8A94;margin:0 auto 6px}
-#fp-rel .legs li:last-child{font-weight:500;background:#F1F4F6;border-radius:6px}</style>
+      <style>#fp-rel .ans{margin-top:16px;padding-top:14px;border-top:1px solid var(--d-hair)}#fp-rel .ans b{font-weight:500;font-size:19px;display:block;margin-bottom:10px}
+#fp-rel .top{text-align:center;font-weight:500;padding:8px;border:1px solid var(--d-line);border-radius:6px}#fp-rel .legs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#fp-rel .legs ol{list-style:none;margin:0;padding:0}#fp-rel .legs li{padding:6px 8px;text-align:center}#fp-rel .legs li::before{content:'';display:block;width:1px;height:12px;background:var(--d-line);margin:0 auto 6px}
+#fp-rel .legs li:last-child{font-weight:500;background:var(--d-soft);border-radius:6px}</style>
       <datalist id="fp-names">${all.map(o=>`<option value="${esc(o.label)}">`).join('')}</datalist>
       <label>${T('One person','Une personne')}<input class="a" list="fp-names" autocomplete="off" value="${esc(first||POV.meName())}"></label>
       <label>${T('Another person','Une autre personne')}<input class="b" list="fp-names" autocomplete="off" placeholder="${T('Type a name','Tapez un nom')}"></label>
@@ -63,7 +60,12 @@ const FPStyle=(()=>{
   function button(){const me=POV.person||POV.meName(),w=el('span',{class:'fp-acct'});
     const a=el('button',{class:'fp-face','aria-label':T('Your profile','Votre profil'),title:me},`<span class="fp-av" data-avatar="${esc(me)}">${initial(me)}</span>`);a.onclick=profilePanel;
     const g=el('button',{class:'fp-gear','aria-label':T('Settings','Réglages'),title:T('Settings','Réglages')},'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>');g.onclick=settingsPanel;
-    w.appendChild(g);w.appendChild(a);return w}
+    const day=typeof FPViews!=='undefined'&&FPViews.theme==='day';   /* one tap between night and day, for the whole site */
+    const t=el('button',{class:'fp-theme','aria-label':day?T('Switch to night','Passer en mode nuit'):T('Switch to day','Passer en mode jour'),title:day?T('Night','Nuit'):T('Day','Jour')},
+      day?'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>'
+         :'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>');
+    t.onclick=()=>FPViews.choose('fp.theme',day?'night':'day');
+    w.appendChild(t);w.appendChild(g);w.appendChild(a);return w}
   /* a full-screen style takes the page: the star map underneath stops drawing and leaves the tab order */
   function takeOver(){document.querySelectorAll('header.bar,.subtabs,.view').forEach(e=>e.hidden=true);try{window.Globe&&Globe.stop()}catch(e){}}
   const bar=document.querySelector('header.bar');
@@ -75,7 +77,7 @@ const FPStyle=(()=>{
   const fam=a=>FAM[quarter(a)]?`<i class="fp-fam" style="background:${FAM[quarter(a)]}"></i>`:'';
   const edge=a=>FAM[quarter(a)]?`<i class="fp-edge" style="background:${FAM[quarter(a)]}"></i>`:'';   /* which side of the family you are on */
   {const st=el('style',{});st.textContent=`.fp-acct{display:inline-flex;align-items:center;gap:8px;margin-left:auto}.fp-acct button{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid rgba(200,214,240,.22);background:none;color:var(--mut,#9ba7c0);cursor:pointer}.fp-acct button:hover,.fp-acct button:focus-visible{color:var(--fg,#eef1f8);border-color:rgba(200,214,240,.55)}.fp-acct .fp-av{width:100%;height:100%;margin:0;font-size:16px;color:var(--fg,#eef1f8);background-color:rgba(125,140,155,.22)}.fp-face{overflow:hidden}
-.fp-who{display:flex;gap:16px;align-items:center;margin:0 44px 16px 0}.fp-who .fp-av{flex:none;width:64px;height:64px;margin:0;color:#14233B;font-size:26px}.fp-who h2{margin:0 0 2px!important}.fp-who p{margin:0!important}
+.fp-who{display:flex;gap:16px;align-items:center;margin:0 44px 16px 0}.fp-who .fp-av{flex:none;width:64px;height:64px;margin:0;color:var(--d-fg,#14233B);font-size:26px}.fp-who h2{margin:0 0 2px!important}.fp-who p{margin:0!important}
 @media(max-width:600px){header.bar .fp-acct{order:-1}}
 .fp-ring{display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%;opacity:.5;margin-right:8px;vertical-align:-1px}.fp-edge{display:block;width:28px;height:3px;border-radius:2px;margin:0 0 12px;opacity:.85}`;document.head.appendChild(st)}
   const people=[...P.values()].filter(p=>!p.ph).sort((a,b)=>a.ahn-b.ahn);

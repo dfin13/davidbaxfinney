@@ -2,8 +2,8 @@
    with a register beside it. Old print type throughout; blackletter only on the title.
    Needs FPStyle (styles.js), window.FP_LAND (coastlines), D, P, POV, gen, esc, el. */
 FPViews.chart=()=>{
-  const fonts=el('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=UnifrakturMaguntia&display=swap'});
-  document.head.appendChild(fonts);
+  const look=(typeof FPViews!=='undefined'&&FPViews.jlook)||'chart';   /* 'chart' (the old map), 'night' or 'day': the same page, drawn three ways */
+  if(look==='chart')document.head.appendChild(el('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap'}));
 
   /* ---------- chart geometry: plain latitude and longitude, 5 units to a degree ---------- */
   const W0=-128,N0=66,K=5,FULL=[0,0,(84-W0)*K,(N0+40)*K];
@@ -26,79 +26,85 @@ FPViews.chart=()=>{
   const route=j=>{const x1=X(j.flon),y1=Y(j.flat),x2=X(j.tlon),y2=Y(j.tlat),dx=x2-x1,dy=y2-y1;
     return`M${x1.toFixed(1)} ${y1.toFixed(1)}Q${(x1+dx/2-dy*.16).toFixed(1)} ${(y1+dy/2+dx*.16).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`};
   /* each kind of place has its own small chart symbol */
-  const ICON={town:'<circle cx="10" cy="10" r="4.6"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/>',
-    church:'<path d="M10 2.5v4.5M8 4.3h4M5.5 17v-6.5l4.5-3.5 4.5 3.5V17z"/>',
-    estate:'<path d="M4 17v-7l6-5 6 5v7zM8.5 17v-4h3v4"/>',
-    archive:'<path d="M6 4h8v12H6zM8.2 7.5h3.6M8.2 10h3.6M8.2 12.5h2.2"/>',
-    tomb:'<path d="M10 4v12M6.5 8h7"/>',
-    port:'<circle cx="10" cy="5.2" r="1.6"/><path d="M10 6.8V16M5 11.5c0 3 2.4 4.5 5 4.5s5-1.5 5-4.5M7.5 9.5h5"/>'};
+  const ICON={town:'<circle cx="12" cy="12" r="4.5"/><path d="M12 10.9v2.2M10.9 12h2.2"/>',
+    church:'<path d="M12 3v5M9.8 5.2h4.4M7 20v-7l5-4.2 5 4.2v7M10.4 20v-3.6h3.2V20"/>',
+    estate:'<path d="M4.5 20v-8.2L12 5.5l7.5 6.3V20M9.6 20v-4.8h4.8V20M4 20h16"/>',
+    archive:'<path d="M7 4.5h8.5L18 7v12.5H7zM9.8 10h5.4M9.8 13h5.4M9.8 16h3.2"/>',
+    tomb:'<path d="M12 4v10M8.4 7.6h7.2M6 20c0-3.6 2.6-6 6-6s6 2.4 6 6z"/>',
+    port:'<circle cx="12" cy="5.6" r="1.9"/><path d="M12 7.5V20M5.5 13.5c0 4 3 6.5 6.5 6.5s6.5-2.5 6.5-6.5M9 10.5h6"/>'};
   const kindOf=p=>{const k=((p.kind||'')+' '+p.name).toLowerCase();return/church|chapel|cath|abbey|parish|église/.test(k)?'church':/cemet|tomb|grave|cimeti/.test(k)?'tomb':/archiv|librar|museum|record/.test(k)?'archive':/port|harbo|shore|beach|quay|landing|bay\b/.test(k)?'port':/estate|house|home|mill|farm|plantation|ch[aâ]teau|castle|manor/.test(k)?'estate':'town'};
   const journeys=D.journeys.filter(j=>[j.flat,j.flon,j.tlat,j.tlon].every(v=>typeof v==='number')).sort((a,b)=>(a.year||9999)-(b.year||9999));
   const places=D.places.filter(p=>typeof p.lat==='number'&&typeof p.lon==='number');
   const {yrs,people}=FPStyle;
 
-  const st=el('style',{});st.textContent=`#chart{position:fixed;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr) 380px;background:#E7DABB;color:#3B2A1A;font:17px/1.5 'IM Fell English',Georgia,serif;color-scheme:light}
+  const st=el('style',{});st.textContent=`#chart{--ink:#3B2A1A;--paper:#F1E7CD;--landfill:#F1E7CD;--edge:#8A7556;--ground:#E7DABB;--hot:#9C3B24;--mut:#5E4A31;--hair:#D2C3A0;--field:#FBF5E4;--soft:#E4D6B4;--sea:#DDD3B3;--coast:#5A4630;--serif:'IM Fell English',Georgia,serif;--caps:'IM Fell English SC',Georgia,serif}
+#chart[data-look=night]{--ink:#eef1f8;--paper:#0d1526;--landfill:#18243F;--edge:#2b3c60;--ground:#060913;--hot:#e9bd5b;--mut:#9ba7c0;--hair:#1a2640;--field:#0a1020;--soft:#16223A;--sea:#0a1020;--coast:#3a4d73;--serif:Fraunces,Georgia,serif;--caps:Geist,system-ui,sans-serif;color-scheme:dark}
+#chart[data-look=day]{--ink:#14233B;--paper:#FFFFFF;--landfill:#FFFFFF;--edge:#9AA7A6;--ground:#F6F7F4;--hot:#B8862B;--mut:#55677A;--hair:#D5DBD8;--field:#FFFFFF;--soft:#EEF1EE;--sea:#E3EAEC;--coast:#9AA7A6;--serif:Fraunces,Georgia,serif;--caps:Geist,system-ui,sans-serif}
+#chart:not([data-look=chart]) button{border-radius:6px;font-size:13px}#chart:not([data-look=chart]) #ch-map svg{outline:0}
+#ch-map svg{flex:none!important;aspect-ratio:2/1;max-height:calc(100% - 96px)}
+#chart{position:fixed;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr) 380px;background:var(--ground);color:var(--ink);font:17px/1.5 var(--serif);color-scheme:light}
 #chart *{box-sizing:border-box}
 #ch-map{position:relative;min-height:0;padding:14px;display:flex;flex-direction:column;gap:10px}
-#ch-map svg{flex:1;min-height:0;width:100%;background:#E7DABB;border:1px solid #3B2A1A;outline:1px solid #3B2A1A;outline-offset:4px;cursor:grab;touch-action:none}
-#ch-map .land{fill:#F1E7CD;stroke:#5A4630;stroke-width:.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-#ch-map .grat{stroke:#3B2A1A;stroke-opacity:.13;stroke-width:.5;vector-effect:non-scaling-stroke;fill:none}
-#ch-map .rt{fill:none;stroke:#9C3B24;stroke-opacity:.5;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;cursor:pointer}
+#ch-map svg{flex:1;min-height:0;width:100%;background:var(--ground);border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:4px;cursor:grab;touch-action:none}
+#ch-map .land{fill:var(--landfill);stroke:var(--coast);stroke-width:.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#ch-map .grat{stroke:var(--ink);stroke-opacity:.13;stroke-width:.5;vector-effect:non-scaling-stroke;fill:none}
+#ch-map .rt{fill:none;stroke:var(--hot);stroke-opacity:.5;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;cursor:pointer}
 #ch-map .rt.on{stroke-opacity:1;stroke-width:2.2;stroke-dasharray:none}
-#ch-map .pl{color:#3B2A1A;cursor:pointer}
-#ch-map .pl.on{color:#9C3B24}
-#ch-card .here{margin-top:12px;padding-top:10px;border-top:1px solid #D2C3A0}#ch-card .here b{display:block;font:15px 'IM Fell English SC',Georgia,serif;color:#5E4A31;margin-bottom:4px}
-#ch-map .lab{font:italic 13px 'IM Fell English',Georgia,serif;fill:#3B2A1A;fill-opacity:.62;letter-spacing:.18em;pointer-events:none}
-#ch-map .tag{font:11px 'IM Fell English SC',Georgia,serif;fill:#3B2A1A;paint-order:stroke;stroke:#F1E7CD;stroke-width:3px;pointer-events:none}
-#ch-title{position:absolute;left:30px;top:28px;background:#F1E7CD;border:1px solid #3B2A1A;outline:1px solid #3B2A1A;outline-offset:3px;padding:10px 18px 12px;max-width:min(360px,60%);pointer-events:none}
+#ch-map .pl{color:var(--ink);cursor:pointer}
+#ch-map .pl.on{color:var(--hot)}
+#ch-card .here{margin-top:12px;padding-top:10px;border-top:1px solid var(--hair)}#ch-card .here b{display:block;font:15px var(--caps);color:var(--mut);margin-bottom:4px}
+#ch-map .lab{font:italic 13px var(--serif);fill:var(--ink);fill-opacity:.62;letter-spacing:.18em;pointer-events:none}
+#ch-map .tag{font:11px var(--caps);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px;pointer-events:none}
+#ch-title{position:absolute;left:30px;top:28px;background:var(--paper);border:1px solid var(--ink);outline:1px solid var(--ink);outline-offset:3px;padding:10px 18px 12px;max-width:min(360px,60%);pointer-events:none}
 #ch-title b{display:block;font:400 30px/1.1 'UnifrakturMaguntia','IM Fell English',serif}
 #ch-title span{font-style:italic;font-size:15px}
 #ch-views{display:flex;flex-wrap:wrap;gap:6px}
 #ch-zoom{position:absolute;right:26px;top:26px;display:grid;gap:6px}#ch-zoom button{width:40px;height:40px;padding:0;font-size:20px}
-#chart button{font:15px 'IM Fell English SC',Georgia,serif;color:#3B2A1A;background:#F1E7CD;border:1px solid #8A7556;border-radius:2px;padding:5px 12px;cursor:pointer}
-#chart button:hover,#chart button[aria-selected=true]{background:#3B2A1A;color:#F1E7CD;border-color:#3B2A1A}
-#chart button:focus-visible,#chart input:focus-visible,#chart a:focus-visible{outline:2px solid #9C3B24;outline-offset:2px}
-#ch-reg{display:flex;flex-direction:column;min-height:0;background:#F1E7CD;border-left:1px solid #3B2A1A}
-#ch-reg header{padding:16px 18px 12px;border-bottom:1px solid #8A7556;display:grid;gap:10px}
+#chart button{font:15px var(--caps);color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:2px;padding:5px 12px;cursor:pointer}
+#chart button:hover,#chart button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#chart button:focus-visible,#chart input:focus-visible,#chart a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#ch-reg{display:flex;flex-direction:column;min-height:0;background:var(--paper);border-left:1px solid var(--ink)}
+#ch-reg header{padding:16px 18px 12px;border-bottom:1px solid var(--edge);display:grid;gap:10px}
 #ch-reg nav,#ch-reg .row{display:flex;gap:6px;flex-wrap:wrap}
-#ch-reg input{font:17px 'IM Fell English',Georgia,serif;color:inherit;background:#FBF5E4;border:1px solid #8A7556;border-radius:2px;padding:7px 10px;width:100%}
-#ch-card{padding:16px 18px;border-bottom:1px solid #8A7556;max-height:46%;overflow:auto;flex:none}
-#ch-card h3{font:400 25px/1.15 'IM Fell English',Georgia,serif;margin:2px 0 4px}
-#ch-card .rel,#ch-card .yrs,#ch-list small{display:block;font:14px 'IM Fell English SC',Georgia,serif;color:#5E4A31}
+#ch-reg input{font:17px var(--serif);color:inherit;background:var(--field);border:1px solid var(--edge);border-radius:2px;padding:7px 10px;width:100%}
+#ch-card{padding:16px 18px;border-bottom:1px solid var(--edge);max-height:46%;overflow:auto;flex:none}
+#ch-card h3{font:400 25px/1.15 var(--serif);margin:2px 0 4px}
+#ch-card .rel,#ch-card .yrs,#ch-list small{display:block;font:14px var(--caps);color:var(--mut)}
 #ch-card p{margin:8px 0 0}#ch-card .go{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 #ch-list{flex:1;overflow:auto;margin:0;padding:6px 8px 30px;list-style:none}
-#ch-list h4{font:15px 'IM Fell English SC',Georgia,serif;color:#5E4A31;margin:14px 10px 4px;padding-bottom:3px;border-bottom:1px solid #D2C3A0}
-#ch-list button{display:block;width:100%;text-align:left;font:17px 'IM Fell English',Georgia,serif;padding:6px 10px;border:0;background:none}
-#ch-list button:hover,#ch-list button.on{background:#E4D6B4;color:#3B2A1A}
+#ch-list h4{font:15px var(--caps);color:var(--mut);margin:14px 10px 4px;padding-bottom:3px;border-bottom:1px solid var(--hair)}
+#ch-list button{display:block;width:100%;text-align:left;font:17px var(--serif);padding:6px 10px;border:0;background:none}
+#ch-list button:hover,#ch-list button.on{background:var(--soft);color:var(--ink)}
 @media(max-width:860px){#chart{display:block;overflow:auto}#ch-map{height:auto;padding:10px}#ch-map svg{flex:none;aspect-ratio:2/1}#ch-title{display:none}#ch-zoom{right:20px;top:20px}#ch-views{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}#ch-views button{white-space:nowrap;flex:none}
-#ch-reg{border-left:0;border-top:1px solid #3B2A1A;display:block}#ch-card{max-height:none}#ch-list{overflow:visible}}
+#ch-reg{border-left:0;border-top:1px solid var(--ink);display:block}#ch-card{max-height:none}#ch-list{overflow:visible}}
 @media(pointer:coarse){#chart button{min-height:44px}#ch-zoom button{width:44px;height:44px}}`;
   document.head.appendChild(st);
 
   const grat=[];for(let lo=-120;lo<=80;lo+=20)grat.push(`M${X(lo)} 0V${FULL[3]}`);for(let la=60;la>=-40;la-=20)grat.push(`M0 ${Y(la)}H${FULL[2]}`);
-  const LABELS=[['Isle de France',57.6,-19.55],['Bourbon',55.5,-21.75],['France',2.5,47],['Virginia',-79,37.6],['Upper Hungary',20.5,49.4],['The Ethiopian Ocean',-15,-12],['The Indian Sea',72,-8],['Natal',31,-29.5]];
-  const root=el('div',{id:'chart'});
+  const MODERN=[['Mauritius',57.6,-19.55],['Réunion',55.5,-21.75],['France',2.5,47],['Virginia',-79,37.6],['Slovakia',19.6,49.3],['Natal',31,-29.5]];
+  const LABELS=look!=='chart'?MODERN:[['Isle de France',57.6,-19.55],['Bourbon',55.5,-21.75],['France',2.5,47],['Virginia',-79,37.6],['Upper Hungary',20.5,49.4],['The Ethiopian Ocean',-15,-12],['The Indian Sea',72,-8],['Natal',31,-29.5]];
+  const root=el('div',{id:'chart','data-look':look});
   root.innerHTML=`<section id="ch-map">
     <svg viewBox="${FULL.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A chart of the family's places and voyages">
-      <clipPath id="ch-clip"><rect width="${FULL[2]}" height="${FULL[3]}"/></clipPath><rect x="-2000" y="-2000" width="6000" height="5000" fill="#E7DABB"/><rect width="${FULL[2]}" height="${FULL[3]}" fill="#DDD3B3"/>
+      <clipPath id="ch-clip"><rect width="${FULL[2]}" height="${FULL[3]}"/></clipPath><rect x="-2000" y="-2000" width="6000" height="5000" style="fill:var(--ground)"/><rect width="${FULL[2]}" height="${FULL[3]}" style="fill:var(--sea)"/>
       <g clip-path="url(#ch-clip)"><path class="grat" d="${grat.join('')}"/><path class="land" d="${landPath()}${ISLES}"/></g><rect class="grat" style="stroke-opacity:.8" width="${FULL[2]}" height="${FULL[3]}"/>
       <g id="ch-labs">${LABELS.map(l=>`<text class="lab" x="${X(l[1])}" y="${Y(l[2])}" text-anchor="middle">${l[0]}</text>`).join('')}</g>
       <g id="ch-rts">${journeys.map((j,i)=>`<path class="rt" data-j="${i}" d="${route(j)}"><title>${esc(j.label)}${j.year?', '+j.year:''}</title></path>`).join('')}</g>
-      <defs>${Object.keys(ICON).map(k=>`<symbol id="ic-${k}" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.4" fill="#F1E7CD" fill-opacity=".9"/><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</g></symbol>`).join('')}</defs>
+      <defs>${Object.keys(ICON).map(k=>`<symbol id="ic-${k}" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g style="stroke:var(--landfill)" stroke-width="5">${ICON[k]}</g><g stroke="currentColor" stroke-width="1.7">${ICON[k]}</g></g></symbol>`).join('')}</defs>
       <g id="ch-pls">${places.map((p,i)=>`<use class="pl" data-p="${i}" data-x="${X(p.lon).toFixed(2)}" data-y="${Y(p.lat).toFixed(2)}" href="#ic-${kindOf(p)}"><title>${esc(p.name)}</title></use>`).join('')}</g>
       <text id="ch-tag" class="tag"></text>
     </svg>
     <div id="ch-title"><b>A Chart of the Family</b><span>its homes and its voyages, from the year 1570</span></div>
     <div id="ch-zoom"><button id="ch-play" aria-label="Play the voyages in order" title="Play the voyages in order">▶</button><button data-z="0.6" aria-label="Draw nearer">+</button><button data-z="1.6" aria-label="Draw back">−</button></div>
-    <div id="ch-views">${Object.keys(VIEWS).map((v,i)=>`<button data-v="${v}" aria-selected="${!i}">${v}</button>`).join('')}</div>
+    <div id="ch-views">${Object.keys(VIEWS).map((v,i)=>`<button data-v="${v}" aria-selected="${!i}">${look==='chart'?v:({'The whole chart':T('Whole map','Carte entière'),'Isle de France and Bourbon':T('Mauritius and Réunion','Maurice et La Réunion'),'The Carpathians':T('Slovakia','Slovaquie')})[v]||v}</button>`).join('')}</div>
   </section>
   <aside id="ch-reg"><header><nav role="tablist" aria-label="Register"><button role="tab" data-t="voy" aria-selected="true">Voyages</button><button role="tab" data-t="pla" aria-selected="false">Places</button><button role="tab" data-t="peo" aria-selected="false">People</button></nav>
     <input id="ch-q" type="search" placeholder="Find a name or a place" aria-label="Find a name or a place">
-    <div class="row"><span id="ch-me"></span></div></header>
+    </header>
     <div id="ch-card" aria-live="polite"></div><ul id="ch-list"></ul></aside>`;
   document.body.appendChild(root);
   const $c=s=>root.querySelector(s),svg=$c('svg');let tab='voy',q='',view=FULL.slice();
-  $c('#ch-me').replaceWith(FPStyle.button('ch-menu'));
+  
 
   /* ---------- the chart: move, zoom, mark ---------- */
   let run=0;
@@ -107,7 +113,9 @@ FPViews.chart=()=>{
   function setView(v,smooth){v=keepIn(v);const me=++run,from=view.slice(),t0=performance.now(),dur=smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?650:0;
     const step=now=>{if(me!==run)return;const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;view=from.map((a,i)=>a+(v[i]-a)*e);
       svg.setAttribute('viewBox',view.map(n=>n.toFixed(2)).join(' '));const u=Math.max(view[2]/(svg.clientWidth||900),view[3]/(svg.clientHeight||500)); /* chart units per screen pixel */
-      svg.querySelectorAll('.pl').forEach(c=>{const z=(c.classList.contains('on')?24:15)*u;c.setAttribute('width',z);c.setAttribute('height',z);c.setAttribute('x',c.dataset.x-z/2);c.setAttribute('y',c.dataset.y-z/2)});
+      const heads=[];order.forEach(i=>{const c=uses[i],x=+c.dataset.x,y=+c.dataset.y,on=c.classList.contains('on'),h=on?null:heads.find(h=>Math.hypot(h.x-x,h.y-y)<26*u);
+        if(h){h.n++;c.style.display='none'}else{heads.push({x,y,n:1,i});c.style.display='';const z=(on?30:22)*u;c.setAttribute('width',z);c.setAttribute('height',z);c.setAttribute('x',x-z/2);c.setAttribute('y',y-z/2)}});
+      heads.forEach(h=>{uses[h.i].dataset.n=h.n});
       svg.querySelectorAll('.lab').forEach(t=>t.style.fontSize=Math.min(13*u*1.6,13)+'px');$c('#ch-tag').style.fontSize=12*u+'px';
       if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   const around=(x,y,w)=>{const r=svg.clientHeight/svg.clientWidth||.5;return[x-w/2,y-w*r/2,w,w*r]};
@@ -136,10 +144,11 @@ FPViews.chart=()=>{
   svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width*view[2],dy=(e.clientY-drag.y)/r.height*view[3];
     if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;if(drag.moved)setView([drag.v[0]-dx,drag.v[1]-dy,view[2],view[3]])});
   svg.addEventListener('pointerup',e=>{const d=drag;drag=null;if(d&&d.moved)return;const t=document.elementFromPoint(e.clientX,e.clientY);if(!t)return;
-    if(t.dataset&&t.dataset.p)return place(+t.dataset.p);
+    const many=n=>{const c=uses[n];if(+c.dataset.n>1&&!c.classList.contains('on')){setView(around(+c.dataset.x,+c.dataset.y,view[2]/3),true);return true}}; /* a gathered mark opens up before it opens a place */
+    if(t.dataset&&t.dataset.p)return many(+t.dataset.p)||place(+t.dataset.p);
     /* a finger is wider than a mark: take the nearest place within reach */
     let best=-1,bd=22;svg.querySelectorAll('.pl').forEach(c=>{const b=c.getBoundingClientRect(),d=Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY);if(d<bd){bd=d;best=+c.dataset.p}});
-    if(best>=0)place(best);else if(t.dataset&&t.dataset.j)voyage(+t.dataset.j)});
+    if(best>=0){many(best)||place(best)}else if(t.dataset&&t.dataset.j)voyage(+t.dataset.j)});
   function mark(sel){svg.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));const n=sel&&svg.querySelector(sel);if(n){n.classList.add('on');n.parentNode.appendChild(n)}setView(view);
     root.querySelectorAll('#ch-list .on').forEach(a=>a.classList.remove('on'))}
   const tagAt=(x,y,text)=>{const t=$c('#ch-tag');t.textContent=text;t.setAttribute('x',x);t.setAttribute('y',y);t.setAttribute('dx','.7em');t.setAttribute('dy','.3em')};
@@ -176,12 +185,14 @@ FPViews.chart=()=>{
       if(q)h+='<h4>Relatives</h4>'+D.kin.map((k,i)=>[k,i]).filter(([k])=>hit(k.name)).slice(0,120).map(([k,i])=>`<li><button data-k="${i}">${esc(k.name)}<small>${esc(POV.kinLine(k))}</small></button></li>`).join('');
       else h+='<h4>Type a name above to find anyone, relatives included</h4>'}
     $c('#ch-list').innerHTML=h||'<h4>Nothing by that name</h4>'}
-  $c('#ch-reg').addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-j],[data-p],[data-a],[data-k]');if(!t)return;const d=t.dataset;
+  $c('#ch-reg').addEventListener('click',e=>{
+    const t=e.target.closest('[data-t],[data-j],[data-p],[data-a],[data-k]');if(!t)return;const d=t.dataset;
     if(d.t){tab=d.t;root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b===t));list();return}
     if(d.j)voyage(+d.j);else if(d.p)place(+d.p);else if(d.a)person(+d.a);else relative(+d.k);
     if(t.closest('#ch-list')){root.querySelectorAll('#ch-list .on').forEach(b=>b.classList.remove('on'));t.classList.add('on')}
     if(matchMedia('(max-width:860px)').matches)$c('#ch-reg').scrollIntoView({block:'start'})});
   $c('#ch-q').oninput=e=>{q=e.target.value.trim().toLowerCase();if(q&&tab==='voy'&&!journeys.some(j=>hit(j.label+' '+(j.from||'')+' '+(j.to||'')))){tab='peo';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='peo'))}list()};
+  const uses=[...svg.querySelectorAll('.pl')],order=places.map((p,i)=>i).sort((a,b)=>table[b].length-table[a].length);
   list();card(`<span class="rel">${journeys.length} voyages and ${places.length} places</span><h3>Where the family lived and sailed</h3><p>Choose a voyage or a place, or touch a mark on the chart. Scroll to draw nearer; drag to move.</p>`);
   setView(FULL);
   const L=POV.link;if(L[0]==='p'&&P.has(+L[1])){tab='peo';list();person(+L[1])}

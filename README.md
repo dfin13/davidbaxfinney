@@ -16,12 +16,14 @@ The private family site served at davidbaxfinney.com: everyone in the family, an
 - `tools/sharecard.js`: a share card, an image of how two people are related, in three formats and three looks.
 - `tools/story.js`: story mode, one story at a time with the map moving behind it. `tools/livemap.js`: a map of where relatives say they live now.
 - `tools/welcome.js`: one short welcome a day: upcoming birthdays, how complete your branch is, and an invitation to add your own side.
-- One site look throughout (night ink, the same header, menu and person panel). `tools/tabs.js` groups everything under four tabs:
-  - Family: the star map, or the family tree (`tools/tree.js`).
-  - Journeys: voyages and places.
-  - Stories: stories, characters, origins and the timeline (`tools/timeline.js`).
-  - DNA.
-- The maps have three looks, chosen in the menu and stored as `fp.skin`: Night, Old chart and Daylight. A look changes only the map area. `tools/starmap.py` draws the star map in each; in the Old chart look, Journeys is drawn as a sea chart (`tools/oldmap.js`).
+- One site, one look. `tools/tabs.js` groups everything under four tabs (Family, Journeys, Stories, DNA) with a second row for the views inside each.
+- Two separate choices:
+  - Theme, night or day, is a button in the header and applies to the whole site (`fp.theme`).
+  - Map style is a switch on the page it belongs to: Family has "Star map / Old map" (`fp.fstyle`), Journeys has "Map / Old map" (`fp.jstyle`). These are ways of drawing the same page, not different pages.
+- Family: the star map (`tools/starmap.py` changes how the explorer draws it) or the family tree (`tools/tree.js`).
+- Journeys: one page (`tools/oldmap.js`) with Voyages, Places and People beside a map, drawn as the old chart or in the night or day theme.
+- Stories: stories, characters, origins, the timeline (`tools/timeline.js`) and story mode (`tools/story.js`).
+- The header holds the theme button, settings (text size, language) and your picture, which opens your profile panel.
 - `tools/lock.mjs` signs in as you, fetches the key and locks `build/portal.html` into `public/portal.bin`.
 - A link ending in `#p=<number>` or `#k=<name>` opens one person after sign-in.
 

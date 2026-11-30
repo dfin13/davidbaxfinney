@@ -125,21 +125,24 @@ const POV=(()=>{
 
   function set(v){v.by=person;FPStore.set(KEY,JSON.stringify(v));location.hash='';location.reload()}
   /* one plain dialog look, shared with the menu in styles.js */
-  const DLG=`.fp-dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:16px;background:rgba(10,14,24,.62);font:16px/1.45 Geist,system-ui,sans-serif;overflow:auto}
+  const DLG=`.fp-dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:16px;background:var(--d-veil);font:16px/1.45 Geist,system-ui,sans-serif;overflow:auto}
 .fp-dlg *{box-sizing:border-box}
-.fp-dlg .box{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;color:#14233B;border-radius:10px;padding:22px}
-.fp-dlg{--liv:#2F6B4F;--colon:#B8862B}
-.fp-dlg h2{font:500 24px/1.2 Fraunces,Georgia,serif;margin:0 40px 8px 0;color:#14233B}
-.fp-dlg h3{font:500 15px Geist,system-ui,sans-serif;margin:20px 0 8px;color:#14233B}
-.fp-dlg p{margin:0 0 14px;color:#55677A;font-size:15px}
-.fp-dlg button,.fp-dlg select,.fp-dlg input{font:inherit;color:#14233B;background:#fff;border:1px solid #7A8A94;border-radius:6px;padding:9px 13px;min-height:44px;cursor:pointer}
+.fp-dlg .box{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:var(--d-bg);color:var(--d-fg);color-scheme:light;border-radius:10px;padding:22px}
+.fp-dlg{--d-bg:#FFFFFF;--d-fg:#14233B;--d-mut:#55677A;--d-line:#7A8A94;--d-hair:#cfd6dc;--d-soft:#F1F4F6;--d-main-bg:#14233B;--d-main-fg:#FFFFFF;--d-ok:#2F6B4F;--d-bad:#A3352B;--d-gold:#B8862B;--d-veil:rgba(10,14,24,.5);--liv:#2F6B4F;--colon:#B8862B}
+html[data-theme="night"] .fp-dlg{--d-bg:#0d1526;--d-fg:#eef1f8;--d-mut:#9ba7c0;--d-line:#3a4d73;--d-hair:#1f2c47;--d-soft:#152038;--d-main-bg:#eef1f8;--d-main-fg:#060913;--d-ok:#7CC2B0;--d-bad:#FF9A8F;--d-gold:#e9bd5b;--d-veil:rgba(2,4,10,.72);--liv:#7CC2B0;--colon:#e9bd5b}
+html[data-theme="night"] .fp-dlg .box{color-scheme:dark}
+.fp-dlg .fp-av{background-color:var(--d-soft)}
+.fp-dlg h2{font:500 24px/1.2 Fraunces,Georgia,serif;margin:0 40px 8px 0;color:var(--d-fg)}
+.fp-dlg h3{font:500 15px Geist,system-ui,sans-serif;margin:20px 0 8px;color:var(--d-fg)}
+.fp-dlg p{margin:0 0 14px;color:var(--d-mut);font-size:15px}
+.fp-dlg button,.fp-dlg select,.fp-dlg input{font:inherit;color:var(--d-fg);background:var(--d-bg);border:1px solid var(--d-line);border-radius:6px;padding:9px 13px;min-height:44px;cursor:pointer}
 .fp-dlg input,.fp-dlg select{width:100%;cursor:auto}
-.fp-dlg button:hover{border-color:#14233B;background:#F1F4F6}
-.fp-dlg button.main{background:#14233B;color:#fff;border-color:#14233B}
-.fp-dlg :focus-visible{outline:2px solid #2F6B4F;outline-offset:2px}
+.fp-dlg button:hover{border-color:var(--d-fg);background:var(--d-soft)}
+.fp-dlg button.main{background:var(--d-main-bg);color:var(--d-main-fg);border-color:var(--d-main-bg)}
+.fp-dlg :focus-visible{outline:2px solid var(--d-ok);outline-offset:2px}
 .fp-dlg .x{position:absolute;right:12px;top:12px;width:44px;padding:0;border-color:transparent;font-size:22px;line-height:1}
 .fp-dlg .opts{display:flex;flex-wrap:wrap;gap:8px;max-height:38vh;overflow:auto;margin-top:10px;padding:2px}
-.fp-dlg label{display:grid;gap:5px;font-size:14px;color:#55677A;margin-top:10px}
+.fp-dlg label{display:grid;gap:5px;font-size:14px;color:var(--d-mut);margin-top:10px}
 .fp-dlg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .fp-dlg .row button{flex:0 1 auto;white-space:nowrap}@media(max-width:420px){.fp-dlg .row button{flex:1 1 100%;white-space:normal}}`;
   /* opens a dialog; closes on the close button, Escape or a click outside */
@@ -194,7 +197,7 @@ html[data-size="2"] :is(#classic,#ftree,#ftime,#ch-reg,#dossier,.fp-dlg .box){zo
 /* what you can do with a person stays quiet: plain links, not a row of boxes */
 .fp-tools{margin-top:14px!important;gap:4px 16px!important}.fp-tools button{font:inherit!important;font-size:13px!important;padding:6px 0!important;border:0!important;background:none!important;color:inherit!important;opacity:.8;text-decoration:underline;text-underline-offset:3px;min-height:0!important;width:auto!important}.fp-tools button:hover{opacity:1}
 /* gold is kept for one thing: the line between two people */
-.fp-gold{font-style:normal;color:#B8862B}
+.fp-gold{font-style:normal;color:var(--d-gold,#B8862B)}
 header.bar .tabs button[aria-selected=true]{border-bottom-color:var(--fg)}#askgo{background:var(--fg)}`;
     document.head.appendChild(st);
     if(!ownDNA){const t=$('t-dna'),v=$('v-dna');if(t)t.hidden=true;if(v)v.innerHTML='';

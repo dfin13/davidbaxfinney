@@ -4,34 +4,36 @@
    Needs FPStyle (styles.js), D, P, POV, esc, el. */
 FPViews.tree=()=>{
   
-  const {yrs,people,alive}=FPStyle,FAM={4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90; /* HALF: left edge of a child column to the middle of its card */
-  const st=el('style',{});st.textContent=`#ftree{position:fixed;inset:0;z-index:80;overflow:auto;display:flex;flex-direction:column;background:#F7F5EF;color:#1F3A2D;font:14px/1.4 Geist,system-ui,sans-serif;color-scheme:light;--liv:#3E8E5A;--wed:1px solid #A9BBA9;--kid:1.5px solid #5E7F63}
+  const {yrs,people,alive}=FPStyle,FAM=document.documentElement.dataset.theme==='day'?{4:'#D9486A',5:'#C98A1E',6:'#2F6FE0',7:'#1E9E92'}:{4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90; /* HALF: left edge of a child column to the middle of its card */
+  const st=el('style',{});st.textContent=`#ftree{position:fixed;inset:0;z-index:80;overflow:auto;display:flex;flex-direction:column;background:var(--g);color:var(--tx);font:14px/1.4 Geist,system-ui,sans-serif;color-scheme:dark;--g:#060913;--s:#0d1526;--b:#0a1020;--l:#1a2640;--l2:#2b3c60;--tx:#eef1f8;--mt:#9ba7c0;--dm:#66738f;--a:#e9bd5b;--at:var(--a);--on:color-mix(in srgb,var(--a) 14%,var(--s));--t2:color-mix(in srgb,var(--tx) 70%,var(--mt));--liv:#7CC2B0;--wed:1px solid var(--l2);--kid:1.5px solid var(--l2)}
+html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EEF1EE;--l:#D5DBD8;--l2:#9AA7A6;--tx:#14233B;--mt:#55677A;--dm:#7A8A94;--a:#B8862B;--at:color-mix(in srgb,var(--a) 55%,var(--tx));--liv:#2F6B4F}
 #ftree *{box-sizing:border-box}
-#ftree header{flex:none;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 16px;border-bottom:3px double #5E7F63}
+#ftree header{flex:none;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 16px;border-bottom:3px double var(--l)}
 #ftree h1{font:500 22px Fraunces,Georgia,serif;margin:0 auto 0 0}
-#ftree button{font:500 14px Geist,system-ui,sans-serif;color:#1F3A2D;background:#FCFBF7;border:1px solid #5E7F63;border-radius:3px;padding:7px 12px;cursor:pointer;transition:background-color .15s}
-#ftree button:hover,#ftree .on{background:#E3EADD}
-#ftree :focus-visible{outline:2px solid #B0562B;outline-offset:2px}
+#ftree button{font:500 14px Geist,system-ui,sans-serif;color:var(--tx);background:var(--s);border:1px solid var(--l2);border-radius:3px;padding:7px 12px;cursor:pointer;transition:background-color .15s}
+#ftree button:hover{background:var(--b)}
+#ftree .on{background:var(--on)}
+#ftree :focus-visible{outline:2px solid var(--a);outline-offset:2px}
 #ftree .find{position:relative;flex:0 1 260px}
-#ftree input{width:100%;font:16px Geist,system-ui,sans-serif;padding:8px 12px;border:1px solid #5E7F63;border-radius:3px;background:#FCFBF7;color:inherit}
-#ftree .find ul{position:absolute;z-index:5;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:#FCFBF7;border:1px solid #5E7F63;border-radius:3px;max-height:50vh;overflow:auto}
+#ftree input{width:100%;font:16px Geist,system-ui,sans-serif;padding:8px 12px;border:1px solid var(--l2);border-radius:3px;background:var(--s);color:inherit}
+#ftree .find ul{position:absolute;z-index:5;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--s);border:1px solid var(--l2);border-radius:3px;max-height:50vh;overflow:auto}
 #ftree .find li button{display:block;width:100%;text-align:left;border:0}
 #ftree .find .no{padding:8px 12px}
 #ftree .body{flex:1;min-height:0;display:flex}
 #ftree .scroll{flex:1;min-width:0;overflow:auto}
 #ftree .t{width:max-content;min-width:100%;display:flex;flex-direction:column;align-items:center;padding:22px 16px 90px}
 #ftree .cap{font:italic 17px Fraunces,Georgia,serif;margin:0 0 16px;text-align:center}
-#ftree .p{display:block;width:168px;min-height:52px;text-align:left;padding:8px 10px;border:1px solid #1F3A2D;border-left:3px solid var(--fam,#5E7F63);border-radius:3px;background:#FCFBF7;scroll-margin:16px}
-#ftree .p.on{background:#E3EADD}
+#ftree .p{display:block;width:168px;min-height:52px;text-align:left;padding:8px 10px;border:1px solid var(--l2);border-left:3px solid var(--fam,var(--dm));border-radius:3px;background:var(--s);scroll-margin:16px}
+#ftree .p.on{background:var(--on)}
 #ftree .p b{display:block;font:500 15px/1.2 Fraunces,Georgia,serif}
-#ftree .p span,#ftree .p small,#ftree small{display:block;font-size:12px;font-weight:400;color:#3F5747}
-#ftree .p.ml{border-color:#B0562B #B0562B #B0562B var(--fam,#5E7F63)}
-#ftree .un{display:flex;align-items:center;gap:8px;min-height:52px;font:12px/1.3 Geist,system-ui,sans-serif;color:#3F5747}
+#ftree .p span,#ftree .p small,#ftree small{display:block;font-size:12px;font-weight:400;color:var(--mt)}
+#ftree .p.ml{border-color:var(--a) var(--a) var(--a) var(--fam,var(--dm))}
+#ftree .un{display:flex;align-items:center;gap:8px;min-height:52px;font:12px/1.3 Geist,system-ui,sans-serif;color:var(--mt)}
 #ftree .ring{flex:none;width:14px;height:14px;border:1.5px solid currentColor;border-radius:50%;opacity:.5}
 #ftree .nd{display:flex;align-items:stretch}
-#ftree .sp{display:flex;align-items:center;gap:.3em;position:relative;max-width:124px;margin-left:14px;padding:6px 8px;border:var(--wed);border-radius:3px;background:none;font:italic 13px/1.25 Fraunces,Georgia,serif;color:#1F3A2D;text-align:left}
+#ftree .sp{display:flex;align-items:center;gap:.3em;position:relative;max-width:124px;margin-left:14px;padding:6px 8px;border:var(--wed);border-radius:3px;background:none;font:italic 13px/1.25 Fraunces,Georgia,serif;color:var(--tx);text-align:left}
 #ftree .sp::before{content:'';position:absolute;right:100%;top:50%;width:15px;border-top:var(--wed)}
-#ftree .sp.un{gap:8px;border:0;font:12px/1.3 Geist,system-ui,sans-serif;color:#3F5747}
+#ftree .sp.un{gap:8px;border:0;font:12px/1.3 Geist,system-ui,sans-serif;color:var(--mt)}
 #ftree .couple{display:flex;gap:28px;align-items:flex-end;position:relative;padding-bottom:12px}
 #ftree .couple::after{content:'';position:absolute;left:50%;bottom:0;height:38px;border-left:var(--kid)}
 #ftree .couple>div{position:relative;width:168px;display:flex;flex-direction:column;gap:8px}
@@ -42,35 +44,35 @@ FPViews.tree=()=>{
 #ftree .row::after{content:'';position:absolute;top:22px;left:var(--bl,50%);width:var(--bw,0);border-top:var(--kid)}
 #ftree .row>li{position:relative;flex:none;padding:22px 6px 0}
 #ftree .row>li::before{content:'';position:absolute;left:${HALF}px;top:0;height:22px;border-left:var(--kid)}
-#ftree .row>li.main::before{border-left:2px solid #B0562B}
+#ftree .row>li.main::before{border-left:2px solid var(--a)}
 #ftree .sub{margin-left:20px}
 #ftree .sub>li{position:relative;padding:8px 0 0 16px}
 #ftree .sub>li::before{content:'';position:absolute;left:0;top:0;bottom:0;border-left:var(--kid)}
 #ftree .sub>li:last-child::before{bottom:auto;height:26px}
 #ftree .sub>li::after{content:'';position:absolute;left:0;top:26px;width:16px;border-top:var(--kid)}
-#ftree .tg{font-size:13px;font-weight:400;border-color:#C9D2C4}
-#ftree .dn{color:#B0562B;border-color:#B0562B}
+#ftree .tg{font-size:13px;font-weight:400;border-color:var(--l)}
+#ftree .dn{color:var(--at);border-color:var(--a)}
 #ftree .loose{max-width:560px;margin:28px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#ft-card{flex:none;width:340px;overflow:auto;padding:20px;border-left:1px solid #5E7F63;background:#FCFBF7;font-size:15px;line-height:1.55}
+#ft-card{flex:none;width:340px;overflow:auto;padding:20px;border-left:1px solid var(--l);background:var(--s);font-size:15px;line-height:1.55}
 #ft-card[hidden],#ftree .find ul[hidden]{display:none}
 #ft-card .x{float:right;margin:0 0 8px 10px}
-#ft-card .rel{display:block;font-size:13px;color:#3F5747}
+#ft-card .rel{display:block;font-size:13px;color:var(--mt)}
 #ft-card h3{font:500 26px/1.15 Fraunces,Georgia,serif;margin:4px 0;text-wrap:balance}
-#ft-card .yrs{color:#3F5747;margin-bottom:12px}
+#ft-card .yrs{color:var(--mt);margin-bottom:12px}
 #ft-card p{margin:0 0 12px}
 #ft-card .go{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:760px){#ftree,#ftree .scroll{overflow-x:hidden}#ftree h1{font-size:20px;min-width:0}#ftree .find{order:3;flex-basis:100%}#ftree .t{width:auto;min-width:0;padding:22px 0 64vh}
 #ftree .cap,#ftree .loose{margin-left:16px;margin-right:16px;text-wrap:balance}#ftree .couple::after{bottom:-22px;height:60px}
 #ftree .kids{align-self:stretch;overflow-x:auto;padding:0 10px 8px;scroll-snap-type:x proximity;scroll-padding-left:10px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
 #ftree .kids.end{-webkit-mask-image:none;mask-image:none}#ftree .row{width:max-content;margin:0 auto}#ftree .row::before{display:none}#ftree .row>li{scroll-snap-align:start}
-#ft-card{position:fixed;z-index:3;left:0;right:0;bottom:0;width:auto;max-height:60vh;border-left:0;border-top:3px double #5E7F63}}
+#ft-card{position:fixed;z-index:3;left:0;right:0;bottom:0;width:auto;max-height:60vh;border-left:0;border-top:3px double var(--l)}}
 @media(max-width:430px){#ftree .couple{flex-direction:column;align-items:center;gap:16px}#ftree .couple::after{height:34px}
 #ftree .couple>div+div::before{right:auto;left:50%;bottom:100%;width:0;height:16px;border-top:0;border-left:var(--wed)}}
 @media(pointer:coarse){#ftree button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){#ftree *{transition:none!important;scroll-behavior:auto!important}}`;
   document.head.appendChild(st);
   const root=el('div',{id:'ftree'});
-  root.innerHTML=`<header><h1>Family<i class="fp-colon" style="--colon:#B0562B"></i> Explained</h1>
+  root.innerHTML=`<header><h1>Family<i class="fp-colon"></i> Explained</h1>
     <div class="find"><input id="ft-q" type="search" placeholder="${T('Find anyone','Trouver quelqu\u2019un')}" aria-label="${T('Find anyone by name','Trouver quelqu\u2019un par son nom')}" autocomplete="off"><ul id="ft-res" hidden></ul></div><span id="ft-m"></span></header>
     <div class="body"><div class="scroll"><div class="t" id="ft-t"></div></div><aside id="ft-card" aria-live="polite" aria-label="${T('Details','Détails')}" hidden></aside></div>`;
   document.body.appendChild(root);

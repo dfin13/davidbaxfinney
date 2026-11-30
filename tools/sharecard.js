@@ -7,10 +7,10 @@ const FPCard=(()=>{
     paper:{name:()=>T('Paper','Papier'),bg:'#F7F5EF',fg:'#14233B',accent:'#A9781F',line:'#8E9AA8',soft:'#55677A'},
     chart:{name:()=>T('Chart','Carte'),bg:'#EFE3C8',fg:'#3B2A1A',accent:'#9C3B24',line:'#8C7658',soft:'#6B553C'}
   };
-  const CSS=`.fp-dlg .sc-cv{display:block;width:auto;height:auto;max-width:100%;max-height:52vh;margin:12px auto 0;border:1px solid #cfd6dc}
+  const CSS=`.fp-dlg .sc-cv{display:block;width:auto;height:auto;max-width:100%;max-height:52vh;margin:12px auto 0;border:1px solid var(--d-hair)}
 .fp-dlg .sc-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .fp-dlg .sc-opts button{flex:1 1 auto;padding:9px 10px}
-.fp-dlg .sc-opts button[aria-pressed="true"]{background:#14233B;color:#fff;border-color:#14233B}
+.fp-dlg .sc-opts button[aria-pressed="true"]{background:var(--d-main-bg);color:var(--d-main-fg);border-color:var(--d-main-bg)}
 .fp-dlg .sc-status{margin:12px 0 0;min-height:1.45em}`;
   const slug=s=>String(s).split(' ')[0].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'someone';
   const gens=n=>n===1?T('1 generation','1 génération'):n+' '+T('generations','générations');
