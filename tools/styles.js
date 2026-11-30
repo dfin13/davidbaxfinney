@@ -12,33 +12,34 @@ const FPStyle=(()=>{
   if(!list.some(s=>s.id===current))current='stars';
   const set=id=>{FPStore.set(KEY,id);location.hash='';location.reload()};
   function signOut(){['fp.key','fp.token','fp.person','fp.viewer','fp.until'].forEach(k=>{FPStore.del(k);try{sessionStorage.removeItem(k)}catch(e){}});location.hash='';location.reload()}
-  function menu(){
-    const ov=POV.dialog('fp-menu-dlg','Menu',`<h2>Viewing as ${esc(POV.meName())}</h2>
-      <p>Every relationship is described from this person's place in the family.</p>
-      <div class="row" style="margin-top:0"><button class="who">${T('View as someone else','Voir comme quelqu\u2019un d\u2019autre')}</button><button class="mine">${T('My profile','Mon profil')}</button></div>
-      <div class="row"><button class="how">${T('How are we related?','Quel est notre lien ?')}</button><button class="add">${T('Add or correct something','Ajouter ou corriger')}</button><button class="now">${T('The family today','La famille aujourd\u2019hui')}</button>${typeof FPStory!=='undefined'?`<button class="tale">${T('Stories, one at a time','Les histoires, une à une')}</button>`:''}</div>
-      <h3>${T('Look of the maps','Apparence des cartes')}</h3>
-      <div class="row" style="margin-top:0">${[['night',T('Night','Nuit')],['chart',T('Old chart','Carte ancienne')],['day',T('Daylight','Jour')]].map(k=>`<button class="skin" data-skin="${k[0]}" aria-pressed="${current==='stars'&&(FPStore.get('fp.skin')||'night')===k[0]}">${k[1]}</button>`).join('')}</div>
-
-      <style>#fp-menu-dlg .sty{display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:center;width:100%;text-align:left;margin-top:8px}
-#fp-menu-dlg .sty[aria-pressed=true]{border:2px solid #14233B}
-#fp-menu-dlg i{display:block;height:36px;border-radius:5px;overflow:hidden;border:1px solid #cfd6dc}#fp-menu-dlg i svg{display:block;width:54px;height:36px}
-#fp-menu-dlg strong{display:block;font-weight:500}#fp-menu-dlg small{color:#55677A;font-size:14px}</style>
-      ${list.map(s=>`<button class="sty" data-id="${s.id}" aria-pressed="${s.id===current}"><i style="background:${s.bg};color:${s.fg}"><svg viewBox="0 0 54 36" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${s.art}</svg></i><span><strong>${s.name}</strong><small>${s.blurb}</small></span></button>`).join('')}
-      <h3>${T('Text size','Taille du texte')}</h3>
-      <div class="row" style="margin-top:0">${[['1',T('Normal','Normale')],['2',T('Large','Grande')],['3',T('Larger','Très grande')]].map(z=>`<button class="size" data-z="${z[0]}" aria-pressed="${(FPStore.get('fp.size')||'1')===z[0]}">${z[1]}</button>`).join('')}</div>
+  /* ---------- the two header panels: your profile, and settings ---------- */
+  const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase());
+  function profilePanel(){
+    const me=POV.person||POV.meName(),as=POV.meName(),other=POV.person&&as!==POV.person;
+    const ov=POV.dialog('fp-me','Profile',`<div class="fp-who"><span class="fp-av" data-avatar="${esc(me)}">${initial(me)}</span><div><h2>${esc(me)}</h2>
+      <p>${other?T('Viewing the family as ','Vous voyez la famille comme ')+esc(as):T('The family is shown from where you stand.','La famille est montrée depuis votre place.')}</p></div></div>
+      <div class="row" style="margin-top:0"><button class="main mine">${T('My profile','Mon profil')}</button><button class="sent">${T('What I have sent','Ce que j\u2019ai envoyé')}</button><button class="who">${T('View as someone else','Voir comme quelqu\u2019un d\u2019autre')}</button></div>
+      <h3>${T('The family','La famille')}</h3>
+      <div class="row" style="margin-top:0"><button class="how">${T('How are we related?','Quel est notre lien ?')}</button><button class="now">${T('The family today','La famille aujourd\u2019hui')}</button><button class="add">${T('Add or correct something','Ajouter ou corriger')}</button></div>
       <div class="row"><button class="out">${T('Sign out','Se déconnecter')}</button></div>`);
-    ov.querySelectorAll('.size').forEach(b=>b.onclick=()=>{FPStore.set('fp.size',b.dataset.z);document.documentElement.dataset.size=b.dataset.z;ov.querySelectorAll('.size').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-    ov.querySelector('.who').onclick=()=>{ov.remove();POV.picker()};
-    const share=(sel,fn)=>ov.querySelector(sel).onclick=()=>{ov.remove();if(window.FPShare||typeof FPShare!=='undefined')fn()};
-    share('.mine',()=>FPShare.profile(POV.person||POV.meName()));share('.add',()=>FPShare.contribute(''));share('.now',()=>FPShare.today());
-    ov.querySelector('.how').onclick=()=>{ov.remove();related()};
-    const tale=ov.querySelector('.tale');if(tale)tale.onclick=()=>{ov.remove();FPStory.open()};
-    ov.querySelector('.out').onclick=signOut;
-    ov.querySelectorAll('.skin').forEach(b=>b.onclick=()=>{try{localStorage.setItem('fp.skin',b.dataset.skin)}catch(e){}FPStore.set('fp.skin',b.dataset.skin);FPStore.set('fp.family','net');set('stars')}); /* a look belongs to the star map, so choosing one goes there */
-    ov.querySelectorAll('.sty').forEach(b=>b.onclick=()=>b.dataset.id===current?ov.close():set(b.dataset.id));
-    ov.querySelector('.who').focus();
+    const go=(sel,fn)=>ov.querySelector(sel).onclick=()=>{ov.remove();fn()};
+    go('.mine',()=>FPShare.profile(me));go('.sent',()=>FPShare.mine());go('.who',()=>POV.picker());
+    go('.how',()=>related());go('.now',()=>FPShare.today());go('.add',()=>FPShare.contribute(''));
+    ov.querySelector('.out').onclick=signOut;ov.querySelector('.mine').focus();
   }
+  function settingsPanel(){
+    const skin=FPStore.get('fp.skin')||'night',size=FPStore.get('fp.size')||'1',lang=FPStore.get('fp.lang')==='fr'?'fr':'en';
+    const pick=(cls,items,cur)=>`<div class="row" style="margin-top:0">${items.map(k=>`<button class="${cls}" data-v="${k[0]}" aria-pressed="${k[0]===cur}">${k[1]}</button>`).join('')}</div>`;
+    const ov=POV.dialog('fp-set','Settings',`<h2>${T('Settings','Réglages')}</h2>
+      <h3>${T('Look of the maps','Apparence des cartes')}</h3><p>${T('Changes the family map and the journeys. The rest of the site stays the same.','Change la carte de la famille et les voyages. Le reste du site ne change pas.')}</p>
+      ${pick('skin',[['night',T('Night','Nuit')],['chart',T('Old chart','Carte ancienne')],['day',T('Daylight','Jour')]],skin)}
+      <h3>${T('Text size','Taille du texte')}</h3>${pick('size',[['1',T('Normal','Normale')],['2',T('Large','Grande')],['3',T('Larger','Très grande')]],size)}
+      <h3>${T('Language','Langue')}</h3>${pick('lang',[['en','English'],['fr','Français']],lang)}`);
+    ov.querySelectorAll('.skin').forEach(b=>b.onclick=()=>{try{localStorage.setItem('fp.skin',b.dataset.v)}catch(e){}FPStore.set('fp.skin',b.dataset.v);location.reload()});
+    ov.querySelectorAll('.size').forEach(b=>b.onclick=()=>{FPStore.set('fp.size',b.dataset.v);document.documentElement.dataset.size=b.dataset.v;ov.querySelectorAll('.size').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    ov.querySelectorAll('.lang').forEach(b=>b.onclick=()=>{FPStore.set('fp.lang',b.dataset.v);location.reload()});
+  }
+  const menu=profilePanel;
   /* ---------- how are two people related? ---------- */
   const everyone=()=>people.map(p=>({label:p.name,ref:{a:p.ahn}})).concat(D.kin.map((k,i)=>({label:k.name,ref:{k:i}})));
   function related(first){const all=everyone(),find=n=>all.find(o=>o.label.toLowerCase()===n.trim().toLowerCase());
@@ -58,11 +59,14 @@ const FPStyle=(()=>{
       else{if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}out.innerHTML=`<b>${esc(B.label)} ${T('is','est')} ${esc(A.label)}${T("'s ",' : ')}<em class="fp-gold">${esc(r.label)}</em></b>${typeof FPCard!=='undefined'?`<div class="row" style="margin:0 0 12px"><button class="mk">${T('Make a share card','Créer une carte à partager')}</button></div>`:''}${r.top?`<div class="top">${esc(r.top)}</div><div class="legs"><ol>${r.left.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol><ol>${r.right.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol></div>`:''}`}};
     a.oninput=b.oninput=go;b.focus();go();
     out.addEventListener('click',e=>{if(e.target.closest('.mk')){const A=find(a.value),B=find(b.value);if(A&&B)FPCard.open(A.ref,B.ref)}})}
-  /* the one header button every style carries */
-  function button(cls){const first=POV.meName().split(' ')[0];const b=el('button',{class:cls||'fp-menu',title:'Who is viewing, style, sign out'},'Viewing as '+esc(first));b.onclick=menu;return b}
+  /* the header carries two things: your picture (your profile) and settings */
+  function button(){const me=POV.person||POV.meName(),w=el('span',{class:'fp-acct'});
+    const a=el('button',{class:'fp-face','aria-label':T('Your profile','Votre profil'),title:me},`<span class="fp-av" data-avatar="${esc(me)}">${initial(me)}</span>`);a.onclick=profilePanel;
+    const g=el('button',{class:'fp-gear','aria-label':T('Settings','Réglages'),title:T('Settings','Réglages')},'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>');g.onclick=settingsPanel;
+    w.appendChild(g);w.appendChild(a);return w}
   /* a full-screen style takes the page: the star map underneath stops drawing and leaves the tab order */
   function takeOver(){document.querySelectorAll('header.bar,.subtabs,.view').forEach(e=>e.hidden=true);try{window.Globe&&Globe.stop()}catch(e){}}
-  const bar=document.querySelector('header.bar');if(bar)bar.appendChild(button());
+  const bar=document.querySelector('header.bar');
 
   /* ---------- shared cards ---------- */
   const alive=x=>!x.d&&!!(x.liv||(x.b&&x.b>1935));
@@ -70,7 +74,10 @@ const FPStyle=(()=>{
   const FAM={4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},quarter=a=>{while(a>7)a=Math.floor(a/2);return a>=4?a:0};
   const fam=a=>FAM[quarter(a)]?`<i class="fp-fam" style="background:${FAM[quarter(a)]}"></i>`:'';
   const edge=a=>FAM[quarter(a)]?`<i class="fp-edge" style="background:${FAM[quarter(a)]}"></i>`:'';   /* which side of the family you are on */
-  {const st=el('style',{});st.textContent=`.fp-ring{display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%;opacity:.5;margin-right:8px;vertical-align:-1px}.fp-edge{display:block;width:28px;height:3px;border-radius:2px;margin:0 0 12px;opacity:.85}`;document.head.appendChild(st)}
+  {const st=el('style',{});st.textContent=`.fp-acct{display:inline-flex;align-items:center;gap:8px;margin-left:auto}.fp-acct button{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid rgba(200,214,240,.22);background:none;color:var(--mut,#9ba7c0);cursor:pointer}.fp-acct button:hover,.fp-acct button:focus-visible{color:var(--fg,#eef1f8);border-color:rgba(200,214,240,.55)}.fp-acct .fp-av{width:100%;height:100%;margin:0;font-size:16px;color:var(--fg,#eef1f8);background-color:rgba(125,140,155,.22)}.fp-face{overflow:hidden}
+.fp-who{display:flex;gap:16px;align-items:center;margin:0 44px 16px 0}.fp-who .fp-av{flex:none;width:64px;height:64px;margin:0;color:#14233B;font-size:26px}.fp-who h2{margin:0 0 2px!important}.fp-who p{margin:0!important}
+@media(max-width:600px){header.bar .fp-acct{order:-1}}
+.fp-ring{display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%;opacity:.5;margin-right:8px;vertical-align:-1px}.fp-edge{display:block;width:28px;height:3px;border-radius:2px;margin:0 0 12px;opacity:.85}`;document.head.appendChild(st)}
   const people=[...P.values()].filter(p=>!p.ph).sort((a,b)=>a.ahn-b.ahn);
   const go=(a,label)=>P.has(a)&&!P.get(a).ph?`<button data-a="${a}">${label?label+': ':''}${esc(P.get(a).name)}</button>`:'';
   /* what you can do with anyone: see how you are related, add to them, copy a link; the living also have a profile */
@@ -92,6 +99,7 @@ const FPStyle=(()=>{
   let pics=null;const fill=n=>{const set=()=>{const u=pics&&pics[n.dataset.avatar];if(u){n.style.backgroundImage=`url("${u}")`;n.classList.add('on')}};
     if(pics)return set();if(typeof FPShare==='undefined'||!FPStore.get('fp.token'))return;FPShare.photos().then(p=>{pics=p||{};set()}).catch(()=>{pics={}})};
   new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1)(n.matches('[data-avatar]')?[n]:[...n.querySelectorAll('[data-avatar]')]).forEach(fill)}))).observe(document.body,{childList:true,subtree:true});
+  document.querySelectorAll('[data-avatar]').forEach(fill);
   function personCard(a){const p=P.get(a);if(!p)return'';const pr=((D.profiles||[]).find(x=>x.ahn===a)||{}).text;
     return`${edge(a)}${trail({a})}<span class="rel">${fam(a)}${esc(POV.rel(a))}</span><h3${alive(p)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?', born at '+esc(p.bp):''}</div>
       ${p.occ?`<p><i>${esc(p.occ)}</i></p>`:''}<p>${esc(pr||p.note||'')}</p>
@@ -100,5 +108,6 @@ const FPStyle=(()=>{
   function kinCard(i){const k=D.kin[i];if(!k)return'';
     return`${alive(k)?`<span class="fp-av" data-avatar="${esc(k.name)}">${esc(k.name.charAt(0))}</span>`:''}${edge(k.near)}${k.pos?trail({k:i}):''}<span class="rel">${fam(k.near)}${esc(POV.kinLine(k))}</span><h3${alive(k)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(k.name)}</h3><div class="yrs">${yrs(k)}</div>
       ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p>${!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}<div class="go">${go(k.near,'Nearest ancestor')}</div>${tools(k.name,'k='+encodeURIComponent(k.name),k.liv)}`}
-  return{current,set,menu,button,takeOver,list,yrs,alive,people,go,personCard,kinCard,signOut,related};
+  if(bar)bar.appendChild(button());
+  return{current,set,menu,profilePanel,settingsPanel,button,takeOver,list,yrs,alive,people,go,personCard,kinCard,signOut,related};
 })();

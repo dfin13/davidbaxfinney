@@ -6,9 +6,9 @@
 const FPViews={};
 ;(()=>{
   const GROUPS={net:[['net','Star map'],['tree','Family tree']],globe:[['globe','Voyages'],['places','Places']],
-    stories:[['stories','Stories'],['people','Characters'],['origins','Origins'],['timeline','Timeline']]};
+    stories:[['stories','Stories'],['people','Characters'],['origins','Origins'],['timeline','Timeline'],['read','One at a time']]};
   const EXTRA={tree:{head:'net',el:'ftree'},timeline:{head:'stories',el:'ftime'},chart:{head:'globe',el:'chart'}}; /* views this file adds */
-  const FR={'Star map':'Carte du ciel','Family tree':'Arbre','Voyages':'Voyages','Places':'Lieux','Stories':'Histoires','Characters':'Personnages','Origins':'Origines','Timeline':'Chronologie'};
+  const FR={'Star map':'Carte du ciel','Family tree':'Arbre','Voyages':'Voyages','Places':'Lieux','Stories':'Histoires','Characters':'Personnages','Origins':'Origines','Timeline':'Chronologie','One at a time':'Une à une'};
   const headOf={};Object.keys(GROUPS).forEach(h=>GROUPS[h].forEach(([v])=>headOf[v]=h));
   Object.keys(headOf).forEach(v=>{if(!GROUPS[v]){const t=$('t-'+v);if(t)t.hidden=true}});
   const skin=document.documentElement.dataset.skin||'night';
@@ -27,11 +27,12 @@ html[data-skin] body{background:#060913}
 /* the added views sit inside the page, under the same header, not over it */
 .main{position:relative}
 .main>#ftree,.main>#ftime,.main>#chart{position:absolute!important;inset:0!important;z-index:15!important}
-#ftree header h1,#ftree .ft-menu,#ftime header h1,#ftime .tl-menu,#chart .ch-menu,#ch-title{display:none!important}`;
+#ftree header h1,#ftree .ft-menu,#ftime header h1,#ftime .tl-menu,#chart .ch-menu,#ch-title,#ftree .fp-acct,#ftime .fp-acct,#chart .fp-acct{display:none!important}`;
   document.head.appendChild(st);
   const bar=document.querySelector('header.bar'),main=document.querySelector('.main');bar.parentNode.insertBefore(sub,bar.nextSibling);
   const plain=show;let chosen=(typeof FPStore!=='undefined'&&FPStore.get('fp.family'))||'net';
-  function open(v){                                     /* v may be one of the page's own views or an added one */
+  function open(v){
+    if(v==='read'){if(typeof FPStory!=='undefined')FPStory.open();return}   /* story mode opens over the page and leaves the tab as it was */                                     /* v may be one of the page's own views or an added one */
     const added=EXTRA[v]||(v==='globe'&&skin==='chart'?EXTRA.chart:null),name=EXTRA[v]?v:added?'chart':'';
     plain(added?added.head:v,false);
     Object.values(EXTRA).forEach(x=>{const n=document.getElementById(x.el);if(n)n.hidden=true});

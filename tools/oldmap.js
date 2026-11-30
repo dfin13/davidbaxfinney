@@ -25,6 +25,14 @@ FPViews.chart=()=>{
     isle([[55.28,-20.93],[55.45,-20.87],[55.65,-20.9],[55.8,-21.05],[55.84,-21.2],[55.72,-21.36],[55.5,-21.39],[55.32,-21.3],[55.22,-21.12]]);
   const route=j=>{const x1=X(j.flon),y1=Y(j.flat),x2=X(j.tlon),y2=Y(j.tlat),dx=x2-x1,dy=y2-y1;
     return`M${x1.toFixed(1)} ${y1.toFixed(1)}Q${(x1+dx/2-dy*.16).toFixed(1)} ${(y1+dy/2+dx*.16).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`};
+  /* each kind of place has its own small chart symbol */
+  const ICON={town:'<circle cx="10" cy="10" r="4.6"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/>',
+    church:'<path d="M10 2.5v4.5M8 4.3h4M5.5 17v-6.5l4.5-3.5 4.5 3.5V17z"/>',
+    estate:'<path d="M4 17v-7l6-5 6 5v7zM8.5 17v-4h3v4"/>',
+    archive:'<path d="M6 4h8v12H6zM8.2 7.5h3.6M8.2 10h3.6M8.2 12.5h2.2"/>',
+    tomb:'<path d="M10 4v12M6.5 8h7"/>',
+    port:'<circle cx="10" cy="5.2" r="1.6"/><path d="M10 6.8V16M5 11.5c0 3 2.4 4.5 5 4.5s5-1.5 5-4.5M7.5 9.5h5"/>'};
+  const kindOf=p=>{const k=((p.kind||'')+' '+p.name).toLowerCase();return/church|chapel|cath|abbey|parish|église/.test(k)?'church':/cemet|tomb|grave|cimeti/.test(k)?'tomb':/archiv|librar|museum|record/.test(k)?'archive':/port|harbo|shore|beach|quay|landing|bay\b/.test(k)?'port':/estate|house|home|mill|farm|plantation|ch[aâ]teau|castle|manor/.test(k)?'estate':'town'};
   const journeys=D.journeys.filter(j=>[j.flat,j.flon,j.tlat,j.tlon].every(v=>typeof v==='number')).sort((a,b)=>(a.year||9999)-(b.year||9999));
   const places=D.places.filter(p=>typeof p.lat==='number'&&typeof p.lon==='number');
   const {yrs,people}=FPStyle;
@@ -37,8 +45,9 @@ FPViews.chart=()=>{
 #ch-map .grat{stroke:#3B2A1A;stroke-opacity:.13;stroke-width:.5;vector-effect:non-scaling-stroke;fill:none}
 #ch-map .rt{fill:none;stroke:#9C3B24;stroke-opacity:.5;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;cursor:pointer}
 #ch-map .rt.on{stroke-opacity:1;stroke-width:2.2;stroke-dasharray:none}
-#ch-map .pl{fill:#3B2A1A;stroke:#F1E7CD;stroke-width:.8;vector-effect:non-scaling-stroke;cursor:pointer}
-#ch-map .pl.on{fill:#9C3B24}
+#ch-map .pl{color:#3B2A1A;cursor:pointer}
+#ch-map .pl.on{color:#9C3B24}
+#ch-card .here{margin-top:12px;padding-top:10px;border-top:1px solid #D2C3A0}#ch-card .here b{display:block;font:15px 'IM Fell English SC',Georgia,serif;color:#5E4A31;margin-bottom:4px}
 #ch-map .lab{font:italic 13px 'IM Fell English',Georgia,serif;fill:#3B2A1A;fill-opacity:.62;letter-spacing:.18em;pointer-events:none}
 #ch-map .tag{font:11px 'IM Fell English SC',Georgia,serif;fill:#3B2A1A;paint-order:stroke;stroke:#F1E7CD;stroke-width:3px;pointer-events:none}
 #ch-title{position:absolute;left:30px;top:28px;background:#F1E7CD;border:1px solid #3B2A1A;outline:1px solid #3B2A1A;outline-offset:3px;padding:10px 18px 12px;max-width:min(360px,60%);pointer-events:none}
@@ -75,7 +84,8 @@ FPViews.chart=()=>{
       <g clip-path="url(#ch-clip)"><path class="grat" d="${grat.join('')}"/><path class="land" d="${landPath()}${ISLES}"/></g><rect class="grat" style="stroke-opacity:.8" width="${FULL[2]}" height="${FULL[3]}"/>
       <g id="ch-labs">${LABELS.map(l=>`<text class="lab" x="${X(l[1])}" y="${Y(l[2])}" text-anchor="middle">${l[0]}</text>`).join('')}</g>
       <g id="ch-rts">${journeys.map((j,i)=>`<path class="rt" data-j="${i}" d="${route(j)}"><title>${esc(j.label)}${j.year?', '+j.year:''}</title></path>`).join('')}</g>
-      <g id="ch-pls">${places.map((p,i)=>`<circle class="pl" data-p="${i}" cx="${X(p.lon).toFixed(2)}" cy="${Y(p.lat).toFixed(2)}" r="3"><title>${esc(p.name)}</title></circle>`).join('')}</g>
+      <defs>${Object.keys(ICON).map(k=>`<symbol id="ic-${k}" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.4" fill="#F1E7CD" fill-opacity=".9"/><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</g></symbol>`).join('')}</defs>
+      <g id="ch-pls">${places.map((p,i)=>`<use class="pl" data-p="${i}" data-x="${X(p.lon).toFixed(2)}" data-y="${Y(p.lat).toFixed(2)}" href="#ic-${kindOf(p)}"><title>${esc(p.name)}</title></use>`).join('')}</g>
       <text id="ch-tag" class="tag"></text>
     </svg>
     <div id="ch-title"><b>A Chart of the Family</b><span>its homes and its voyages, from the year 1570</span></div>
@@ -92,10 +102,12 @@ FPViews.chart=()=>{
 
   /* ---------- the chart: move, zoom, mark ---------- */
   let run=0;
-  function setView(v,smooth){const me=++run,from=view.slice(),t0=performance.now(),dur=smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?650:0;
+  /* the chart never leaves its frame: no drawing back past the whole chart, no sliding it out of view */
+  const keepIn=v=>{const w=Math.min(v[2],FULL[2]),h=Math.min(v[3],FULL[3]);return[Math.max(0,Math.min(v[0],FULL[2]-w)),Math.max(0,Math.min(v[1],FULL[3]-h)),w,h]};
+  function setView(v,smooth){v=keepIn(v);const me=++run,from=view.slice(),t0=performance.now(),dur=smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?650:0;
     const step=now=>{if(me!==run)return;const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;view=from.map((a,i)=>a+(v[i]-a)*e);
       svg.setAttribute('viewBox',view.map(n=>n.toFixed(2)).join(' '));const u=Math.max(view[2]/(svg.clientWidth||900),view[3]/(svg.clientHeight||500)); /* chart units per screen pixel */
-      svg.querySelectorAll('.pl').forEach(c=>c.setAttribute('r',(c.classList.contains('on')?5.5:3.2)*u));
+      svg.querySelectorAll('.pl').forEach(c=>{const z=(c.classList.contains('on')?24:15)*u;c.setAttribute('width',z);c.setAttribute('height',z);c.setAttribute('x',c.dataset.x-z/2);c.setAttribute('y',c.dataset.y-z/2)});
       svg.querySelectorAll('.lab').forEach(t=>t.style.fontSize=Math.min(13*u*1.6,13)+'px');$c('#ch-tag').style.fontSize=12*u+'px';
       if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   const around=(x,y,w)=>{const r=svg.clientHeight/svg.clientWidth||.5;return[x-w/2,y-w*r/2,w,w*r]};
@@ -139,9 +151,21 @@ FPViews.chart=()=>{
     card(`<span class="rel">${j.year?'A voyage of '+j.year:'A voyage'}</span><h3>${esc(j.label)}</h3><p>From ${esc(j.from||'')} to ${esc(j.to||'')}.</p><div class="go">${who(j.ahn)}</div>`);
     const x1=X(j.flon),x2=X(j.tlon),y1=Y(j.flat),y2=Y(j.tlat),w=Math.max(Math.abs(x2-x1),Math.abs(y2-y1)*1.9,40)*1.5;setView(around((x1+x2)/2,(y1+y2)/2,Math.min(w,FULL[2])),true)}
   function place(i){const p=places[i];mark(`[data-p="${i}"]`);tagAt(X(p.lon),Y(p.lat),p.name);
-    card(`<span class="rel">${esc(p.country||'')}${p.kind?', '+esc(p.kind):''}</span><h3>${esc(p.name)}</h3><p>${esc(p.then||'')}</p>${p.now?`<p><i>Today.</i> ${esc(p.now)}</p>`:''}`);
+    card(`<span class="rel">${esc(p.country||'')}${p.kind?', '+esc(p.kind):''}</span><h3>${esc(p.name)}</h3><p>${esc(p.then||'')}</p>${p.now?`<p><i>${T('Today.','Aujourd\u2019hui.')}</i> ${esc(p.now)}</p>`:''}${(w=>w.length?`<div class="here"><b>${T('Your people here','Les vôtres ici')}</b><div class="go">${w.map(a=>`<button data-a="${a}">${esc(P.get(a).name)}, ${esc(POV.rel(a).replace(/^./,c=>c.toLowerCase()))}</button>`).join('')}</div></div>`:'')(peopleAt(i))}`);
     setView(around(X(p.lon),Y(p.lat),Math.min(view[2],26)),true)}
-  const person=a=>card(FPStyle.personCard(a)),relative=i=>card(FPStyle.kinCard(i));
+  /* who belongs to a place: named in its history, born or died there, in a story set there, or landed there */
+  const near=(la,lo,p)=>typeof la==='number'&&Math.abs(la-p.lat)<.2&&Math.abs(lo-p.lon)<.2;
+  const town=p=>p.name.toLowerCase().replace(/\b(sugar|estate|church|cemetery|quarter|the|of|de|du|la|le|saint|st)\b/g,' ').trim().split(/[\s,]+/).filter(w=>w.length>2).slice(0,2).join(' '); /* 'rose belle', not just 'rose' */
+  const links=people.map(x=>({a:x.ahn,x,last:x.name.split(' ').slice(-1)[0],first:x.name.split(' ')[0]}));
+  const scoreAt=(l,p)=>{let s=0;const then=(p.then||'');if(then.includes(l.x.name)||(then.includes(l.first)&&then.includes(l.last)))s+=3;
+    const t=town(p);if(t&&(l.x.bp||'').toLowerCase().includes(t))s+=2;if(t&&(l.x.dp||'').toLowerCase().includes(t))s+=1;
+    D.stories.forEach(st=>{if((st.ahn||[]).includes(l.a)&&near(st.lat,st.lon,p))s+=2});
+    journeys.forEach(j=>{if(j.ahn===l.a&&(near(j.tlat,j.tlon,p)||near(j.flat,j.flon,p)))s+=2});return s};
+  const table=places.map(p=>links.map(l=>[scoreAt(l,p),l.a]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]||gen(a[1])-gen(b[1])));
+  const peopleAt=i=>table[i].slice(0,8).map(r=>r[1]);
+  const placeOf=a=>{let best=-1,top=0;table.forEach((rows,i)=>{const r=rows.find(r=>r[1]===a);if(r&&r[0]>top){top=r[0];best=i}});return best};
+  /* opening a person takes the chart to the place that mattered most in their life */
+  const person=a=>{card(FPStyle.personCard(a));const i=placeOf(a);if(i>=0){const p=places[i];mark(`[data-p="${i}"]`);tagAt(X(p.lon),Y(p.lat),p.name);setView(around(X(p.lon),Y(p.lat),Math.min(view[2],26)),true)}},relative=i=>card(FPStyle.kinCard(i));
   const hit=s=>!q||s.toLowerCase().includes(q);
   function list(){let h='';
     if(tab==='voy'){let c=0;journeys.forEach((j,i)=>{if(!hit(j.label+' '+(j.from||'')+' '+(j.to||'')))return;const cen=j.year?Math.floor(j.year/100):99;
