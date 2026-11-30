@@ -99,7 +99,8 @@ sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div 
 # Nicole is Sharon Ehlers' daughter, Jean-Pierre's stepdaughter (Gaetan's memoir), so she carries no Bax name.
 RENAMES = {"Isabelle Bax de Savignac": "Isabelle Bax", "Jean-Pierre Bax de Savignac": "Jean-Pierre Bax",
            "Caroline Bax de Savignac": "Caroline Bax", "Catherine Bax de Savignac": "Catherine Bax",
-           "Timothy Bax de Savignac": "Timothy Bax", "Nicole Bax de Savignac": "Nicole"}
+           "Timothy Bax de Savignac": "Timothy Bax", "Nicole Bax de Savignac": "Nicole",
+           "Mélissa": "Melissa"}  # her own spelling, per David
 for old, new in RENAMES.items():
     h = h.replace(old, new)
 assert "—" not in h
