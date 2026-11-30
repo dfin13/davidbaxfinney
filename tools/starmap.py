@@ -531,12 +531,17 @@ def apply(h):
     sub("tip.innerHTML=esc(who.name)+`<small>${esc(h.k?(h.k.rel||''):yrs(who))}</small>`;","tip.innerHTML=esc(who.name)+`<small>${esc(h.k?(POV.kinLine(h.k)||''):yrs(who))}</small>`;")
     # the way from you sits under the relationship, where the eye already is
     sub("<div class=\"chips\">${n?`<button class=\"chip go\" data-go=\"${k.near}\">Go to ${esc(short(n.name,26))}</button>`:''}</div>`;box.scrollTop=0;bind(box)}",
-        "${typeof FPStyle!=='undefined'&&FPStyle.kinMore?FPStyle.kinMore(k):''}`;box.scrollTop=0;bind(box)}")
+        "${FPHOOK('kinMore',k)}`;box.scrollTop=0;bind(box)}")
     sub("function showKin(k){const box=$('dossier'),n=P.get(k.near);",
         "function showKin(k){const box=$('dossier'),n=P.get(k.near),LV=" + LIVING.format("k") + ";")
     sub("<h2>${esc(k.name)}</h2>${k.b||k.d?`<div class=\"years\">${k.b||'?'}${k.d?' to '+k.d:''}</div>`:''}",
         "<h2${LV?' class=\"fp-liv\"':''}>${esc(k.name)}</h2>${k.b||k.d?`<div class=\"years\">${LV?'Born '+k.b:(k.b||'?')+(k.d?' to '+k.d:'')}</div>`:''}")
-    sub("<div class=\"rank\">${esc(k.rel||'')}</div>","<div class=\"rank\">${esc(k.rel||'')}</div>${typeof FPStyle!=='undefined'&&FPStyle.kinTrail?FPStyle.kinTrail(k):''}")
+    sub("<div class=\"rank\">${esc(k.rel||'')}</div>","<div class=\"rank\">${esc(k.rel||'')}</div>${FPHOOK('kinTrail',k)}")
     # a long hover label stays inside the map
     sub("tip.style.left=Math.min(W-220,e.offsetX+14)+'px'","tip.style.left=Math.max(4,Math.min(W-tip.offsetWidth-8,e.offsetX+14))+'px'")
+    # direct ancestors carry the same links as everyone else: profile, how we are related, add or correct, share card, copy link
+    sub("if(Voice.canSpeak())L+=`<button class=\"chip\" data-read=\"1\">Read aloud</button>`;\n  L+='</div>';",
+        "if(Voice.canSpeak())L+=`<button class=\"chip\" data-read=\"1\">Read aloud</button>`;\n  L+='</div>';L+=FPHOOK('ancMore',a);")
+    # card hooks reach the shared card module only once it exists; the map draws its first card before that
+    sub("function dossier(){", "function FPHOOK(f,x){try{return FPStyle[f]?FPStyle[f](x):''}catch(e){return''}}\nfunction dossier(){")
     return h

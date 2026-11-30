@@ -121,10 +121,12 @@ const FPStyle=(()=>{
   /* the extra lines a relative's card carries on the star map: the way from you, a gap to fill, what you can do */
   function kinMore(k){const i=D.kin.indexOf(k);if(i<0)return'';const n=P.get(k.near);
     return`${!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}${tools(k.name,'k='+encodeURIComponent(k.name),alive(k))}`}
+  /* the same links on a direct ancestor's card; none on your own, where they would point at yourself */
+  function ancMore(a){const p=P.get(a),me=POV.meRef();if(!p||p.ph||(me&&me.a===a))return'';return tools(p.name,'p='+a,alive(p))}
   function kinTrail(k){const i=D.kin.indexOf(k);return i>=0&&k.pos?trail({k:i}):''}
   function kinCard(i){const k=D.kin[i];if(!k)return'';
     return`${alive(k)?`<span class="fp-av" data-avatar="${esc(k.name)}">${esc(k.name.charAt(0))}</span>`:''}${edge(k.near)}${k.pos?trail({k:i}):''}<span class="rel">${fam(k.near)}${esc(POV.kinLine(k))}</span><h3${alive(k)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(k.name)}</h3><div class="yrs">${yrs(k)}</div>
       ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p>${!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}<div class="go">${go(k.near,'Nearest ancestor')}</div>${tools(k.name,'k='+encodeURIComponent(k.name),k.liv)}`}
   if(bar)bar.appendChild(button());
-  return{current,set,menu,profilePanel,settingsPanel,button,takeOver,list,yrs,alive,people,go,personCard,kinCard,kinMore,kinTrail,signOut,related};
+  return{current,set,menu,profilePanel,settingsPanel,button,takeOver,list,yrs,alive,people,go,personCard,kinCard,kinMore,kinTrail,ancMore,signOut,related};
 })();
