@@ -80,7 +80,7 @@ i = h.rindex("</script>")  # the other styles load after the main page script
 h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "classic.js", "oldmap.js", "tree.js", "timeline.js", "welcome.js")) + h[i:]
 sub("const LAND=", "const LAND=window.FP_LAND=")  # the Old Map style draws the same coastlines
 sub("<title>Bax Finney Lineage</title>", "<title>Family: Explained</title>")
-sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<span>:</span> Explained</div>')
+sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<i class="fp-colon"></i> Explained</div>')
 
 assert "—" not in h
 out = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'

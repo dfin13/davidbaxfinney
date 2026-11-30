@@ -76,7 +76,7 @@
   /* ---------- the page ---------- */
   const tog=(id,label,c)=>`<button data-f="${id}" aria-pressed="${id!=='kin'}">${c?`<i class="sw" style="--c:${c}"></i>`:''}${esc(label)}</button>`;
   const root=el('div',{id:'ftime'});
-  root.innerHTML=`<header><div class="top"><h1>Family: Explained</h1><span id="tl-m"></span><button class="mb" data-x="more" aria-expanded="false">Filters</button></div>
+  root.innerHTML=`<header><div class="top"><h1>Family<i class="fp-colon"></i> Explained</h1><span id="tl-m"></span><button class="mb" data-x="more" aria-expanded="false">Filters</button></div>
     <div class="more"><input id="ft-q" type="search" placeholder="Search the line" aria-label="Search the timeline">
       <div class="row" role="group" aria-label="Kinds of entry">${KIND.map(k=>tog(k[0],k[1])).join('')}</div>
       <div class="row" role="group" aria-label="Families">${FAM.map(f=>tog(f[0],f[1],C[f[0]])).join('')}</div>

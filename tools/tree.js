@@ -62,7 +62,7 @@
 @media(prefers-reduced-motion:reduce){#ftree *{transition:none!important;scroll-behavior:auto!important}}`;
   document.head.appendChild(st);
   const root=el('div',{id:'ftree'});
-  root.innerHTML=`<header><h1>Family: Explained</h1>
+  root.innerHTML=`<header><h1>Family<i class="fp-colon" style="--colon:#B0562B"></i> Explained</h1>
     <div class="find"><input id="ft-q" type="search" placeholder="Find anyone" aria-label="Find anyone by name" autocomplete="off"><ul id="ft-res" hidden></ul></div><span id="ft-m"></span></header>
     <div class="body"><div class="scroll"><div class="t" id="ft-t"></div></div><aside id="ft-card" aria-live="polite" aria-label="Details" hidden></aside></div>`;
   document.body.appendChild(root);

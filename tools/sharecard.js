@@ -3,8 +3,8 @@
 const FPCard=(()=>{
   const FORMATS={portrait:[1080,1350,()=>T('Portrait','Portrait')],square:[1080,1080,()=>T('Square','Carré')],wide:[1200,630,()=>T('Wide','Large')]};
   const LOOKS={
-    ink:{name:()=>T('Ink','Encre'),bg:'#14233B',fg:'#F7F5EF',accent:'#9FB6D6',line:'#6F829C',soft:'#B4C0CF'},
-    paper:{name:()=>T('Paper','Papier'),bg:'#F7F5EF',fg:'#14233B',accent:'#2F6B4F',line:'#8E9AA8',soft:'#55677A'},
+    ink:{name:()=>T('Ink','Encre'),bg:'#14233B',fg:'#F7F5EF',accent:'#E9BD5B',line:'#6F829C',soft:'#B4C0CF'},
+    paper:{name:()=>T('Paper','Papier'),bg:'#F7F5EF',fg:'#14233B',accent:'#A9781F',line:'#8E9AA8',soft:'#55677A'},
     chart:{name:()=>T('Chart','Carte'),bg:'#EFE3C8',fg:'#3B2A1A',accent:'#9C3B24',line:'#8C7658',soft:'#6B553C'}
   };
   const CSS=`.fp-dlg .sc-cv{display:block;width:auto;height:auto;max-width:100%;max-height:52vh;margin:12px auto 0;border:1px solid #cfd6dc}
@@ -45,7 +45,8 @@ const FPCard=(()=>{
     if(lookId==='chart'){ctx.strokeStyle=L.line;ctx.lineWidth=2;ctx.strokeRect(28,28,W-56,H-56);ctx.strokeRect(36,36,W-72,H-72)}
 
     /* 1. wordmark */
-    ctx.fillStyle=L.fg;setF(serif(wm,500));ctx.fillText('Family: Explained',mx,my+Math.round(wm*.8));
+    ctx.fillStyle=L.fg;setF(serif(wm,500));{const y=my+Math.round(wm*.8),w1=ctx.measureText('Family').width,r=wm*.075,x=mx+w1+r*2.4; /* the colon is two gold dots */
+      ctx.fillText('Family',mx,y);const keep=ctx.fillStyle;ctx.fillStyle='#D9A441';[y-wm*.1,y-wm*.46].forEach(cy=>{ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.fill()});ctx.fillStyle=keep;ctx.fillText('Explained',x+r*3.2,y)}
 
     /* 2. the statement: B, then "is A's", then the relationship in the accent */
     const mid=T('is '+nameA+'’s','est, pour '+nameA+',');

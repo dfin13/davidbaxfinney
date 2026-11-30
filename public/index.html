@@ -16,7 +16,7 @@
 /* The name is the page. On the ink side, the two-line wordmark and one small working
    demonstration of the idea: a family, two people, the line between them, and what
    that makes them. On the paper side, a plain form. */
-:root{color-scheme:light;--ink:#0F1B2E;--paper:#EDF1F3;--line:#7A8A94;--soft:#55677A;--field:#FBFCFC;--gold:#E9BD5B;--chalk:#EEF2F6;--bad:#A3352B}
+:root{color-scheme:light;--ink:#0A1020;--paper:#EDF1F3;--line:#7A8A94;--soft:#55677A;--field:#FBFCFC;--gold:#E9BD5B;--chalk:#EEF2F6;--bad:#A3352B}
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
@@ -24,6 +24,8 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Geist,syste
 .mark{background:var(--ink);color:var(--chalk);padding:clamp(28px,6vw,84px);display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:0}
 h1{font:400 clamp(64px,10.4vw,176px)/.9 Fraunces,Georgia,serif;letter-spacing:-.035em;margin:0}
 h1 span{display:block}
+/* the colon is two of the gold dots the family is drawn with */
+.colon{display:inline-flex;flex-direction:column;justify-content:space-between;height:.47em;margin-left:.07em;vertical-align:.03em}.colon::before,.colon::after{content:'';width:.13em;height:.13em;border-radius:50%;background:var(--gold)}
 .demo{max-width:520px}
 .demo svg{display:block;width:100%;height:auto;overflow:visible}
 .demo .e{stroke:var(--chalk);stroke-opacity:.22;stroke-width:1.2;fill:none}
@@ -55,6 +57,10 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline
 #lang{position:absolute;right:18px;top:14px}
 .help{margin-top:18px;font-size:14px}.help summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:6px 0}.help label{margin-top:12px}
 body.opening .page{visibility:hidden}
+/* arriving: the ink side sweeps across and becomes the night sky of the archive */
+body.leaving::after{content:'';position:fixed;inset:0;background:var(--ink);animation:cover .5s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes cover{from{clip-path:inset(0 42% 0 0)}to{clip-path:inset(0)}}
+@media (max-width:860px){@keyframes cover{from{clip-path:inset(0 0 55% 0)}to{clip-path:inset(0)}}}
 @media (max-width:860px){.page{grid-template-columns:1fr}.mark{padding:28px 22px 26px;gap:22px}h1{font-size:clamp(58px,19vw,104px)}.demo{max-width:340px}#cap{margin-top:14px;font-size:18px}.side{padding:44px 22px 40px;align-items:flex-start}}
 @media (prefers-reduced-motion:no-preference){.demo .way{transition:stroke-dashoffset 1.5s cubic-bezier(.6,0,.2,1)}#cap{transition:opacity .4s}}
 </style>
@@ -62,7 +68,7 @@ body.opening .page{visibility:hidden}
 <body>
 <main class="page">
   <section class="mark">
-    <h1><span>Family:</span><span>Explained</span></h1>
+    <h1><span>Family<i class="colon" role="img" aria-label=":"></i></span><span>Explained</span></h1>
     <div class="demo" aria-hidden="true">
       <svg viewBox="0 0 400 250"><g id="edges"></g><path class="way" id="way" d=""/><g id="nodes"></g></svg>
       <p id="cap"></p>
@@ -179,7 +185,9 @@ $('f').addEventListener('submit',async e=>{
   const again=()=>{go.disabled=false;go.textContent=W.signin};
   try{
     const a=await signIn($('un').value,$('pw').value);
-    if(a.ok){remember(a,$('keep').checked);try{await show(a.key);return}catch(err){msg.textContent=err.message==='missing'?W.missing:W.old;return again()}}
+    if(a.ok){remember(a,$('keep').checked);
+      if(!matchMedia('(prefers-reduced-motion:reduce)').matches){document.body.classList.add('leaving');await new Promise(r=>setTimeout(r,520))}
+      try{await show(a.key);return}catch(err){document.body.classList.remove('leaving');msg.textContent=err.message==='missing'?W.missing:W.old;return again()}}
     msg.textContent=a.locked?W.locked(a.minutes):a.busy?W.wait:a.left?W.left(a.left):W.wrong;
   }catch(err){msg.textContent=err.message==='missing'?W.missing:W.down}
   again();$('pw').select();

@@ -4,7 +4,7 @@
   if(FPStyle.current!=='classic')return;
   FPStyle.takeOver();
   const {yrs,people}=FPStyle;
-  const st=el('style',{});st.textContent=`#classic{position:fixed;inset:0;z-index:80;overflow:auto;background:#E9EEF0;color:#14233B;font:16px/1.55 Geist,system-ui,sans-serif;color-scheme:light}
+  const st=el('style',{});st.textContent=`#classic{--liv:#2F6B4F;--colon:#B8862B;position:fixed;inset:0;z-index:80;overflow:auto;background:#E9EEF0;color:#14233B;font:16px/1.55 Geist,system-ui,sans-serif;color-scheme:light}
 #classic *{box-sizing:border-box}
 #classic header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px max(16px,calc(50% - 520px));background:#E9EEF0;border-bottom:1px solid #B9C6CC}
 #classic h1{font:500 22px Fraunces,Georgia,serif;margin:0 auto 0 0}
@@ -20,7 +20,7 @@
 #classic li button{display:block;width:100%;text-align:left;font:inherit;border:0;border-radius:6px;padding:8px 10px}
 #classic li button:hover,#classic li button.on{background:#D9E2E6;color:#14233B}
 #classic li small,#classic .rel{font:13px Geist,system-ui,sans-serif;color:#4A5B6C;display:block}
-#c-card{position:sticky;top:calc(var(--hh,64px) + 14px);background:#FBFCFC;border:1px solid #B9C6CC;border-radius:8px;padding:26px;max-height:calc(100vh - var(--hh,64px) - 28px);overflow:auto;scroll-margin-top:12px}
+#c-card{position:sticky;top:calc(var(--hh,64px) + 14px);background:#FBFCFC;border-radius:8px;padding:28px;max-height:calc(100vh - var(--hh,64px) - 28px);overflow:auto;scroll-margin-top:12px}
 #c-card h3{font:500 30px/1.15 Fraunces,Georgia,serif;margin:4px 0 4px;text-wrap:balance}
 #c-card .yrs{color:#2F6B4F;margin-bottom:12px}
 #c-card p{margin:0 0 14px}
@@ -31,7 +31,7 @@
 @media(pointer:coarse){#classic button{min-height:44px}}`;
   document.head.appendChild(st);
   const root=el('div',{id:'classic'});
-  root.innerHTML=`<header><h1>Family: Explained</h1><span id="c-menu"></span>
+  root.innerHTML=`<header><h1>Family<i class="fp-colon"></i> Explained</h1><span id="c-menu"></span>
     <input id="c-q" type="search" placeholder="Find anyone" aria-label="Find anyone">
     <nav role="tablist" aria-label="Sections"><button role="tab" data-t="line" aria-selected="true">Ancestors</button><button role="tab" data-t="kin" aria-selected="false">Relatives</button><button role="tab" data-t="stories" aria-selected="false">Stories</button></nav></header>
     <main><section id="c-list"></section><aside id="c-card" aria-live="polite"></aside></main>`;
@@ -41,12 +41,12 @@
   const head=root.querySelector('header'),fit=()=>root.style.setProperty('--hh',head.offsetHeight+'px');fit();addEventListener('resize',fit);
   const hit=s=>!q||s.toLowerCase().includes(q);
   const GEN=['','Parents','Grandparents','Great-grandparents'];
-  const row=(attr,name,sub)=>`<li><button ${attr}><span>${esc(name)}</span><small>${esc(sub)}</small></button></li>`;
+  const row=(attr,name,sub,liv)=>`<li><button ${attr}><span${liv?' class="fp-liv"':''}>${esc(name)}</span><small>${esc(sub)}</small></button></li>`;
   function ancestors(){const by={};people.forEach(p=>{if(hit(p.name+' '+(p.full||'')))(by[gen(p.ahn)]=by[gen(p.ahn)]||[]).push(p)});
     return Object.keys(by).map(g=>{const t=+g===0?'David':GEN[g]||(g-2)+' times great-grandparents';
-      return`<h2>${POV.isDavid||+g===0?t:"David's "+t.toLowerCase()}</h2><ul>`+by[g].map(p=>row(`data-a="${p.ahn}"`,p.name,POV.rel(p.ahn)+(yrs(p)?', '+yrs(p):''))).join('')+'</ul>'}).join('')}
+      return`<h2>${POV.isDavid||+g===0?t:"David's "+t.toLowerCase()}</h2><ul>`+by[g].map(p=>row(`data-a="${p.ahn}"`,p.name,POV.rel(p.ahn)+(yrs(p)?', '+yrs(p):''),FPStyle.alive(p))).join('')+'</ul>'}).join('')}
   function relatives(){const by=new Map();D.kin.forEach((k,i)=>{if(hit(k.name))(by.get(k.near)||by.set(k.near,[]).get(k.near)).push([k,i])});
-    return[...by.keys()].sort((a,b)=>a-b).map(a=>`<h2>Around ${esc((P.get(a)||{}).name||'')}</h2><ul>`+by.get(a).map(([k,i])=>row(`data-k="${i}"`,k.name,POV.kinLine(k))).join('')+'</ul>').join('')}
+    return[...by.keys()].sort((a,b)=>a-b).map(a=>`<h2>Around ${esc((P.get(a)||{}).name||'')}</h2><ul>`+by.get(a).map(([k,i])=>row(`data-k="${i}"`,k.name,POV.kinLine(k),FPStyle.alive(k))).join('')+'</ul>').join('')}
   const stories=()=>D.stories.filter(s=>hit(s.title+' '+s.text+' '+(s.place||''))).sort((a,b)=>(a.year||0)-(b.year||0)).map(s=>`<div class="story"><b>${esc(s.title)}</b><span class="rel">${s.year||''}${s.place?', '+esc(s.place):''}</span>${esc(s.text)}</div>`).join('');
   /* a search looks everywhere at once; without one, the chosen section shows */
   function list(){const h=q?ancestors()+relatives()+stories():tab==='line'?ancestors():tab==='kin'?relatives():stories();

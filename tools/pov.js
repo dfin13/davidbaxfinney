@@ -103,7 +103,8 @@ const POV=(()=>{
   const DLG=`.fp-dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:16px;background:rgba(10,14,24,.62);font:16px/1.45 Geist,system-ui,sans-serif;overflow:auto}
 .fp-dlg *{box-sizing:border-box}
 .fp-dlg .box{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;color:#14233B;border-radius:10px;padding:22px}
-.fp-dlg h2{font:500 21px Geist,system-ui,sans-serif;margin:0 40px 6px 0;color:#14233B}
+.fp-dlg{--liv:#2F6B4F;--colon:#B8862B}
+.fp-dlg h2{font:500 24px/1.2 Fraunces,Georgia,serif;margin:0 40px 8px 0;color:#14233B}
 .fp-dlg h3{font:500 15px Geist,system-ui,sans-serif;margin:20px 0 8px;color:#14233B}
 .fp-dlg p{margin:0 0 14px;color:#55677A;font-size:15px}
 .fp-dlg button,.fp-dlg select,.fp-dlg input{font:inherit;color:#14233B;background:#fff;border:1px solid #7A8A94;border-radius:6px;padding:9px 13px;min-height:44px;cursor:pointer}
@@ -153,11 +154,23 @@ const POV=(()=>{
 @media(max-width:600px){header.bar .brand{order:-2}header.bar .fp-menu{order:-1;margin-left:auto;min-height:40px}#nethint{display:none}
 /* on a phone the sections sit at the bottom, within reach of a thumb */
 header.bar .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);border-top:1px solid var(--line);justify-content:space-around;padding:2px 6px calc(2px + env(safe-area-inset-bottom,0px))}
-header.bar .tabs button{flex:1;min-height:48px;border-bottom:0;border-top:2px solid transparent}header.bar .tabs button[aria-selected=true]{border-top-color:var(--gold)}
+header.bar .tabs button{flex:1;min-height:48px;border-bottom:0;border-top:2px solid transparent}header.bar .tabs button[aria-selected=true]{border-top-color:var(--fg)}
 body{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px))}}
 html[data-size="2"] :is(#classic,#ftree,#ftime,#ch-reg,#dossier,.fp-dlg .box){zoom:1.15}html[data-size="3"] :is(#classic,#ftree,#ftime,#ch-reg,#dossier,.fp-dlg .box){zoom:1.3}
 .fp-trail{display:block;font-size:13px;opacity:.75;margin:0 0 6px}.fp-ask{font-size:14px;opacity:.85}.fp-ask button{font:inherit;padding:0;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:0}
-.fp-av{display:none;width:64px;height:64px;border-radius:50%;background:center/cover #cfd6dc;margin:0 0 10px}.fp-av.on{display:block}`;
+/* portraits are all alike: a circle, the initial on a flat tint until there is a photo */
+.fp-av{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:center/cover rgba(125,140,155,.28);margin:0 0 10px;font:500 22px Fraunces,Georgia,serif}.fp-av.on{color:transparent;filter:saturate(.8)}
+/* the wordmark's colon is two of the dots the family is drawn with */
+.fp-colon{display:inline-flex;flex-direction:column;justify-content:space-between;height:.5em;margin:0 .1em 0 .06em;vertical-align:.02em}.fp-colon::before,.fp-colon::after{content:'';width:.15em;height:.15em;border-radius:50%;background:var(--colon,#E9BD5B)}
+/* the living carry one small steady dot before their name; the dead are shown by their years */
+.fp-liv::before{content:'';display:inline-block;width:.36em;height:.36em;border-radius:50%;background:var(--liv,#7CC2B0);margin-right:.45em;vertical-align:.14em}
+.fp-fam{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.yrs{font-variant-numeric:tabular-nums}
+/* what you can do with a person stays quiet: plain links, not a row of boxes */
+.fp-tools{margin-top:14px!important;gap:4px 16px!important}.fp-tools button{font:inherit!important;font-size:13px!important;padding:6px 0!important;border:0!important;background:none!important;color:inherit!important;opacity:.8;text-decoration:underline;text-underline-offset:3px;min-height:0!important;width:auto!important}.fp-tools button:hover{opacity:1}
+/* gold is kept for one thing: the line between two people */
+.fp-gold{font-style:normal;color:#B8862B}
+header.bar .tabs button[aria-selected=true]{border-bottom-color:var(--fg)}#askgo{background:var(--fg)}`;
     document.head.appendChild(st);
     if(!ownDNA){const t=$('t-dna'),v=$('v-dna');if(t)t.hidden=true;if(v)v.innerHTML='';
       const guard=()=>{if(location.hash==='#dna'){location.hash='net';try{show('net')}catch(e){}}};addEventListener('hashchange',guard);guard()}
