@@ -116,7 +116,7 @@ const POV=(()=>{
     if(t){left=climb(A,t);right=climb(B,t);const i=left.findIndex(n=>right.includes(n));
       if(i>=0){top=left[i];right=right.slice(0,right.indexOf(top));left=left.slice(0,i)}}
     return{label:label.replace(/^(Your|Votre) /,'').replace(/^./,c=>c.toLowerCase()),top,left,right}}
-  const kinLine=k=>{const r=kin(k);const d=k.rel&&fr()?relF(k.rel):k.rel;return r?(d?r+', '+d:r):(d||'')};
+  const kinLine=k=>{const r=kin(k);const d=k.rel&&fr()?relF(k.rel):k.rel,mr=meRef(),me=mr?(nameOf(mr)||'').split(' ')[0]:'';return r?(d&&!(me&&new RegExp('\\b(of|de) '+me+'\\b').test(d))?r+', '+d:r):(d||'')};
   const meName=()=>V.t==='guest'?T('a guest','un invité'):V.t==='line'?(P.get(V.n)||{}).name:V.name||T('a family member','un membre de la famille');
   const one=()=>isDavid?you():'David';
   const home=()=>V.t==='col'?V.c:V.t==='line'?V.n:1;
@@ -195,7 +195,7 @@ html[data-size="2"] :is(#classic,#ftree,#ftime,#ch-reg,#dossier,.fp-dlg .box){zo
 .fp-fam{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
 .yrs{font-variant-numeric:tabular-nums}
 /* what you can do with a person stays quiet: plain links, not a row of boxes */
-.fp-tools{margin-top:14px!important;gap:4px 16px!important}.fp-tools button{font:inherit!important;font-size:13px!important;padding:6px 0!important;border:0!important;background:none!important;color:inherit!important;opacity:.8;text-decoration:underline;text-underline-offset:3px;min-height:0!important;width:auto!important}.fp-tools button:hover{opacity:1}
+.fp-tools{display:flex!important;flex-wrap:wrap;margin-top:14px!important;gap:4px 16px!important}.fp-tools button{font:inherit!important;font-size:13px!important;padding:6px 0!important;border:0!important;background:none!important;color:inherit!important;opacity:.8;text-decoration:underline;text-underline-offset:3px;min-height:0!important;width:auto!important}.fp-tools button:hover{opacity:1}
 /* gold is kept for one thing: the line between two people */
 .fp-gold{font-style:normal;color:var(--d-gold,#B8862B)}
 header.bar .tabs button[aria-selected=true]{border-bottom-color:var(--fg)}#askgo{background:var(--fg)}`;

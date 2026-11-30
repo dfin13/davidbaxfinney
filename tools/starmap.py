@@ -16,7 +16,7 @@ LIVING = "!{0}.d&&({0}.liv||({0}.b&&{0}.b>1935))"  # the same test as FPStyle.al
 
 # Added inside the network module, just before build(). Plain script, no template literals.
 NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
-  let SN=null,SNbase=1,SNfit=1,SNkey='',ST=null,LB=[],LBOX=[],LIVE=new Set(),LT=0,FR=0,NOW=0,ZO=1,FARK=1,LK=1,FOC=null,FT=0,selKin=null,selN=0,LEGQ=null,SPK=null,WR=1e4,
+  let SN=null,SNbase=1,SNfit=1,SNkey='',ST=null,LB=[],LBOX=[],LIVE=new Set(),LT=0,FR=0,NOW=0,ZO=1,FARK=1,DZ=1,LK=1,FOC=null,FT=0,selKin=null,selN=0,LEGQ=null,SPK=null,WR=1e4,
       DT=16,PREVT=0,SLOW=0,LOWQ=false,ZT=null,FLY=null,VX=0,VY=0,DLX=0,DLY=0,DLT=0,PW=null,TAPT=0,TAPX=0,TAPY=0,DBLT=0,CT=0,
       MOVT=-1e9,ZMT=-1e9,PCX=0,PCY=0,PCS=0,RA=0,ZA=0,HOVO=null,HS=null,HID=1,HA=0,PATH=null,PT0=0,PGROW=1,BEADS=null,FLD=null,RDT='';
   const GC=new Int32Array(40),GMN=new Int32Array(40),GMX=new Int32Array(40);
@@ -103,7 +103,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   // you pan, and shift with the tilt. toScr() calls this, and everything on the map calls toScr().
   let AGE=9e9,A0=0,PK=.14,TX=0,TY=0,TXT=0,TYT=0,RO=0,RC=1,RS=0,RCX=0,RCY=0,DA=0,SEPI=0,INPT=0,TOUCHT=0,HZ=null;
   const SPR=new Map();
-  function prj(x,y,z){if(RO){const dx=x-RCX,dy=y-RCY;x=RCX+dx*RC-dy*RS;y=RCY+dx*RS+dy*RC}const k=cam.s*(1-PK*z);return[W/2+(x-cam.x)*k+TX*z,H/2+(y-cam.y)*k+TY*z]}
+  function prj(x,y,z){if(RO){const dx=x-RCX,dy=y-RCY;x=RCX+dx*RC-dy*RS;y=RCY+dx*RS+dy*RC}const k=cam.s*(1-PK*z*DZ);return[W/2+(x-cam.x)*k+TX*z,H/2+(y-cam.y)*k+TY*z]}
   const GZ=g=>ST?Math.min(1,Math.abs(g-ST.gv)/ST.zm):0;
   // each frame: the tilt eases toward the pointer, the idle sky drifts and breathes, a wheel step parts the layers for a moment
   function depthStep(){const quiet=still||LOWQ,k=1-Math.exp(-DT/500);if(TOUCHT&&NOW-TOUCHT>700)TXT=TYT=0;
@@ -159,7 +159,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   const lightK=()=>{if(still)return 1;const t=Math.min(1,(NOW-FT)/400);return t*t*(3-2*t)};
   // light falls off with distance from the focus: full within two steps, about 45 percent by seven; it glides when the focus moves
   function starLight(){const f=focusStar();if(f!==FOC){const k=FOC?lightK():1,all=ST.all;all.forEach(v=>{v._b0+=(v._b1-v._b0)*k});starBfs(all,f,'_df');
-      all.forEach(v=>{const d=v._df;v._b1=d<=2?1:d>=7?.45:1-.11*(d-2);if(!FOC)v._b0=v._b1});FOC=f;FT=NOW;
+      all.forEach(v=>{const d=v._df;v._b1=d<=2?1:d>=7?.58:1-.084*(d-2);if(!FOC)v._b0=v._b1});FOC=f;FT=NOW;
       PATH=null;if(f!==ST.me&&f._dv<90){PATH=[f];let c=f;while(c!==ST.me){let nx=null;for(const u of c._nb)if(u._dv===c._dv-1){nx=u;break}if(!nx)break;PATH.push(nx);c=nx}PATH.reverse();PT0=NOW}}
     return lightK()}
   // behind the stars. Night: three still layers of specks at different depths, and a faint field of colour behind each grandparent's family.
@@ -176,10 +176,10 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
         for(let i=0;i<p.length;i+=4){const x=((ox+p[i]*ss)%W+W)%W,y=((oy+p[i+1]*ss)%H+H)%H,r=p[i+2];cx.globalAlpha=p[i+3];if(l<2)cx.fillRect(x-r,y-r,2*r,2*r);else{cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}}}
       cx.globalAlpha=1}
     else if(FPSK.grat){const o=toScr(0,0),far=Math.hypot(o[0]-W/2,o[1]-H/2)+Math.hypot(W,H)/2+40;cx.beginPath();
-      for(let g=1;g<=17;g++){const gz=GZ(g),pz=1-PK*gz,rr=RAD(g)*cam.s*pz,ox=W/2+(o[0]-W/2)*pz+TX*gz,oy=H/2+(o[1]-H/2)*pz+TY*gz;if(rr<40)continue;if(rr>far)break;for(let i=0;i<24;i++){const a=i*.261799,c=Math.cos(a),sn=Math.sin(a),l=i%6===0?5:3;cx.moveTo(ox+c*(rr-l),oy+sn*(rr-l));cx.lineTo(ox+c*(rr+l),oy+sn*(rr+l))}}
+      for(let g=1;g<=17;g++){const gz=GZ(g),pz=1-PK*gz*DZ,rr=RAD(g)*cam.s*pz,ox=W/2+(o[0]-W/2)*pz+TX*gz,oy=H/2+(o[1]-H/2)*pz+TY*gz;if(rr<40)continue;if(rr>far)break;for(let i=0;i<24;i++){const a=i*.261799,c=Math.cos(a),sn=Math.sin(a),l=i%6===0?5:3;cx.moveTo(ox+c*(rr-l),oy+sn*(rr-l));cx.lineTo(ox+c*(rr+l),oy+sn*(rr+l))}}
       cx.strokeStyle=FPSK.grat;cx.lineWidth=.5;cx.stroke()}}
   // start of every frame: zoom relative to the opening view, scores, light, and the quiet legend
-  function frame0(){fitS();NOW=performance.now();DT=Math.min(2000,NOW-(PREVT||NOW));PREVT=NOW;if(!A0)A0=NOW;AGE=still?9e9:NOW-A0;ZO=cam.s/SNbase;FARK=Math.max(0,Math.min(1,(ZO-1)/1.2));starsBuild();
+  function frame0(){fitS();NOW=performance.now();DT=Math.min(2000,NOW-(PREVT||NOW));PREVT=NOW;if(!A0)A0=NOW;AGE=still?9e9:NOW-A0;ZO=cam.s/SNbase;FARK=Math.max(0,Math.min(1,(ZO-1)/1.2));DZ=1-.65*FARK;starsBuild();
     // if frames stay slow, the outer speck layers and the scintillation are let go
     if(DT>24&&DT<100){if(++SLOW>=30)LOWQ=true}else SLOW=0;
     // hover: the star under the pointer and its immediate family
@@ -193,14 +193,14 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   function kinDraw(age0){if(!sats.length)return;const cl=Math.max(.55,Math.min(cam.s,1.5)),me=ST.me,grow=Math.max(0,Math.min(1,(ZO-1.4)/.8));
     sats.forEach(s=>{const ra=rev(s,100);if(ra<=0)return;
       const k=s.k,self=s===me,hv=hover&&hover.k===k,t=self||hv||s._sc>=300||k===selKin?1:grow;if(!s.pl&&t<1&&cam.s<=.55)return;
-      const [x,y]=toScr(s.x,s.y,s._z),off=x<-10||x>W+10||y<-10||y>H+10,B=hvK(s,sB(s)*twK(s))*ra*(1-.3*s._z);
+      const [x,y]=toScr(s.x,s.y,s._z),off=x<-10||x>W+10||y<-10||y>H+10,B=hvK(s,sB(s)*twK(s))*ra*(1-.22*s._z*DZ);
       if(t>0){const q=s.pl?(s.par||s.pn):s.n,[px,py]=toScr(q.x,q.y,q._z);if(off&&(px<0||px>W||py<0||py>H))return;
         // a thin line to the parent: fainter than the ancestors' lines, in the family colour
         cx.beginPath();cx.moveTo(px,py);cx.lineTo(x,y);
         if(s.pl){cx.strokeStyle=FPSK.line||nodeCol(s.c.p);cx.globalAlpha=FPSK.kinLineA*1.2*t*B;cx.lineWidth=.5+.5*B}else{cx.strokeStyle=FPSK.kinLine0;cx.globalAlpha=t*B;cx.lineWidth=.6}
         cx.stroke();cx.globalAlpha=1}
       if(off)return;
-      const lv=@LIVK@,full=self?13*cl:s.pl?Math.max(2.4,.7*Math.max(3.2,8.5*(1-.66*s._z))*cl):Math.max(1.6,2.2*Math.min(cam.s,1.6)),sr=1.2+(full-1.2)*t;
+      const lv=@LIVK@,full=self?13*cl:s.pl?Math.max(2.6,.7*Math.max(3.2,8.5*(1-.5*s._z*DZ))*cl):Math.max(1.6,2.2*Math.min(cam.s,1.6)),sr=1.2+(full-1.2)*t;
       const br=lv&&!still&&t>.5?Math.sin(NOW/637+s.x):0;cx.beginPath();cx.arc(x,y,sr*(FPSK.livRing?1:1+.08*br),0,7);
       cx.fillStyle=hv?FPSK.hi:self?nodeCol(s.c.p):s.pl?FPSK.kinDot:FPSK.kinDot0;cx.globalAlpha=self||hv?ra:(.35+.65*t)*B;
       if((s.pl||self)&&t>.5){if(hv||self||!spr(cx.fillStyle,s,x,y,sr)){cx.shadowColor=cx.fillStyle;cx.shadowBlur=(self?14:5)*FPSK.glow;cx.fill();cx.shadowBlur=0}}else cx.fill();
@@ -235,7 +235,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     // every name eases in and out over about a quarter of a second; one that loses its place fades where it stood
     cx.textAlign='left';cx.textBaseline='middle';
     LIVE.forEach(v=>{const on=v._tg===FR,a0=v._la||0,a=still?(on?1:0):on?Math.min(1,a0+dt/250):Math.max(0,a0-dt/250);v._la=a;v._on=on;if(a<=0){LIVE.delete(v);return}
-      const q=toScr(v.x,v.y,v._z),lx=q[0]+v._lx,ly=q[1]+v._ly,t=v._t,hot=v===ss||(!v.k&&lit.has(v.a));cx.font=labStyle(v);
+      const q=toScr(v.x,v.y,v._z),lx=q[0]+v._lx,ly=q[1]+v._ly,t=v._t,hot=v===ss||(!v.k&&lit.has(v.a)&&!selKin);cx.font=labStyle(v);
       cx.globalAlpha=a;cx.lineWidth=3.5;cx.strokeStyle=FPSK.out;cx.strokeText(v._tx,lx,ly);
       cx.fillStyle=hot?FPSK.hiLab:t<=1?FPSK.lab1:t===2&&v.k?FPSK.kinLab:FPSK.lab2;cx.globalAlpha=a*(t===3&&!hot?.75:1);cx.fillText(v._tx,lx,ly);
       // nearer still, the years appear under the name in smaller, lighter type
@@ -443,8 +443,8 @@ def apply(h):
     # rd is the drawn radius; r stays steady so rings, labels and hit testing do not move.
     sub("let r=(n.a===1?13:Math.max(3.2,8.5-n.g*.45))*Math.max(.55,Math.min(cam.s,1.5))",
         "const zz=n._z||0,lv=" + LIVING.format("p") + ",br=lv&&!still?Math.sin(performance.now()/637+n.a):0;"
-        "const bq=on||n.a===sel?1:hvK(n,sB(n)*farA(n)*twK(n))*(1-.3*zz);"
-        "let r=(n===ST.me?13:Math.max(2.6,8.5*(1-.66*zz)))*Math.max(.55,Math.min(cam.s,1.5))")
+        "const bq=on||n.a===sel?1:hvK(n,sB(n)*farA(n)*twK(n))*(1-.22*zz*DZ);"
+        "let r=(n===ST.me?13:Math.max(3,8.5*(1-.5*zz*DZ)))*Math.max(.55,Math.min(cam.s,1.5))")
     # placeholders become an open ring: stroke only, half strength
     sub("cx.beginPath();cx.arc(x,y,r,0,7);if(p.ph||p.likely){cx.fillStyle='#0a1222';cx.fill();cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke()}"
         "else{cx.shadowColor=col;cx.shadowBlur=on?20:9;cx.fillStyle=col;cx.fill();cx.shadowBlur=0}",
@@ -466,7 +466,7 @@ def apply(h):
     sub("cx.font='500 11px Geist, sans-serif';cx.fillStyle='rgba(155,167,192,.42)';", "cx.font='500 11px '+FPSK.lab;cx.fillStyle=FPSK.ringTx;")
     sub("cx.strokeStyle=on?'#f5c451':col;cx.globalAlpha=on?1:(c.p.likely||c.p.ph?.16:.34);cx.lineWidth=on?2.6:Math.max(.7,1.5-c.g*.06);",
         "const eb=(sB(c)+sB(p))/2;cx.strokeStyle=on?FPSK.hi:FPSK.line||col;"
-        "cx.globalAlpha=on?1:edA(c,p,Math.min(1,(c.p.likely||c.p.ph?FPSK.lineDim:FPSK.lineA)*1.3*eb*farA(p))*Math.min(1,ea)*(1-.35*c._z));cx.lineWidth=on?2.6:(.7+.9*(eb-.45)/.55)*(1-.3*c._z);")
+        "cx.globalAlpha=on?1:edA(c,p,Math.min(1,(c.p.likely||c.p.ph?FPSK.lineDim:FPSK.lineA)*1.3*eb*farA(p))*Math.min(1,ea)*(1-.3*c._z*DZ));cx.lineWidth=on?2.6:(.7+.9*(eb-.45)/.55)*(1-.25*c._z*DZ);")
     sub("if(on){cx.shadowColor='#f5c451';cx.shadowBlur=12}cx.stroke();", "if(on){cx.shadowColor=FPSK.hi;cx.shadowBlur=12*FPSK.glow}cx.stroke();if(!on){edgeHalf(e,1);cx.globalAlpha*=.72;cx.lineWidth*=.8;cx.stroke()}")
     sub("cx.strokeStyle='#f5c451';cx.lineWidth=n.a===sel?2.2:1;cx.stroke()}", "cx.strokeStyle=FPSK.hi;cx.lineWidth=n.a===sel?1.4:1;cx.stroke()}")
     sub("cx.strokeStyle=`rgba(245,196,81,${(1-k)*.7})`", "cx.strokeStyle=`rgba(${FPSK.hiRGB},${(1-k)*.7})`")
@@ -520,15 +520,23 @@ def apply(h):
         "function edgePath(c,p){const zc=c._z||0,zp=p._z||0,zm=(zc+zp)/2,[x1,y1]=toScr(c.x,c.y,zc),[x2,y2]=toScr(p.x,p.y,zp);const mr=(c.r+p.r)/2,[cx1,cy1]=toScr(mr*Math.cos(c.ang),mr*Math.sin(c.ang),zm),[cx2,cy2]=toScr(mr*Math.cos(p.ang),mr*Math.sin(p.ang),zm);")
     # each generation ring lies at its generation's depth
     sub("const rr=RAD(g)*cam.s;if(rr<12)continue;cx.beginPath();cx.arc(ox,oy,rr,0,7);",
-        "const gz=GZ(g),pz=1-PK*gz,rr=RAD(g)*cam.s*pz,rx=W/2+(ox-W/2)*pz+TX*gz,ry=H/2+(oy-H/2)*pz+TY*gz;if(rr<12)continue;cx.beginPath();cx.arc(rx,ry,rr,0,7);")
+        "const gz=GZ(g),pz=1-PK*gz*DZ,rr=RAD(g)*cam.s*pz,rx=W/2+(ox-W/2)*pz+TX*gz,ry=H/2+(oy-H/2)*pz+TY*gz;if(rr<12)continue;cx.beginPath();cx.arc(rx,ry,rr,0,7);")
 
     # ---- side panel: the living get the small dot and "Born 1962" ----
     sub("</div><h2>${esc(p.name)}</h2>`;\n  if(yrs(p)||p.bp)h+=`<div class=\"years\">${esc(yrs(p))}${p.bp?`<span style=\"color:var(--mut)\">${yrs(p)?', ':''}${esc(p.bp)}</span>`:''}</div>`;",
         "</div><h2${" + LIVING.format("p") + "?' class=\"fp-liv\"':''}>${esc(p.name)}</h2>`;\n"
         "  const YR=" + LIVING.format("p") + "?(p.b?'Born '+p.b:''):yrs(p);\n"
         "  if(YR||p.bp)h+=`<div class=\"years\">${esc(YR)}${p.bp?`<span style=\"color:var(--mut)\">${YR?', ':''}${esc(p.bp)}</span>`:''}</div>`;")
+    # the hover label says how they are related to whoever is looking
+    sub("tip.innerHTML=esc(who.name)+`<small>${esc(h.k?(h.k.rel||''):yrs(who))}</small>`;","tip.innerHTML=esc(who.name)+`<small>${esc(h.k?(POV.kinLine(h.k)||''):yrs(who))}</small>`;")
+    # the way from you sits under the relationship, where the eye already is
+    sub("<div class=\"chips\">${n?`<button class=\"chip go\" data-go=\"${k.near}\">Go to ${esc(short(n.name,26))}</button>`:''}</div>`;box.scrollTop=0;bind(box)}",
+        "${typeof FPStyle!=='undefined'&&FPStyle.kinMore?FPStyle.kinMore(k):''}`;box.scrollTop=0;bind(box)}")
     sub("function showKin(k){const box=$('dossier'),n=P.get(k.near);",
         "function showKin(k){const box=$('dossier'),n=P.get(k.near),LV=" + LIVING.format("k") + ";")
     sub("<h2>${esc(k.name)}</h2>${k.b||k.d?`<div class=\"years\">${k.b||'?'}${k.d?' to '+k.d:''}</div>`:''}",
         "<h2${LV?' class=\"fp-liv\"':''}>${esc(k.name)}</h2>${k.b||k.d?`<div class=\"years\">${LV?'Born '+k.b:(k.b||'?')+(k.d?' to '+k.d:'')}</div>`:''}")
+    sub("<div class=\"rank\">${esc(k.rel||'')}</div>","<div class=\"rank\">${esc(k.rel||'')}</div>${typeof FPStyle!=='undefined'&&FPStyle.kinTrail?FPStyle.kinTrail(k):''}")
+    # a long hover label stays inside the map
+    sub("tip.style.left=Math.min(W-220,e.offsetX+14)+'px'","tip.style.left=Math.max(4,Math.min(W-tip.offsetWidth-8,e.offsetX+14))+'px'")
     return h

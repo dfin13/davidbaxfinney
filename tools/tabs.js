@@ -62,7 +62,7 @@ html[data-theme="day"] .fp-acct .fp-av{color:#14233B}
     if(g){sub.innerHTML=g.map(([id,label])=>`<button data-v="${id}" aria-pressed="${id===v}">${typeof T==='function'?T(label,FR[label]||label):label}</button>`).join('');
       const t=$('t-'+h);if(t)t.setAttribute('aria-selected','true');
       const L=(en,fr)=>typeof T==='function'?T(en,fr):en;
-      const sw=v==='net'?['fp.fstyle',[['stars',L('Star map','Carte du ciel')],['chart',L('Old map','Carte ancienne')]],fstyle]:v==='globe'?['fp.jstyle',[['globe',L('Map','Carte')],['chart',L('Old map','Carte ancienne')]],jstyle]:null;
+      const sw=v==='net'||v==='tree'?['fp.fstyle',[['stars',L('Star map','Carte du ciel')],['chart',L('Old map','Carte ancienne')]],fstyle]:v==='globe'?['fp.jstyle',[['globe',L('Map','Carte')],['chart',L('Old map','Carte ancienne')]],jstyle]:null;
       if(sw)sub.insertAdjacentHTML('beforeend',`<span class="sw" role="group" aria-label="${L('How the map is drawn','Style de la carte')}">${sw[1].map(o=>`<button data-sw="${sw[0]}" data-val="${o[0]}" aria-pressed="${o[0]===sw[2]}">${o[1]}</button>`).join('')}</span>`)}}
   sub.onclick=e=>{const w=e.target.closest('[data-sw]');if(w){if(w.getAttribute('aria-pressed')!=='true')choose(w.dataset.sw,w.dataset.val);return}
     const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;

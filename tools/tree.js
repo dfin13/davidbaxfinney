@@ -4,7 +4,10 @@
    Needs FPStyle (styles.js), D, P, POV, esc, el. */
 FPViews.tree=()=>{
   
-  const {yrs,people,alive}=FPStyle,FAM=document.documentElement.dataset.theme==='day'?{4:'#D9486A',5:'#C98A1E',6:'#2F6FE0',7:'#1E9E92'}:{4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90; /* HALF: left edge of a child column to the middle of its card */
+  /* the Family page's own switch (fp.fstyle): 'chart' draws the tree as the old map, on parchment by day and dark vellum by night */
+  const DAY=document.documentElement.dataset.theme==='day',OLD=typeof FPStore!=='undefined'&&FPStore.get('fp.fstyle')==='chart';
+  if(OLD&&!document.querySelector('link[href*="IM+Fell+English"]'))document.head.appendChild(el('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap'}));
+  const {yrs,people,alive}=FPStyle,FAM=OLD?(DAY?{4:'#9C3B3B',5:'#A8741F',6:'#3F5E8C',7:'#2F6F68'}:{4:'#D98C82',5:'#D9A957',6:'#8FA9D0',7:'#7FB8AE'}):DAY?{4:'#D9486A',5:'#C98A1E',6:'#2F6FE0',7:'#1E9E92'}:{4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90; /* HALF: left edge of a child column to the middle of its card */
   const st=el('style',{});st.textContent=`#ftree{position:fixed;inset:0;z-index:80;overflow:auto;display:flex;flex-direction:column;background:var(--g);color:var(--tx);font:14px/1.4 Geist,system-ui,sans-serif;color-scheme:dark;--g:#060913;--s:#0d1526;--b:#0a1020;--l:#1a2640;--l2:#2b3c60;--tx:#eef1f8;--mt:#9ba7c0;--dm:#66738f;--a:#e9bd5b;--at:var(--a);--on:color-mix(in srgb,var(--a) 14%,var(--s));--t2:color-mix(in srgb,var(--tx) 70%,var(--mt));--liv:#7CC2B0;--wed:1px solid var(--l2);--kid:1.5px solid var(--l2)}
 html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EEF1EE;--l:#D5DBD8;--l2:#9AA7A6;--tx:#14233B;--mt:#55677A;--dm:#7A8A94;--a:#B8862B;--at:color-mix(in srgb,var(--a) 55%,var(--tx));--liv:#2F6B4F}
 #ftree *{box-sizing:border-box}
@@ -61,6 +64,14 @@ html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EE
 #ft-card .yrs{color:var(--mt);margin-bottom:12px}
 #ft-card p{margin:0 0 12px}
 #ft-card .go{display:flex;flex-wrap:wrap;gap:8px}
+/* the old map look: only the drawing area (.scroll) wears it; the search row and the person panel stay in the site theme */
+#ftree[data-look=chart] .scroll{color-scheme:light;background:var(--g);color:var(--tx);font-family:'IM Fell English',Georgia,serif;--g:#EFE3C8;--s:#F4EBD3;--b:#E7DABB;--l:#C9B88F;--l2:#8A7556;--tx:#3B2A1A;--mt:#6B553A;--dm:#8A7556;--a:#9C3B24;--at:var(--a);--on:color-mix(in srgb,var(--a) 12%,var(--s));--liv:#3E7A52;--wed:1px solid var(--l2);--kid:1px solid var(--l2)}
+html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#1E1810;--s:#2A2218;--b:#18130C;--l:#4A3D2A;--l2:#7A6A4E;--tx:#E9DCC0;--mt:#B8A888;--dm:#8A7A5E;--a:#D08A4A;--liv:#8DBF98}
+#ftree[data-look=chart] .scroll :is(button,.cap,.un,.sp,.p b){font-family:'IM Fell English',Georgia,serif;font-weight:400}
+#ftree[data-look=chart] .scroll .cap{font-size:19px}
+#ftree[data-look=chart] .scroll .p b{font-size:16px}
+#ftree[data-look=chart] .scroll :is(.p span,.p small,small,.un){font-size:13px}
+#ftree[data-look=chart] .scroll .row>li.main::before{border-left-width:1.5px}
 @media(max-width:760px){#ftree,#ftree .scroll{overflow-x:hidden}#ftree h1{font-size:20px;min-width:0}#ftree .find{order:3;flex-basis:100%}#ftree .t{width:auto;min-width:0;padding:22px 0 64vh}
 #ftree .cap,#ftree .loose{margin-left:16px;margin-right:16px;text-wrap:balance}#ftree .couple::after{bottom:-22px;height:60px}
 #ftree .kids{align-self:stretch;overflow-x:auto;padding:0 10px 8px;scroll-snap-type:x proximity;scroll-padding-left:10px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
@@ -71,7 +82,7 @@ html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EE
 @media(pointer:coarse){#ftree button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){#ftree *{transition:none!important;scroll-behavior:auto!important}}`;
   document.head.appendChild(st);
-  const root=el('div',{id:'ftree'});
+  const root=el('div',{id:'ftree'});if(OLD)root.dataset.look='chart';
   root.innerHTML=`<header><h1>Family<i class="fp-colon"></i> Explained</h1>
     <div class="find"><input id="ft-q" type="search" placeholder="${T('Find anyone','Trouver quelqu\u2019un')}" aria-label="${T('Find anyone by name','Trouver quelqu\u2019un par son nom')}" autocomplete="off"><ul id="ft-res" hidden></ul></div><span id="ft-m"></span></header>
     <div class="body"><div class="scroll"><div class="t" id="ft-t"></div></div><aside id="ft-card" aria-live="polite" aria-label="${T('Details','Détails')}" hidden></aside></div>`;
@@ -161,5 +172,5 @@ html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EE
   addEventListener('resize',bar);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(bar);
   const h=fromHash(),mine=POV.home(); /* open on the viewer's own family */
   setRoot(okRoot(h)?h:okRoot(mine)?mine:okRoot(3)?3:1);draw();
-  const c0=tree.querySelector('.couple');if(c0)c0.scrollIntoView({block:'nearest',inline:'center'});
+  let tries=0;const mid=()=>{const c0=tree.querySelector('.couple');if(c0&&c0.offsetParent)c0.scrollIntoView({block:'nearest',inline:'center'});else if(c0&&tries++<120)requestAnimationFrame(mid)};requestAnimationFrame(mid); /* the view joins the page after it is built, so centre once it is laid out */
 };
