@@ -104,7 +104,7 @@ const POV=(()=>{
 .pov-me{font:inherit;font-size:12.5px;color:var(--mut,#93a0b8);background:none;border:1px solid rgba(200,214,240,.16);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .pov-me:hover,.pov-me:focus-visible{color:#e8edf7;border-color:rgba(200,214,240,.4)}`;
     document.head.appendChild(st);
-    const b=el('button',{class:'pov-me',title:'Change who is viewing'},'Viewing as '+esc(meName()));
+    const b=el('button',{class:'pov-me',title:'You are viewing as this person. Change who is viewing'},esc(meName()));
     b.onclick=picker;const bar=document.querySelector('header.bar');if(bar)bar.insertBefore(b,$('askbar'));
     if(!isDavid){const t=$('t-dna');if(t)t.hidden=true;if(location.hash==='#dna')location.hash='net'}
     if(!chosen)picker();

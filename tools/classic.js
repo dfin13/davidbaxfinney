@@ -8,7 +8,7 @@
   const setStyle=s=>{try{localStorage.setItem(KEY,s)}catch(e){}location.reload()};
   const next=()=>{const k=Object.keys(STYLES);return k[(k.indexOf(style)+1)%k.length]};
   const bar=document.querySelector('header.bar'),ask=document.getElementById('askbar');
-  if(bar){const b=el('button',{class:'pov-me',title:'Change how the archive looks'},'Style: '+STYLES[style]);b.onclick=()=>setStyle(next());bar.insertBefore(b,ask)}
+  if(bar){const b=el('button',{class:'pov-me',title:'Change how the archive looks'},STYLES[style]);b.onclick=()=>setStyle(next());bar.insertBefore(b,ask)}
   if(style!=='classic')return;
 
   const yrs=x=>x.b||x.d?`${x.b||'?'} to ${x.d||(x.b&&x.b>1925?'':'?')}`.replace(/ to $/,''):'';

@@ -71,6 +71,13 @@ sub("esc(x===1?'You':((P.get(x)||{}).name||'?').split(' ')[0])", "esc(x===1?POV.
 sub("""<div class="rank">${esc(k.rel||'')}</div>""", """<div class="rank">${esc(POV.kinLine(k))}</div>""")
 sub("<br><span>${esc(k.rel||'')}${k.sp?", "<br><span>${esc(POV.kinLine(k))}${k.sp?")
 sub("\nshow(location.hash.slice(1)||'net',false);", "\nshow(location.hash.slice(1)||'net',false);POV.start();")
+j = h.index("</style>") + 8  # the plainer Constellation theme overrides the explorer's own styles
+h = h[:j] + "<style>" + open(HERE + "/constellation.css", encoding="utf-8").read() + "</style>" + h[j:]
+for old, new in (("shadowBlur = 18", "shadowBlur = 0"), ("shadowBlur=12", "shadowBlur=0"), ("shadowBlur=8", "shadowBlur=0"),
+                 ("shadowBlur=on?20:9", "shadowBlur=on?5:0")):  # no glow on the star map
+    sub(old, new)
+h = re.sub(r"#f5c451|#e9bd5b", "#E9EEF0", h, flags=re.I)  # the gold accent becomes paper white
+h = re.sub(r"rgba\((245,\s*196,\s*81|233,\s*189,\s*91)", "rgba(233,238,240", h)
 i = h.rindex("</script>")  # the other styles load after the main page script
 h = h[:i] + open(HERE + "/classic.js", encoding="utf-8").read() + h[i:]
 sub("<title>Bax Finney Lineage</title>", "<title>Bax de Savignac and Finney</title>")

@@ -1,0 +1,13 @@
+/* Constellation, plainer: the same ink as the sign-in page, calmer family colours,
+   no glass, glow or gradient. Loaded after the explorer's own styles. */
+:root{
+  --ink:#0F1B2D; --deep:#0F1B2D; --panel:#14233B; --glass:#14233B; --line:#22344F; --line2:#34496A;
+  --fg:#E9EEF0; --mut:#9DB0C2; --dim:#6F8297; --gold:#E9EEF0; --cy:#9FD3C1;
+  --fr:#7DA3E0; --en:#E08A9B; --sc:#E7A9BC; --ir:#6CC49A; --sk:#D9A75A; --de:#A99BD6; --fl:#9CC7E6; --mg:#C97FBE;
+  --in:#DE8E62; --pt:#E3B79B; --ca:#7CCBB5; --nl:#A9D3EA; --sea:#5FBFB5; --af:#AE8ADB; --other:#8794A8;
+}
+.stage{background:var(--ink)}
+#tip,.caption,.ctl button,.jf .chip:not(.go){backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}
+.ask input,.ask input:focus,#qres{box-shadow:none}
+.ask input:focus{border-color:var(--fg)}
+.pov-me{border-radius:6px}
