@@ -1,7 +1,6 @@
 /* The "Timeline" style: the family's history as one line of years, like museum wall text.
    Needs FPStyle (styles.js), D, P, POV, esc, el. Centuries are filled in only when they come near the screen. */
-;(()=>{
-  if(FPStyle.current!=='timeline')return; FPStyle.takeOver();
+FPViews.timeline=()=>{
   const C={0:'#A39B8E',4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'}; /* the site's family colours */
   const FAM=[[4,'Finney'],[5,'Palicay'],[6,'Bax de Savignac'],[7,'Juppin de Fondaumière']];
   const KIND=[['life',T('Births and deaths','Naissances et décès')],['voy',T('Voyages','Voyages')],['story',T('Stories','Récits')],['kin',T('Relatives','Parenté')],['world',T('World events','Événements du monde')]];
@@ -149,4 +148,4 @@
   root.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
   $t('#ft-q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
   render();
-})();
+};

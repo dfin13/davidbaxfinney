@@ -2,9 +2,8 @@
    One couple at the top, every known descendant beneath them. The root couple is the
    parents of main-line person m, kept in the address as #tree=m.
    Needs FPStyle (styles.js), D, P, POV, esc, el. */
-;(()=>{
-  if(FPStyle.current!=='tree')return;
-  FPStyle.takeOver();
+FPViews.tree=()=>{
+  
   const {yrs,people,alive}=FPStyle,FAM={4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90; /* HALF: left edge of a child column to the middle of its card */
   const st=el('style',{});st.textContent=`#ftree{position:fixed;inset:0;z-index:80;overflow:auto;display:flex;flex-direction:column;background:#F7F5EF;color:#1F3A2D;font:14px/1.4 Geist,system-ui,sans-serif;color-scheme:light;--liv:#3E8E5A;--wed:1px solid #A9BBA9;--kid:1.5px solid #5E7F63}
 #ftree *{box-sizing:border-box}
@@ -161,4 +160,4 @@
   const h=fromHash(),mine=POV.home(); /* open on the viewer's own family */
   setRoot(okRoot(h)?h:okRoot(mine)?mine:okRoot(3)?3:1);draw();
   const c0=tree.querySelector('.couple');if(c0)c0.scrollIntoView({block:'nearest',inline:'center'});
-})();
+};

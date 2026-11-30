@@ -1,9 +1,7 @@
 /* The "Old chart" style: the family's places and voyages drawn as an antique sea chart,
    with a register beside it. Old print type throughout; blackletter only on the title.
    Needs FPStyle (styles.js), window.FP_LAND (coastlines), D, P, POV, gen, esc, el. */
-;(()=>{
-  if(FPStyle.current!=='oldmap')return;
-  FPStyle.takeOver();
+FPViews.chart=()=>{
   const fonts=el('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=UnifrakturMaguntia&display=swap'});
   document.head.appendChild(fonts);
 
@@ -164,4 +162,4 @@
   setView(FULL);
   const L=POV.link;if(L[0]==='p'&&P.has(+L[1])){tab='peo';list();person(+L[1])}
   else if(L[0]==='k'){const i=D.kin.findIndex(k=>k.name===decodeURIComponent(L[1]));if(i>=0)relative(i)}
-})();
+};

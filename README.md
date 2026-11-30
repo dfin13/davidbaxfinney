@@ -16,12 +16,12 @@ The private family site served at davidbaxfinney.com: everyone in the family, an
 - `tools/sharecard.js`: a share card, an image of how two people are related, in three formats and three looks.
 - `tools/story.js`: story mode, one story at a time with the map moving behind it. `tools/livemap.js`: a map of where relatives say they live now.
 - `tools/welcome.js`: one short welcome a day: upcoming birthdays, how complete your branch is, and an invitation to add your own side.
-- Styles, each a different way to see the same archive:
-  - Constellation: the explorer's own futuristic star map (the default). `tools/tabs.js` groups its seven views under four tabs. `tools/starmap.py` changes how it draws: every relative has a star, the living breathe, older generations recede, and surnames run along the lines they were carried down, appearing as you zoom in.
-  - Old chart (`tools/oldmap.js`): an antique sea chart of places and voyages, with a replay.
-  - Family tree (`tools/tree.js`): one couple and everyone descended from them.
-  - Timeline (`tools/timeline.js`): births, voyages and stories on one line of years.
-  - Classic (`tools/classic.js`): plain lists.
+- One site look throughout (night ink, the same header, menu and person panel). `tools/tabs.js` groups everything under four tabs:
+  - Family: the star map, or the family tree (`tools/tree.js`).
+  - Journeys: voyages and places.
+  - Stories: stories, characters, origins and the timeline (`tools/timeline.js`).
+  - DNA.
+- The maps have three looks, chosen in the menu and stored as `fp.skin`: Night, Old chart and Daylight. A look changes only the map area. `tools/starmap.py` draws the star map in each; in the Old chart look, Journeys is drawn as a sea chart (`tools/oldmap.js`).
 - `tools/lock.mjs` signs in as you, fetches the key and locks `build/portal.html` into `public/portal.bin`.
 - A link ending in `#p=<number>` or `#k=<name>` opens one person after sign-in.
 
