@@ -1,7 +1,8 @@
 """Quiet refinements to the Constellation star map and its side panel:
-the living breathe, family names run along their lines, relatives get stars of their own, the map has three looks (night, chart, day),
+the living breathe, family names run along their lines, relatives get stars of their own, the map has its own looks (night, day, old chart by day or night),
 one label system names the stars that matter most to whoever is viewing, with light falling off from the person in focus,
-and the camera has weight: eased zoom, momentum, travelling light, and quiet instruments while it moves.
+the camera has weight (eased zoom, momentum, travelling light, quiet instruments while it moves),
+and generations are distance: one perspective projection, a slight tilt toward the pointer, soft far stars, an idle drift.
 
     import starmap; h = starmap.apply(h)
 
@@ -43,7 +44,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     cx.textAlign='left';cx.textBaseline='alphabetic';
     for(const r of SN){if(count>=40)break;const L=r.ch.length,thr=L>=5?1.6:L>=3?2.3:3.4;if(z<=thr)break;
       const al=Math.min(1,(z-thr)/(thr*.14)),S=[];let near=false;
-      for(let i=0;i<L;i++){const n=r.ch[i],q=toScr(n.x,n.y);q[2]=q[0]>-160&&q[0]<W+160&&q[1]>-160&&q[1]<H+160;if(q[2])near=true;S.push(q)}
+      for(let i=0;i<L;i++){const n=r.ch[i],q=toScr(n.x,n.y,n._z);q[2]=q[0]>-160&&q[0]<W+160&&q[1]>-160&&q[1]<H+160;if(q[2])near=true;S.push(q)}
       if(!near)continue;
       // the line from the top ancestor down, sampled along the same curves the edges draw
       const px=[S[0][0]],py=[S[0][1]],cum=[0],nc=[0];
@@ -97,9 +98,35 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
         const s={k:it.k,n:N.get(it.k.near)||n,x,y,pl:1,c:n,par,pn:par?null:pn,G:n.g-(it.g-1),ch:[]};if(par)par.ch.push(s);sats.push(s);
         let A=a0;it.ch.forEach(q=>{const d=(a1-a0)*q.w/it.w;put(q,A,A+d,s);A+=d})};
       let A=start;roots.forEach(q=>{const d=side*span*q.w/tot;put(q,A,A+d,null);A+=d})})}
+  // ---- depth: generations are distance. ONE projection serves drawing, labels, surname runs, beads, hover, clicks and flights ----
+  // z runs from 0 (the viewer's own generation) to 1 (the furthest); far stars sit a little nearer the centre of view, move less when
+  // you pan, and shift with the tilt. toScr() calls this, and everything on the map calls toScr().
+  let AGE=9e9,A0=0,PK=.14,TX=0,TY=0,TXT=0,TYT=0,RO=0,RC=1,RS=0,RCX=0,RCY=0,DA=0,SEPI=0,INPT=0,TOUCHT=0,HZ=null;
+  const SPR=new Map();
+  function prj(x,y,z){if(RO){const dx=x-RCX,dy=y-RCY;x=RCX+dx*RC-dy*RS;y=RCY+dx*RS+dy*RC}const k=cam.s*(1-PK*z);return[W/2+(x-cam.x)*k+TX*z,H/2+(y-cam.y)*k+TY*z]}
+  const GZ=g=>ST?Math.min(1,Math.abs(g-ST.gv)/ST.zm):0;
+  // each frame: the tilt eases toward the pointer, the idle sky drifts and breathes, a wheel step parts the layers for a moment
+  function depthStep(){const quiet=still||LOWQ,k=1-Math.exp(-DT/500);if(TOUCHT&&NOW-TOUCHT>700)TXT=TYT=0;
+    TX=quiet?0:TX+(TXT-TX)*k;TY=quiet?0:TY+(TYT-TY)*k;
+    const idle=!quiet&&NOW-INPT>3000&&NOW-FT>6000&&!FLY&&!ZT&&!drag;DA=quiet?0:idle?Math.min(1,DA+DT/2500):Math.max(0,DA-DT/180);
+    RO=DA>0?.01047*Math.sin(NOW/50000*6.2832)*DA:0;if(RO){RC=Math.cos(RO);RS=Math.sin(RO);RCX=ST.me.x;RCY=ST.me.y}
+    SEPI*=Math.exp(-DT/350);if(Math.abs(SEPI)<1e-4)SEPI=0;PK=.14+(quiet?0:.01*Math.sin(NOW/23000*6.2832)*DA+SEPI)}
+  // far stars are drawn softer (night): a few sprites per colour, a crisp core with a wider, fainter falloff for deeper stars
+  function spr(col,v,x,y,r){if(!FPSK.glow)return false;const lv=LOWQ||v._df<=1||v._z<.06?0:Math.min(3,1+Math.floor(v._z*3)),key=col+lv;let c=SPR.get(key);
+    if(c===undefined){c=null;try{c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),core=10-lv*1.2,halo=19+lv*4.3;g.fillStyle=col;
+        for(let i=14;i>=1;i--){g.globalAlpha=.045;g.beginPath();g.arc(32,32,core+(halo-core)*i/14,0,7);g.fill()}
+        g.globalAlpha=lv?.8-.1*lv:1;g.beginPath();g.arc(32,32,core,0,7);g.fill();if(lv){g.globalAlpha=.5;g.beginPath();g.arc(32,32,core*.6,0,7);g.fill()}}catch(e){c=null}SPR.set(key,c)}
+    if(!c)return false;const R=r*3.2;cx.drawImage(c,x-R,y-R,2*R,2*R);return true}
+  // the near half of a link, then the far half: lines thin and fade as they recede
+  function edgeHalf(e,far){const ax=(e[0]+e[2])/2,ay=(e[1]+e[3])/2,bx=(e[2]+e[4])/2,by=(e[3]+e[5])/2,dx=(e[4]+e[6])/2,dy=(e[5]+e[7])/2,abx=(ax+bx)/2,aby=(ay+by)/2,bdx=(bx+dx)/2,bdy=(by+dy)/2,mx=(abx+bdx)/2,my=(aby+bdy)/2;
+    cx.beginPath();if(far){cx.moveTo(mx,my);cx.bezierCurveTo(bdx,bdy,dx,dy,e[6],e[7])}else{cx.moveTo(e[0],e[1]);cx.bezierCurveTo(ax,ay,abx,aby,mx,my)}}
+  // night only: a faint haze toward the edges, deeper when you stand back, lifting as you come close
+  function haze(){if(!FPSK.haze)return;if(HZ===null){HZ=0;try{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,24,64,64,90);
+        gr.addColorStop(0,'rgba('+FPSK.haze+',0)');gr.addColorStop(1,'rgba('+FPSK.haze+',1)');g.fillStyle=gr;g.fillRect(0,0,128,128);HZ=c}catch(e){}}
+    if(!HZ)return;cx.globalAlpha=Math.max(.05,Math.min(.3,.36-.12*ZO));cx.drawImage(HZ,0,0,W,H);cx.globalAlpha=1}
   // ---- one system for every star: what each means to the viewer, and how far it is from where you are looking ----
   const sB=v=>v._b1===undefined?1:v._b0+(v._b1-v._b0)*LK;
-  const farA=v=>v._dv>6&&v._dv<99?.55+.45*FARK:1,farR=v=>v._dv>6&&v._dv<99?.7+.3*FARK:1;
+  const farA=v=>v._dv>6&&v._dv<99?.55+.45*FARK:1;
   function starBfs(all,from,f){all.forEach(v=>{v[f]=99});from[f]=0;let q=[from];while(q.length){const nx=[];q.forEach(v=>v._nb.forEach(u=>{if(u[f]===99){u[f]=v[f]+1;nx.push(u)}}));q=nx}}
   // built once per viewer: links between stars, the viewer's own line, close family, notable people, everyone else
   function starsBuild(){const i=kinSelf(),h=kinHomeA(),key=i+':'+h+':'+nodes.length+':'+sats.length;if(ST&&ST.key===key)return ST;
@@ -125,7 +152,8 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
       else{if(pa.has(v.a))b+=30;if(st.has(v.a))b+=20;if(fa.has(v.a)||fn.has(p.name))b+=20;if((p.note||'').length>80||(p.occ||'').length>80)b+=10}
       if(!b)return;if(dir.has(v))v._sc+=Math.min(20,b/2);else if(v._sc<200+b){v._sc=200+b;if(v._t>2)v._t=2}});
     starBfs(all,me,'_dv');all.forEach(v=>{if(v._sc<0)v._sc=50-Math.min(30,2*Math.min(15,v._dv))});
-    FOC=null;LIVE.clear();BEADS=null;PATH=null;HS=null;HOVO=null;return ST={key,me,all}}
+    const gof=v=>v.k?(v.pl?v.G:v.n.g):v.g,gv=gof(me);let zm=8;all.forEach(v=>{v._z=Math.abs(gof(v)-gv);if(v._z>zm)zm=v._z});all.forEach(v=>{v._z/=zm});
+    FOC=null;LIVE.clear();BEADS=null;PATH=null;HS=null;HOVO=null;return ST={key,me,all,gv,zm}}
   // the focus is the person selected, or the viewer until someone is
   function focusStar(){return(selKin&&sats.find(q=>q.k===selKin))||(selN>1&&N.get(sel))||ST.me}
   const lightK=()=>{if(still)return 1;const t=Math.min(1,(NOW-FT)/400);return t*t*(3-2*t)};
@@ -139,43 +167,43 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   function backdrop(){
     if(FPSK.speck){
       if(!FLD){FLD=[];try{[4,5,6,7].forEach(qa=>{let sx=0,sy=0,c=0;nodes.forEach(m=>{if(quarter(m.a)===qa){sx+=m.x;sy+=m.y;c++}});if(c<2)return;sx/=c;sy/=c;let R=0;nodes.forEach(m=>{if(quarter(m.a)===qa)R=Math.max(R,Math.hypot(m.x-sx,m.y-sy))});
-          const h=/^#([0-9a-f]{6})$/i.exec(css(QUART[qa][2]));if(!h)return;const n=parseInt(h[1],16),rgb=(n>>16)+','+(n>>8&255)+','+(n&255),sp=document.createElement('canvas');sp.width=sp.height=128;
+          const h=/^#([0-9a-f]{6})$/i.exec(FPSK.col[QUART[qa][2].slice(2)]||'');if(!h)return;const n=parseInt(h[1],16),rgb=(n>>16)+','+(n>>8&255)+','+(n&255),sp=document.createElement('canvas');sp.width=sp.height=128;
           const g=sp.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba('+rgb+',1)');gr.addColorStop(.5,'rgba('+rgb+',.42)');gr.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=gr;g.fillRect(0,0,128,128);FLD.push([sx,sy,R+60,sp])})}catch(e){FLD=[]}}
-      cx.globalAlpha=.06;for(const f of FLD){const q=toScr(f[0],f[1]),R=f[2]*cam.s;if(q[0]+R<0||q[0]-R>W||q[1]+R<0||q[1]-R>H)continue;cx.drawImage(f[3],q[0]-R,q[1]-R,2*R,2*R)}
+      cx.globalAlpha=.06;for(const f of FLD){const q=toScr(f[0],f[1],.5),R=f[2]*cam.s*(1-PK*.5);if(q[0]+R<0||q[0]-R>W||q[1]+R<0||q[1]-R>H)continue;cx.drawImage(f[3],q[0]-R,q[1]-R,2*R,2*R)}
       if(!SPK){SPK=[];let sd=7;const r=()=>(sd=sd*16807%2147483647)/2147483647,mk=(n,par,r0,r1,a0,a1)=>{const p=new Float32Array(n*4);for(let i=0;i<n;i++){p[i*4]=r()*2400-1200;p[i*4+1]=r()*1600-800;p[i*4+2]=r0+r()*(r1-r0);p[i*4+3]=a0+r()*(a1-a0)}SPK.push([p,par])};
         mk(160,.15,.4,.8,.15,.35);mk(70,.3,.5,1,.15,.35);mk(25,.55,1.2,2.2,.07,.2)}
-      cx.fillStyle=FPSK.speck;for(let l=0;l<3;l++){if(LOWQ&&l!==1)continue;const p=SPK[l][0],par=SPK[l][1],ss=1+(cam.s-1)*par,ox=W/2-cam.x*par*ss,oy=H/2-cam.y*par*ss;
+      cx.fillStyle=FPSK.speck;for(let l=0;l<3;l++){if(LOWQ&&l!==1)continue;const p=SPK[l][0],par=SPK[l][1],zl=2.2-l*.45,ss=(1+(cam.s-1)*par)*(1-(PK-.14)*zl),ox=W/2-cam.x*par*ss+TX*zl,oy=H/2-cam.y*par*ss+TY*zl;
         for(let i=0;i<p.length;i+=4){const x=((ox+p[i]*ss)%W+W)%W,y=((oy+p[i+1]*ss)%H+H)%H,r=p[i+2];cx.globalAlpha=p[i+3];if(l<2)cx.fillRect(x-r,y-r,2*r,2*r);else{cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}}}
       cx.globalAlpha=1}
-    else if(FPSK.grat){const o=toScr(0,0),far=Math.hypot(o[0]-W/2,o[1]-H/2)+Math.hypot(W,H)/2;cx.beginPath();
-      for(let g=1;g<=17;g++){const rr=RAD(g)*cam.s;if(rr<40)continue;if(rr>far)break;for(let i=0;i<24;i++){const a=i*.261799,c=Math.cos(a),sn=Math.sin(a),l=i%6===0?5:3;cx.moveTo(o[0]+c*(rr-l),o[1]+sn*(rr-l));cx.lineTo(o[0]+c*(rr+l),o[1]+sn*(rr+l))}}
+    else if(FPSK.grat){const o=toScr(0,0),far=Math.hypot(o[0]-W/2,o[1]-H/2)+Math.hypot(W,H)/2+40;cx.beginPath();
+      for(let g=1;g<=17;g++){const gz=GZ(g),pz=1-PK*gz,rr=RAD(g)*cam.s*pz,ox=W/2+(o[0]-W/2)*pz+TX*gz,oy=H/2+(o[1]-H/2)*pz+TY*gz;if(rr<40)continue;if(rr>far)break;for(let i=0;i<24;i++){const a=i*.261799,c=Math.cos(a),sn=Math.sin(a),l=i%6===0?5:3;cx.moveTo(ox+c*(rr-l),oy+sn*(rr-l));cx.lineTo(ox+c*(rr+l),oy+sn*(rr+l))}}
       cx.strokeStyle=FPSK.grat;cx.lineWidth=.5;cx.stroke()}}
   // start of every frame: zoom relative to the opening view, scores, light, and the quiet legend
-  function frame0(){fitS();NOW=performance.now();DT=Math.min(100,NOW-(PREVT||NOW));PREVT=NOW;ZO=cam.s/SNbase;FARK=Math.max(0,Math.min(1,(ZO-1)/1.2));starsBuild();
+  function frame0(){fitS();NOW=performance.now();DT=Math.min(2000,NOW-(PREVT||NOW));PREVT=NOW;if(!A0)A0=NOW;AGE=still?9e9:NOW-A0;ZO=cam.s/SNbase;FARK=Math.max(0,Math.min(1,(ZO-1)/1.2));starsBuild();
     // if frames stay slow, the outer speck layers and the scintillation are let go
     if(DT>24&&DT<100){if(++SLOW>=30)LOWQ=true}else SLOW=0;
     // hover: the star under the pointer and its immediate family
     if(hover!==HOVO){HOVO=hover;const h=hover?(hover.k?sats.find(q=>q.k===hover.k):hover.n):null;if(h!==HS){HS=h||null;if(h){HID++;h._hv=HID;h._nb.forEach(v=>{v._hv=HID});h._up.forEach(u=>u._dn.forEach(v=>{v._hv=HID}))}}}
     HA=still?(HS?1:0):HS?Math.min(1,HA+DT/150):Math.max(0,HA-DT/250);
-    LK=starLight();PGROW=!PATH||still?1:Math.min(1,(NOW-PT0)/600);
+    LK=starLight();PGROW=!PATH||still?1:Math.min(1,(NOW-PT0)/600);depthStep();
     if(cam.x!==PCX||cam.y!==PCY||cam.s!==PCS){if(PCS){MOVT=NOW;if(cam.s!==PCS)ZMT=NOW}PCX=cam.x;PCY=cam.y;PCS=cam.s}
     LB=[];FR++;backdrop();
     const q=ZO>1.5;if(q!==LEGQ){LEGQ=q;const l=$('netleg');if(l)l.classList.toggle('fp-quiet',q)}}
   // relatives: close family in full; the rest are faint points at the opening zoom and grow, with their lines, between 1.4x and 2.2x
   function kinDraw(age0){if(!sats.length)return;const cl=Math.max(.55,Math.min(cam.s,1.5)),me=ST.me,grow=Math.max(0,Math.min(1,(ZO-1.4)/.8));
-    sats.forEach(s=>{const ra=Math.min(1,(age0-RV(s)*82-100)/320);if(ra<=0)return;
+    sats.forEach(s=>{const ra=rev(s,100);if(ra<=0)return;
       const k=s.k,self=s===me,hv=hover&&hover.k===k,t=self||hv||s._sc>=300||k===selKin?1:grow;if(!s.pl&&t<1&&cam.s<=.55)return;
-      const [x,y]=toScr(s.x,s.y),off=x<-10||x>W+10||y<-10||y>H+10,B=hvK(s,sB(s)*twK(s))*ra;
-      if(t>0){const q=s.pl?(s.par||s.pn):s.n,[px,py]=toScr(q.x,q.y);if(off&&(px<0||px>W||py<0||py>H))return;
+      const [x,y]=toScr(s.x,s.y,s._z),off=x<-10||x>W+10||y<-10||y>H+10,B=hvK(s,sB(s)*twK(s))*ra*(1-.3*s._z);
+      if(t>0){const q=s.pl?(s.par||s.pn):s.n,[px,py]=toScr(q.x,q.y,q._z);if(off&&(px<0||px>W||py<0||py>H))return;
         // a thin line to the parent: fainter than the ancestors' lines, in the family colour
         cx.beginPath();cx.moveTo(px,py);cx.lineTo(x,y);
         if(s.pl){cx.strokeStyle=FPSK.line||nodeCol(s.c.p);cx.globalAlpha=FPSK.kinLineA*1.2*t*B;cx.lineWidth=.5+.5*B}else{cx.strokeStyle=FPSK.kinLine0;cx.globalAlpha=t*B;cx.lineWidth=.6}
         cx.stroke();cx.globalAlpha=1}
       if(off)return;
-      const lv=@LIVK@,full=self?13*cl:s.pl?Math.max(2.4,.7*Math.max(3.2,8.5-s.c.g*.45)*cl):Math.max(1.6,2.2*Math.min(cam.s,1.6)),sr=1.2+(full-1.2)*t;
+      const lv=@LIVK@,full=self?13*cl:s.pl?Math.max(2.4,.7*Math.max(3.2,8.5*(1-.66*s._z))*cl):Math.max(1.6,2.2*Math.min(cam.s,1.6)),sr=1.2+(full-1.2)*t;
       const br=lv&&!still&&t>.5?Math.sin(NOW/637+s.x):0;cx.beginPath();cx.arc(x,y,sr*(FPSK.livRing?1:1+.08*br),0,7);
       cx.fillStyle=hv?FPSK.hi:self?nodeCol(s.c.p):s.pl?FPSK.kinDot:FPSK.kinDot0;cx.globalAlpha=self||hv?ra:(.35+.65*t)*B;
-      if((s.pl||self)&&t>.5){cx.shadowColor=cx.fillStyle;cx.shadowBlur=(self?14:5)*FPSK.glow;cx.fill();cx.shadowBlur=0}else cx.fill();
+      if((s.pl||self)&&t>.5){if(hv||self||!spr(cx.fillStyle,s,x,y,sr)){cx.shadowColor=cx.fillStyle;cx.shadowBlur=(self?14:5)*FPSK.glow;cx.fill();cx.shadowBlur=0}}else cx.fill();
       if(FPSK.dotLine&&(s.pl||self)&&t>.5){cx.strokeStyle=FPSK.dotLine;cx.lineWidth=.7;cx.stroke()}
       if(lv&&t>.5){if(still){cx.beginPath();cx.arc(x,y,sr+2,0,7);cx.strokeStyle=FPSK.kinRing;cx.lineWidth=.7;cx.stroke()}
         else if(FPSK.livRing){cx.beginPath();cx.arc(x,y,sr+2+.6*br,0,7);cx.globalAlpha=(.6+.25*br)*B;cx.strokeStyle=FPSK.livRing;cx.lineWidth=.8;cx.stroke()}}
@@ -187,7 +215,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     if(v._fk!==key){cx.font=key;v._tx=short(p.name,t<=1?40:24);v._tw=cx.measureText(v._tx).width;v._fs=fs;let ok=true;try{ok=!document.fonts||document.fonts.check(key)}catch(e){}v._fk=ok?key:''}
     return key}
   // names: the stars in view, best first, each taking a free place until the budget for this zoom is spent
-  function labDraw(){const z=ZO,dt=Math.min(100,NOW-LT);LT=NOW;LBOX=[];
+  function labDraw(){haze();const z=ZO,dt=LT?NOW-LT:16;LT=NOW;LBOX=[];
     const bud=z<=1?9*Math.max(.5,z):z<=1.5?9+14*(z-1):z<=2.5?16+12*(z-1.5):z<=4?28+(z-2.5)*34/3:z<=6?45+12.5*(z-4):70;
     const need=q=>q<1.6?300:q<2.6?200:0,hs=hover?(hover.k?sats.find(q=>q.k===hover.k):hover.n):null,ss=(selKin&&sats.find(q=>q.k===selKin))||N.get(sel),me=ST.me,cand=[];
     LB.forEach(c=>{const v=c[0],p=v.k||v.p;if(!p||p.ph||!p.name)return;const f=v===me||v===ss||v===hs;
@@ -207,7 +235,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     // every name eases in and out over about a quarter of a second; one that loses its place fades where it stood
     cx.textAlign='left';cx.textBaseline='middle';
     LIVE.forEach(v=>{const on=v._tg===FR,a0=v._la||0,a=still?(on?1:0):on?Math.min(1,a0+dt/250):Math.max(0,a0-dt/250);v._la=a;v._on=on;if(a<=0){LIVE.delete(v);return}
-      const q=toScr(v.x,v.y),lx=q[0]+v._lx,ly=q[1]+v._ly,t=v._t,hot=v===ss||(!v.k&&lit.has(v.a));cx.font=labStyle(v);
+      const q=toScr(v.x,v.y,v._z),lx=q[0]+v._lx,ly=q[1]+v._ly,t=v._t,hot=v===ss||(!v.k&&lit.has(v.a));cx.font=labStyle(v);
       cx.globalAlpha=a;cx.lineWidth=3.5;cx.strokeStyle=FPSK.out;cx.strokeText(v._tx,lx,ly);
       cx.fillStyle=hot?FPSK.hiLab:t<=1?FPSK.lab1:t===2&&v.k?FPSK.kinLab:FPSK.lab2;cx.globalAlpha=a*(t===3&&!hot?.75:1);cx.fillText(v._tx,lx,ly);
       // nearer still, the years appear under the name in smaller, lighter type
@@ -216,29 +244,32 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     cx.globalAlpha=1}
   // ---- motion: a camera with weight, light that travels, quiet instruments while zooming ----
   const RV=v=>Math.min(17,v._dv<90?v._dv:v.g||0);                       // the order in which the sky assembles: outward from the viewer
+  // how far a star (or, with a small lead, its line) has faded in. Strictly wall-clock from the first frame: the last generation starts at 1.0s
+  // and is whole at 1.4s however few frames were drawn, and from 2.5s everything is shown whatever else is going on.
+  const rev=(v,lead)=>AGE>=2500?1:Math.max(0,Math.min(1,(AGE-RV(v)/17*1000-lead)/400));
   const twK=v=>still||LOWQ||v._sc>=300||v._df<=4?1:.96+.04*Math.sin(NOW*v._tws+v._ph); // distant stars only, 8 percent at most
   const hvK=(v,b)=>HA<=0?b:v._hv===HID?b+(1-b)*HA*.9:b*(1-.1*HA);       // the hovered star's family lifts, the rest eases back a tenth
   const edA=(c,p,a)=>HA<=0?a:c._hv===HID&&p._hv===HID?Math.min(1,a*(1+1.2*HA)):a*(1-.1*HA);
   const camS=v=>Math.max(SNfit*.8,Math.min(SNfit*14,v));
-  function camFly(x,y,sc,dur){fitS();FLY={x0:cam.x,y0:cam.y,s0:cam.s,x1:x,y1:y,s1:camS(sc),t0:performance.now(),d:dur||700};ZT=null;VX=VY=0}
+  function camFly(x,y,sc,dur,arc){fitS();FLY={x0:cam.x,y0:cam.y,s0:cam.s,x1:x,y1:y,s1:camS(sc),t0:performance.now(),d:dur||700,arc:arc?.1:0};ZT=null;VX=VY=0}
   // zoom toward a point on screen: the target moves at once, the camera glides to it
-  function camWheel(px,py,k){fitS();const w=toWorld(px,py);ZT={s:camS((ZT?ZT.s:cam.s)*k),px,py,wx:w[0],wy:w[1]};FLY=null;tgt=null;VX=VY=0}
+  function camWheel(px,py,k){fitS();const w=toWorld(px,py);ZT={s:camS((ZT?ZT.s:cam.s)*k),px,py,wx:w[0],wy:w[1]};FLY=null;tgt=null;VX=VY=0;if(!still)SEPI=k>1?.03:-.03}
   function camGrab(e){FLY=null;ZT=null;VX=VY=0;DLX=e.offsetX;DLY=e.offsetY;DLT=performance.now()}
   function camDragV(x,y){const now=performance.now(),dt=Math.max(1,now-DLT),k=Math.min(1,dt/60);VX+=((x-DLX)/dt-VX)*k;VY+=((y-DLY)/dt-VY)*k;DLX=x;DLY=y;DLT=now}
   function camThrow(moved){const v=Math.hypot(VX,VY);if(still||moved<6||performance.now()-DLT>90||v<.1)VX=VY=0;else if(v>3){VX*=3/v;VY*=3/v}}
-  function camStep(){const now=performance.now(),dt=Math.min(100,now-(CT||now));CT=now;if(!W||!nodes.length)return;fitS();
-    if(tgt){const far=Math.abs(tgt.x-cam.x)+Math.abs(tgt.y-cam.y)>2;camFly(tgt.x,tgt.y,tgt.s,far?700:320);tgt=null}
+  function camStep(){const now=performance.now(),dt=Math.min(2000,now-(CT||now));CT=now;if(!W||!nodes.length)return;fitS();
+    if(tgt){const far=Math.abs(tgt.x-cam.x)+Math.abs(tgt.y-cam.y)>2;camFly(tgt.x,tgt.y,tgt.s,far?800:320,far&&(Math.abs(tgt.x-cam.x)+Math.abs(tgt.y-cam.y))*cam.s>160);tgt=null}
     if(FLY){const f=FLY,u=still?1:Math.min(1,(now-f.t0)/f.d),e=u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2;
-      cam.x=f.x0+(f.x1-f.x0)*e;cam.y=f.y0+(f.y1-f.y0)*e;cam.s=f.s0>0?f.s0*Math.pow(f.s1/f.s0,e):f.s1;if(u>=1)FLY=null}
+      cam.x=f.x0+(f.x1-f.x0)*e;cam.y=f.y0+(f.y1-f.y0)*e;cam.s=(f.s0>0?f.s0*Math.pow(f.s1/f.s0,e):f.s1)*(1-f.arc*Math.sin(Math.PI*e));if(u>=1)FLY=null}
     else if(ZT){const k=still?1:1-Math.exp(-dt/100);cam.s=Math.exp(Math.log(cam.s)+(Math.log(ZT.s)-Math.log(cam.s))*k);if(Math.abs(cam.s/ZT.s-1)<.002)cam.s=ZT.s;
       cam.x=ZT.wx-(ZT.px-W/2)/cam.s;cam.y=ZT.wy-(ZT.py-H/2)/cam.s;if(cam.s===ZT.s)ZT=null}
-    else if((VX||VY)&&!drag){cam.x-=VX*dt/cam.s;cam.y-=VY*dt/cam.s;const k=Math.exp(-dt/200);VX*=k;VY*=k;if(VX*VX+VY*VY<1e-4)VX=VY=0}
+    else if((VX||VY)&&!drag){const k=Math.exp(-dt/200),d=200*(1-k)/cam.s;cam.x-=VX*d;cam.y-=VY*d;VX*=k;VY*=k;if(VX*VX+VY*VY<1e-4)VX=VY=0}
     // the map can be moved, never lost
     if(!(cam.s>0))cam.s=SNfit;cam.s=camS(cam.s);const d=Math.hypot(cam.x,cam.y);if(d>WR){cam.x*=WR/d;cam.y*=WR/d;VX=VY=0}}
   // a second tap or click: on a star, go to it; on empty sky, one step closer to that point
   function camDbl(x,y){const now=performance.now();if(now-DBLT<400)return;DBLT=now;const h=hit(x,y);if(!h){camWheel(x,y,1.8);return}
     const st=h.k?sats.find(q=>q.k===h.k):h.n;if(h.k){select(h.n.a,false);showKin(h.k);selKin=h.k}else select(h.n.a,false);
-    if(st)camFly(st.x,st.y,Math.max(cam.s,SNbase*2.2),700)}
+    if(st)camFly(st.x,st.y,Math.max(cam.s,SNbase*2.2),800,true)}
   function camTap(e){if(e.pointerType==='mouse')return false;const now=performance.now(),x=e.offsetX,y=e.offsetY,two=now-TAPT<320&&Math.hypot(x-TAPX,y-TAPY)<28;TAPT=two?0:now;TAPX=x;TAPY=y;if(two)camDbl(x,y);return two}
   function camKey(k){fitS();const im=still?0:.9,st=80/cam.s;FLY=null;
     if(k==='ArrowLeft'){if(im)VX=im;else cam.x-=st}else if(k==='ArrowRight'){if(im)VX=-im;else cam.x+=st}
@@ -250,7 +281,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   // a point on the link between two neighbouring stars, f from 0 (at a) to 1 (at b); out is reused
   const PTO=[0,0];
   function linkAt(a,b,f){if(!a.k&&!b.k){if(a.a>>1===b.a&&a.a>1){const p=bez(edgePath(a,b),f);PTO[0]=p[0];PTO[1]=p[1];return PTO}if(b.a>>1===a.a&&b.a>1){const p=bez(edgePath(b,a),1-f);PTO[0]=p[0];PTO[1]=p[1];return PTO}}
-    const p=toScr(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f);PTO[0]=p[0];PTO[1]=p[1];return PTO}
+    const p=toScr(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a._z+(b._z-a._z)*f);PTO[0]=p[0];PTO[1]=p[1];return PTO}
   // the path from the viewer to the selected person draws itself once, then stays
   function pathDraw(){if(!PATH||PATH.length<2)return;const n=PATH.length-1,e=1-Math.pow(1-PGROW,2),g=e*n;cx.strokeStyle=FPSK.hi;cx.lineWidth=2.2;cx.lineCap='round';cx.globalAlpha=.9;cx.beginPath();
     for(let i=0;i<n;i++){const fr=Math.min(1,g-i);if(fr<=0)break;const a=PATH[i],b=PATH[i+1];if(PGROW>=1&&!a.k&&!b.k&&lit.has(a.a)&&lit.has(b.a))continue;
@@ -264,7 +295,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     for(const b of BEADS){
       if(!b.path){if(NOW<b.t0)continue;
         if(!b.pool){if(PATH&&PATH.length>1&&PGROW>=1){b.path=PATH.slice().reverse();b.ts=NOW}else b.t0=NOW+1500;continue}
-        let mg=-1;for(const v of b.pool){const q=toScr(v.x,v.y);v._vis=q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H;if(v._vis&&v._g>mg)mg=v._g}
+        let mg=-1;for(const v of b.pool){const q=toScr(v.x,v.y,v._z);v._vis=q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H;if(v._vis&&v._g>mg)mg=v._g}
         if(mg<0){b.t0=NOW+1500;continue}
         let top=null,c=0;for(const v of b.pool)if(v._vis&&v._g>=mg-1&&Math.random()*++c<1)top=v;
         const path=[top];while(path[path.length-1]!==me&&path[path.length-1]._dw)path.push(path[path.length-1]._dw);if(path.length<2){b.t0=NOW+1500;continue}b.path=path;b.ts=NOW;continue}
@@ -295,35 +326,55 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     // the hint has said its piece once the map has been touched
     const h=$('nethint'),gone=()=>{if(h)h.classList.add('fp-gone')};['pointerdown','wheel','keydown'].forEach(e=>cv.addEventListener(e,gone,{once:true,passive:true}));
     cv.addEventListener('dblclick',e=>{camDbl(e.offsetX,e.offsetY)});
+    // the sky leans a little toward the pointer (a finger: toward the way it last moved, then level again); any input ends the idle drift
+    const inp=e=>{INPT=performance.now();if(e.type!=='pointermove'||!W)return;if(e.pointerType==='touch'){const v=Math.hypot(VX,VY);if(v>.02){TXT=-VX/v*16;TYT=-VY/v*16}TOUCHT=INPT}else{TXT=-(e.offsetX/W-.5)*52;TYT=-(e.offsetY/H-.5)*52;TOUCHT=0}};
+    ['pointermove','pointerdown','wheel','keydown'].forEach(t=>cv.addEventListener(t,inp,{passive:true}));cv.addEventListener('pointerleave',()=>{TXT=TYT=0});
     document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#zme'))setTimeout(go,0)},true)}
 """
 
 
-# The three looks of the star map. "night" holds exactly the values the map always used.
-SKIN_JS = r"""let FPSKIN='night';try{const v=localStorage.getItem('fp.skin');if(v==='chart'||v==='day')FPSKIN=v}catch(e){}
-document.documentElement.dataset.skin=FPSKIN;
+# The looks of the family map. The site has two separate settings: a site-wide theme on <html data-theme="night|day">,
+# and the map's own style, which arrives as fp.skin ('night', 'day' or 'chart'). Nothing outside the map follows the skin:
+# root CSS variables (and so the page's COL table) follow the theme only; the map draws from FPSK, origin colours included.
+# The old chart has two grounds, chosen by the theme: parchment by day, dark vellum by night.
+SKIN_JS = r"""let FPSKIN='night',FPTHEME='';
+try{const rd=k=>{let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v===null)try{v=sessionStorage.getItem(k)}catch(e){}return v},v=rd('fp.skin'),t=rd('fp.theme');
+  if(v==='chart'||v==='day')FPSKIN=v;FPTHEME=t==='day'||t==='night'?t:v==='day'?'day':'night';if(FPSKIN!=='chart')FPTHEME=FPSKIN}catch(e){}
+if(!FPTHEME)FPTHEME=FPSKIN==='day'?'day':'night';
+document.documentElement.dataset.skin=FPSKIN;document.documentElement.dataset.theme=FPTHEME;
 const FPSK={
 night:{id:'night',bg:'#060913',lab:'Geist, sans-serif',run:"'Fraunces', Georgia, serif",runLS:1.2,runA:.55,ring:'rgba(70,100,160,.07)',ringTx:'rgba(155,167,192,.42)',
   line:null,lineA:.34,lineDim:.16,hi:'#f5c451',hiRGB:'245,196,81',hiLab:'#f5c451',glow:1,ph:'#3a4b70',phFill:'#0a1222',out:'rgba(5,9,20,.9)',lab1:'#e9effc',lab2:'#b9c7e4',
-  hover:'rgba(94,230,255,.8)',kinLineA:.3,kinLine0:'rgba(154,171,203,.18)',kinDot:'rgba(214,224,244,.92)',kinDot0:'rgba(200,214,240,.75)',kinRing:'rgba(200,214,240,.4)',kinLab:'#a9b7d6',dotLine:null,livRing:null,speck:'#c8d6f0',bead:'#fff1c9',serif:"'Fraunces', Georgia, serif",grat:null},
+  hover:'rgba(94,230,255,.8)',kinLineA:.3,kinLine0:'rgba(154,171,203,.18)',kinDot:'rgba(214,224,244,.92)',kinDot0:'rgba(200,214,240,.75)',kinRing:'rgba(200,214,240,.4)',kinLab:'#a9b7d6',dotLine:null,livRing:null,speck:'#c8d6f0',haze:'6,9,19',bead:'#fff1c9',serif:"'Fraunces', Georgia, serif",grat:null,
+  col:{fr:'#5b93ff',en:'#ff7391',sc:'#ff9ab8',ir:'#3ddc97',sk:'#f0ab45',de:'#b79cff',fl:'#8fd0ff',mg:'#e062cb',in:'#ff8447',pt:'#ffb38a',ca:'#6fe3c1',nl:'#9ad8ff',sea:'#35d0c0',af:'#c078ff',other:'#8794b3'}},
 chart:{id:'chart',bg:'#EFE3C8',lab:"'IM Fell English', Georgia, serif",run:"'IM Fell English SC', 'IM Fell English', Georgia, serif",runLS:2.4,runA:.8,ring:'rgba(59,42,26,.12)',ringTx:'rgba(59,42,26,.78)',
   line:'#3B2A1A',lineA:.45,lineDim:.22,hi:'#9C3B24',hiRGB:'156,59,36',hiLab:'#9C3B24',glow:0,ph:'#A8966E',phFill:'#EFE3C8',out:'rgba(239,227,200,.92)',lab1:'#3B2A1A',lab2:'#3B2A1A',
-  hover:'rgba(59,42,26,.7)',kinLineA:.3,kinLine0:'rgba(59,42,26,.2)',kinDot:'#7A6548',kinDot0:'rgba(107,85,58,.75)',kinRing:'rgba(59,42,26,.5)',kinLab:'#574430',dotLine:'rgba(59,42,26,.75)',livRing:'#3B2A1A',speck:null,bead:'#3B2A1A',serif:"'IM Fell English', Georgia, serif",grat:'rgba(59,42,26,.3)'},
+  hover:'rgba(59,42,26,.7)',kinLineA:.3,kinLine0:'rgba(59,42,26,.2)',kinDot:'#7A6548',kinDot0:'rgba(107,85,58,.75)',kinRing:'rgba(59,42,26,.5)',kinLab:'#574430',dotLine:'rgba(59,42,26,.75)',livRing:'#3B2A1A',speck:null,bead:'#3B2A1A',serif:"'IM Fell English', Georgia, serif",grat:'rgba(59,42,26,.3)',
+  col:{fr:'#3F5E8C',en:'#9C3B3B',sc:'#A05A6A',ir:'#3E7A52',sk:'#A8741F',de:'#5E4E8C',fl:'#4F7896',mg:'#8A4A7E',in:'#A8552B',pt:'#A87B5C',ca:'#3F7F70',nl:'#5C8098',sea:'#2F6F68',af:'#6E4E98',other:'#6B5F50'}},
+vellum:{id:'chart',bg:'#1E1810',lab:"'IM Fell English', Georgia, serif",run:"'IM Fell English SC', 'IM Fell English', Georgia, serif",runLS:2.4,runA:.75,ring:'rgba(233,220,192,.1)',ringTx:'rgba(233,220,192,.72)',
+  line:'#E9DCC0',lineA:.4,lineDim:.2,hi:'#D08A4A',hiRGB:'208,138,74',hiLab:'#D08A4A',glow:0,ph:'#6B5B43',phFill:'#1E1810',out:'rgba(30,24,16,.92)',lab1:'#E9DCC0',lab2:'#E9DCC0',
+  hover:'rgba(233,220,192,.7)',kinLineA:.3,kinLine0:'rgba(233,220,192,.18)',kinDot:'#B8A888',kinDot0:'rgba(184,168,136,.7)',kinRing:'rgba(233,220,192,.45)',kinLab:'#C9BA9A',dotLine:'rgba(233,220,192,.6)',livRing:'#E9DCC0',speck:null,bead:'#E9DCC0',serif:"'IM Fell English', Georgia, serif",grat:'rgba(233,220,192,.22)',
+  col:{fr:'#8FA9D0',en:'#D98C82',sc:'#D49AA6',ir:'#8DBF98',sk:'#D9A957',de:'#A99BD0',fl:'#9DBAD0',mg:'#C794BC',in:'#DE9A6E',pt:'#D9B596',ca:'#8CC2B2',nl:'#A3BFD0',sea:'#7FB8AE',af:'#B49AD6',other:'#A89C88'}},
 day:{id:'day',bg:'#F6F7F4',lab:'Geist, sans-serif',run:"'Fraunces', Georgia, serif",runLS:1.2,runA:.78,ring:'rgba(20,35,59,.09)',ringTx:'rgba(20,35,59,.72)',
   line:'#14233B',lineA:.35,lineDim:.17,hi:'#B8862B',hiRGB:'184,134,43',hiLab:'#7A5610',glow:0,ph:'#9AA7A6',phFill:'#F6F7F4',out:'rgba(246,247,244,.92)',lab1:'#14233B',lab2:'#14233B',
-  hover:'rgba(20,35,59,.6)',kinLineA:.3,kinLine0:'rgba(20,35,59,.18)',kinDot:'#5C6E84',kinDot0:'rgba(85,103,122,.7)',kinRing:'rgba(20,35,59,.45)',kinLab:'#44566B',dotLine:null,livRing:null,speck:null,bead:'#14233B',serif:"'Fraunces', Georgia, serif",grat:null}
-}[FPSKIN];
+  hover:'rgba(20,35,59,.6)',kinLineA:.3,kinLine0:'rgba(20,35,59,.18)',kinDot:'#5C6E84',kinDot0:'rgba(85,103,122,.7)',kinRing:'rgba(20,35,59,.45)',kinLab:'#44566B',dotLine:null,livRing:null,speck:null,bead:'#14233B',serif:"'Fraunces', Georgia, serif",grat:null,
+  col:{fr:'#2F6FE0',en:'#D9486A',sc:'#D9668C',ir:'#1FA36B',sk:'#C98A1E',de:'#7E5FD6',fl:'#3F96D1',mg:'#B83FA3',in:'#DB5F22',pt:'#C9805A',ca:'#2FA98A',nl:'#4F9BC9',sea:'#1E9E92',af:'#9148D6',other:'#6B7890'}}
+}[FPSKIN==='chart'&&FPTHEME==='night'?'vellum':FPSKIN];
 if(FPSKIN==='chart'){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap';document.head.appendChild(l)}
 """
 
-# The same looks for the page around the map, and for the per-origin colours the dots read from :root;
-# then the hint and the legend, which step back once the map is in use (every look).
+# Root variables follow the theme (night is the page's own default). The map's style is scoped to the map's view, #v-net,
+# so its HUD, legend, zoom buttons and hint match the map and nothing else on the site does.
+# Then the hint and the legend, which step back once the map is in use (every look).
+DAY_VARS = ("--ink:#F6F7F4;--deep:#EEF1EE;--panel:#FFFFFF;--glass:#FFFFFF;--line:#D5DBD8;--line2:#9AA7A6;--fg:#14233B;--mut:#55677A;--dim:#7A8A94;--gold:#B8862B;--cy:#1E7F9E;"
+            "--fr:#2F6FE0;--en:#D9486A;--sk:#C98A1E;--sea:#1E9E92;--sc:#D9668C;--ir:#1FA36B;--de:#7E5FD6;--fl:#3F96D1;--mg:#B83FA3;--in:#DB5F22;--pt:#C9805A;--ca:#2FA98A;--nl:#4F9BC9;--af:#9148D6;--other:#6B7890")
 SKIN_CSS = """
-html[data-skin="chart"]{color-scheme:light;--ink:#EFE3C8;--deep:#E7DABB;--panel:#F4EBD3;--glass:#F4EBD3;--line:#C9B88F;--line2:#8A7556;--fg:#3B2A1A;--mut:#6B553A;--dim:#8A7556;--gold:#9C3B24;--cy:#2F6F68;
+html[data-theme="day"]{color-scheme:light;""" + DAY_VARS + """}
+html[data-skin="day"] #v-net{background:var(--ink)}
+html[data-skin="chart"] #v-net{color-scheme:light;background:#EFE3C8;color:#3B2A1A;--ink:#EFE3C8;--deep:#E7DABB;--panel:#F4EBD3;--glass:#F4EBD3;--line:#C9B88F;--line2:#8A7556;--fg:#3B2A1A;--mut:#6B553A;--dim:#8A7556;--gold:#9C3B24;--cy:#2F6F68;
 --fr:#3F5E8C;--en:#9C3B3B;--sk:#A8741F;--sea:#2F6F68;--sc:#A05A6A;--ir:#3E7A52;--de:#5E4E8C;--fl:#4F7896;--mg:#8A4A7E;--in:#A8552B;--pt:#A87B5C;--ca:#3F7F70;--nl:#5C8098;--af:#6E4E98;--other:#6B5F50}
-html[data-skin="day"]{color-scheme:light;--ink:#F6F7F4;--deep:#EEF1EE;--panel:#FFFFFF;--glass:#FFFFFF;--line:#D5DBD8;--line2:#9AA7A6;--fg:#14233B;--mut:#55677A;--dim:#7A8A94;--gold:#B8862B;--cy:#1E7F9E;
---fr:#2F6FE0;--en:#D9486A;--sk:#C98A1E;--sea:#1E9E92;--sc:#D9668C;--ir:#1FA36B;--de:#7E5FD6;--fl:#3F96D1;--mg:#B83FA3;--in:#DB5F22;--pt:#C9805A;--ca:#2FA98A;--nl:#4F9BC9;--af:#9148D6;--other:#6B7890}
-html[data-skin="chart"] .stage,html[data-skin="day"] .stage{background:var(--ink)}
+html[data-skin="chart"][data-theme="night"] #v-net{color-scheme:dark;background:#1E1810;color:#E9DCC0;--ink:#1E1810;--deep:#18130C;--panel:#2A2218;--glass:rgba(42,34,24,.9);--line:#4A3D2A;--line2:#7A6A4E;--fg:#E9DCC0;--mut:#B8A888;--dim:#8A7A5E;--gold:#D08A4A;--cy:#7FB8AE;
+--fr:#8FA9D0;--en:#D98C82;--sk:#D9A957;--sea:#7FB8AE;--sc:#D49AA6;--ir:#8DBF98;--de:#A99BD0;--fl:#9DBAD0;--mg:#C794BC;--in:#DE9A6E;--pt:#D9B596;--ca:#8CC2B2;--nl:#A3BFD0;--af:#B49AD6;--other:#A89C88}
 #nethint{transition:opacity .6s ease}#nethint.fp-gone{opacity:0}
 #netleg{transition:opacity .4s ease}#netleg.fp-quiet{opacity:0}
 @media(max-width:700px){#netleg{display:none}}
@@ -351,7 +402,7 @@ def apply(h):
         "sats.push({k,n,x:n.x+rr*Math.cos(t),y:n.y+rr*Math.sin(t)})})}\n    kinPlace();\n  }\n")
     # clicking and hovering use the new places; placed relatives answer at every zoom
     sub("if(cam.s>.55)sats.forEach(s=>{const [x,y]=toScr(s.x,s.y),d=(x-sx)**2+(y-sy)**2;if(d<Math.min(bd,90)){bd=d;best={n:s.n,k:s.k}}});",
-        "sats.forEach(s=>{if(!s.pl&&cam.s<=.55)return;const [x,y]=toScr(s.x,s.y),d=(x-sx)**2+(y-sy)**2;if(d<Math.min(bd,s.pl?170:90)){bd=d;best={n:s.n,k:s.k}}});")
+        "sats.forEach(s=>{if(!s.pl&&cam.s<=.55)return;const [x,y]=toScr(s.x,s.y,s._z),d=(x-sx)**2+(y-sy)**2;if(d<Math.min(bd,s.pl?170:90)){bd=d;best={n:s.n,k:s.k}}});")
     # a viewer who is a relative starts centred on their own star, and "Me" returns there
     sub("pulses.push(spawn());setLit();requestAnimationFrame(tick)}",
         "pulses.push(spawn());setLit();kinHome();skinFonts();requestAnimationFrame(tick)}")
@@ -382,25 +433,25 @@ def apply(h):
     sub("cx.clearRect(0,0,W,H);\n    const [ox,oy]=toScr(0,0);", "cx.clearRect(0,0,W,H);frame0();\n    const [ox,oy]=toScr(0,0);")
     # the ring captions belong to the opening view and are gone by 1.4x
     sub("if(cam.s>.42&&cam.s<1.6&&(g<=4||g%3===0)){const lb=", "const ca=Math.max(0,Math.min(1,(1.4-ZO)/.3));if(ca>0&&cam.s>.42&&(g<=4||g%3===0)){const lb=")
-    sub("cx.fillText(lb,ox,oy+rr+10);cx.textAlign='left'}", "cx.globalAlpha=ca;cx.fillText(lb,ox,oy+rr+10);cx.globalAlpha=1;cx.textAlign='left'}")
+    sub("cx.fillText(lb,ox,oy+rr+10);cx.textAlign='left'}", "cx.globalAlpha=ca;cx.fillText(lb,rx,ry+rr+10);cx.globalAlpha=1;cx.textAlign='left'}")
     # the focus follows what is selected: a person on the main line, or a relative clicked on the map
     sub("function setLit(){lit=new Set();", "function setLit(){selKin=null;selN++;lit=new Set();")
     sub("if(h.k){select(h.n.a,false);showKin(h.k)}else select(h.n.a,true)", "if(h.k){select(h.n.a,false);showKin(h.k);selKin=h.k}else select(h.n.a,true)")
 
     # ---- ancestors: depth by generation, breathing for the living ----
-    # dz: 1.0 for the first three generations, easing to .72 by the tenth; never under 2.6 before zoom.
+    # size and brightness fall with depth (n._z, the generation distance from the viewer); never under 2.6 before zoom.
     # rd is the drawn radius; r stays steady so rings, labels and hit testing do not move.
     sub("let r=(n.a===1?13:Math.max(3.2,8.5-n.g*.45))*Math.max(.55,Math.min(cam.s,1.5))",
-        "const dz=n.g<=3||p.ph?1:Math.max(.72,1-(n.g-3)*.04),lv=" + LIVING.format("p") + ",br=lv&&!still?Math.sin(performance.now()/637+n.a):0;"
-        "const bq=on||n.a===sel?1:hvK(n,sB(n)*farA(n)*twK(n));"
-        "let r=(n.a===1?13:Math.max(2.6,Math.max(3.2,8.5-n.g*.45)*dz))*Math.max(.55,Math.min(cam.s,1.5))*(on?1:farR(n))")
+        "const zz=n._z||0,lv=" + LIVING.format("p") + ",br=lv&&!still?Math.sin(performance.now()/637+n.a):0;"
+        "const bq=on||n.a===sel?1:hvK(n,sB(n)*farA(n)*twK(n))*(1-.3*zz);"
+        "let r=(n===ST.me?13:Math.max(2.6,8.5*(1-.66*zz)))*Math.max(.55,Math.min(cam.s,1.5))")
     # placeholders become an open ring: stroke only, half strength
     sub("cx.beginPath();cx.arc(x,y,r,0,7);if(p.ph||p.likely){cx.fillStyle='#0a1222';cx.fill();cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke()}"
         "else{cx.shadowColor=col;cx.shadowBlur=on?20:9;cx.fillStyle=col;cx.fill();cx.shadowBlur=0}",
         "cx.beginPath();cx.arc(x,y,r*(FPSK.livRing?1:1+.06*br),0,7);"
         "if(p.ph){cx.globalAlpha=.5*bq;cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke();cx.globalAlpha=1}"
         "else if(p.likely){cx.fillStyle=FPSK.phFill;cx.fill();cx.globalAlpha=bq;cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke();cx.globalAlpha=1}"
-        "else{cx.globalAlpha=bq;cx.shadowColor=col;cx.shadowBlur=(on?20:9)*(1+.15*br)*FPSK.glow*bq;cx.fillStyle=col;cx.fill();cx.shadowBlur=0;"
+        "else{cx.globalAlpha=bq;if(on||n.a===sel||!spr(col,n,x,y,r*(1+.06*br))){cx.shadowColor=col;cx.shadowBlur=(on?20:9)*(1+.15*br)*FPSK.glow*bq;cx.fillStyle=col;cx.fill();cx.shadowBlur=0}"
         "if(FPSK.dotLine){cx.strokeStyle=FPSK.dotLine;cx.lineWidth=.8;cx.stroke()}cx.globalAlpha=1}"
         "if(lv&&still){cx.beginPath();cx.arc(x,y,r+2.5,0,7);cx.globalAlpha=.45*bq;cx.strokeStyle=FPSK.livRing||col;cx.lineWidth=.8;cx.stroke();cx.globalAlpha=1}"
         # on the Old chart the living pulse as a slightly darker ring, since nothing glows there
@@ -408,13 +459,15 @@ def apply(h):
     # ---- looks (skins): every colour and font the canvas uses comes from FPSK ----
     sub("const COL={};Object.keys(ORI).forEach(", SKIN_JS + "const COL={};Object.keys(ORI).forEach(")
     sub("</style>", "</style>\n<style>" + SKIN_CSS + "</style>")
-    sub("const nodeCol=p=>p.ph?'#3a4b70':", "const nodeCol=p=>p.ph?FPSK.ph:")
+    sub("const nodeCol=p=>p.ph?'#3a4b70':COL[domOri(p.ahn)]||COL.other;", "const nodeCol=p=>p.ph?FPSK.ph:FPSK.col[domOri(p.ahn)]||FPSK.col.other;")
+    # the legend sits inside the map, so its swatches are the map's colours too
+    sub("lg.appendChild(el('span',{},`<i style=\"background:${COL[k]}\"></i>${n}`))", "lg.appendChild(el('span',{},`<i style=\"background:${FPSK.col[k]||COL[k]}\"></i>${n}`))")
     sub("cx.strokeStyle='rgba(70,100,160,.07)';cx.stroke();", "cx.strokeStyle=FPSK.ring;cx.stroke();")
     sub("cx.font='500 11px Geist, sans-serif';cx.fillStyle='rgba(155,167,192,.42)';", "cx.font='500 11px '+FPSK.lab;cx.fillStyle=FPSK.ringTx;")
     sub("cx.strokeStyle=on?'#f5c451':col;cx.globalAlpha=on?1:(c.p.likely||c.p.ph?.16:.34);cx.lineWidth=on?2.6:Math.max(.7,1.5-c.g*.06);",
         "const eb=(sB(c)+sB(p))/2;cx.strokeStyle=on?FPSK.hi:FPSK.line||col;"
-        "cx.globalAlpha=on?1:edA(c,p,Math.min(1,(c.p.likely||c.p.ph?FPSK.lineDim:FPSK.lineA)*1.3*eb*farA(p))*Math.min(1,ea));cx.lineWidth=on?2.6:.7+.9*(eb-.45)/.55;")
-    sub("if(on){cx.shadowColor='#f5c451';cx.shadowBlur=12}cx.stroke();", "if(on){cx.shadowColor=FPSK.hi;cx.shadowBlur=12*FPSK.glow}cx.stroke();")
+        "cx.globalAlpha=on?1:edA(c,p,Math.min(1,(c.p.likely||c.p.ph?FPSK.lineDim:FPSK.lineA)*1.3*eb*farA(p))*Math.min(1,ea)*(1-.35*c._z));cx.lineWidth=on?2.6:(.7+.9*(eb-.45)/.55)*(1-.3*c._z);")
+    sub("if(on){cx.shadowColor='#f5c451';cx.shadowBlur=12}cx.stroke();", "if(on){cx.shadowColor=FPSK.hi;cx.shadowBlur=12*FPSK.glow}cx.stroke();if(!on){edgeHalf(e,1);cx.globalAlpha*=.72;cx.lineWidth*=.8;cx.stroke()}")
     sub("cx.strokeStyle='#f5c451';cx.lineWidth=n.a===sel?2.2:1;cx.stroke()}", "cx.strokeStyle=FPSK.hi;cx.lineWidth=n.a===sel?1.4:1;cx.stroke()}")
     sub("cx.strokeStyle=`rgba(245,196,81,${(1-k)*.7})`", "cx.strokeStyle=`rgba(${FPSK.hiRGB},${(1-k)*.7})`")
     sub("cx.strokeStyle='rgba(94,230,255,.8)';cx.lineWidth=1;cx.stroke()}", "cx.strokeStyle=FPSK.hover;cx.lineWidth=1;cx.stroke()}")
@@ -426,10 +479,11 @@ def apply(h):
     sub("if(!still){pulses.forEach(q=>{q.t+=q.v;if(q.t>=1){Object.assign(q,spawn(),{t:0})}const e=edgePath(q.e[0],q.e[1]);const [x,y]=bez(e,q.t);if(x<0||x>W||y<0||y>H)return;cx.beginPath();cx.arc(x,y,1.6,0,7);cx.fillStyle=nodeCol(q.e[0].p);"
         "cx.globalAlpha=.9;cx.shadowColor=cx.fillStyle;cx.shadowBlur=8;cx.fill()});cx.shadowBlur=0;cx.globalAlpha=1}",
         "pathDraw();beads();")
-    sub("const on=lit.has(c.a)&&lit.has(p.a);cx.beginPath();cx.moveTo(e[0],e[1]);", "const on=PGROW>=1&&lit.has(c.a)&&lit.has(p.a);cx.beginPath();cx.moveTo(e[0],e[1]);")
+    sub("const on=lit.has(c.a)&&lit.has(p.a);cx.beginPath();cx.moveTo(e[0],e[1]);cx.bezierCurveTo(e[2],e[3],e[4],e[5],e[6],e[7]);",
+        "const on=PGROW>=1&&lit.has(c.a)&&lit.has(p.a);if(on){cx.beginPath();cx.moveTo(e[0],e[1]);cx.bezierCurveTo(e[2],e[3],e[4],e[5],e[6],e[7])}else edgeHalf(e,0);")
     # the sky assembles outward from the viewer, lines just behind the stars
-    sub("edges.forEach(([c,p])=>{if(age0<c.g*85)return;", "edges.forEach(([c,p])=>{const ea=(age0-RV(c)*82-60)/320;if(ea<=0)return;")
-    sub("const bl=Math.max(0,Math.min(1,(age-n.g*85)/420));", "const bl=Math.max(0,Math.min(1,(age-RV(n)*82)/420));")
+    sub("edges.forEach(([c,p])=>{if(age0<c.g*85)return;", "edges.forEach(([c,p])=>{const ea=rev(c,60);if(ea<=0)return;")
+    sub("const bl=Math.max(0,Math.min(1,(age-n.g*85)/420));", "const bl=rev(n,0);")
     # the selected star's ring turns very slowly, with one small gap; the lifespan arc sits outside it
     sub("if(n.a===sel||on){cx.beginPath();cx.arc(x,y,r+4,0,7);",
         "if(n.a===sel||on){cx.beginPath();if(n.a===sel&&!still){const ra=NOW/40000*6.2832;cx.arc(x,y,r+4,ra+.45,ra+6.2832)}else cx.arc(x,y,r+4,0,7);")
@@ -457,6 +511,16 @@ def apply(h):
     sub("cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);drag=null;pinch=0});", "cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);drag=null;pinch=0;VX=VY=0});")
     sub("$('zin').addEventListener('click',()=>{tgt={x:cam.x,y:cam.y,s:Math.min(4,cam.s*1.4)}});", "$('zin').addEventListener('click',()=>{tgt={x:cam.x,y:cam.y,s:cam.s*1.4}});")
     sub("$('zout').addEventListener('click',()=>{tgt={x:cam.x,y:cam.y,s:Math.max(.12,cam.s/1.4)}});", "$('zout').addEventListener('click',()=>{tgt={x:cam.x,y:cam.y,s:cam.s/1.4}});")
+
+    # ---- depth: the page's own projection becomes the one projection (prj in NET_JS), and every star passes its depth ----
+    sub("const toScr=(x,y)=>[W/2+(x-cam.x)*cam.s,H/2+(y-cam.y)*cam.s];", "const toScr=(x,y,z)=>prj(x,y,z||0);")
+    sub("nodes.forEach(n=>{const [x,y]=toScr(n.x,n.y);if(x<-40", "nodes.forEach(n=>{const [x,y]=toScr(n.x,n.y,n._z);if(x<-40")
+    sub("nodes.forEach(n=>{const [x,y]=toScr(n.x,n.y),d=(x-sx)**2+(y-sy)**2;", "nodes.forEach(n=>{const [x,y]=toScr(n.x,n.y,n._z),d=(x-sx)**2+(y-sy)**2;")
+    sub("function edgePath(c,p){const [x1,y1]=toScr(c.x,c.y),[x2,y2]=toScr(p.x,p.y);const mr=(c.r+p.r)/2,[cx1,cy1]=toScr(mr*Math.cos(c.ang),mr*Math.sin(c.ang)),[cx2,cy2]=toScr(mr*Math.cos(p.ang),mr*Math.sin(p.ang));",
+        "function edgePath(c,p){const zc=c._z||0,zp=p._z||0,zm=(zc+zp)/2,[x1,y1]=toScr(c.x,c.y,zc),[x2,y2]=toScr(p.x,p.y,zp);const mr=(c.r+p.r)/2,[cx1,cy1]=toScr(mr*Math.cos(c.ang),mr*Math.sin(c.ang),zm),[cx2,cy2]=toScr(mr*Math.cos(p.ang),mr*Math.sin(p.ang),zm);")
+    # each generation ring lies at its generation's depth
+    sub("const rr=RAD(g)*cam.s;if(rr<12)continue;cx.beginPath();cx.arc(ox,oy,rr,0,7);",
+        "const gz=GZ(g),pz=1-PK*gz,rr=RAD(g)*cam.s*pz,rx=W/2+(ox-W/2)*pz+TX*gz,ry=H/2+(oy-H/2)*pz+TY*gz;if(rr<12)continue;cx.beginPath();cx.arc(rx,ry,rr,0,7);")
 
     # ---- side panel: the living get the small dot and "Born 1962" ----
     sub("</div><h2>${esc(p.name)}</h2>`;\n  if(yrs(p)||p.bp)h+=`<div class=\"years\">${esc(yrs(p))}${p.bp?`<span style=\"color:var(--mut)\">${yrs(p)?', ':''}${esc(p.bp)}</span>`:''}</div>`;",
