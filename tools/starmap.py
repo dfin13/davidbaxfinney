@@ -1,5 +1,5 @@
 """Quiet refinements to the Constellation star map and its side panel:
-the living breathe, family names run along their lines, relatives get stars of their own.
+the living breathe, family names run along their lines, relatives get stars of their own, and the map has three looks (night, chart, day).
 
     import starmap; h = starmap.apply(h)
 
@@ -34,7 +34,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   function fitS(){const k=W+'x'+H+'x'+nodes.length;if(k!==SNkey){SNkey=k;SNfit=fit().s||1;SNbase=Math.min(1,Math.max(SNfit*2.2,.62))}return SNfit}
   function snDraw(){
     if(!SN)snBuild();fitS();const z=cam.s/SNbase;if(z<=1.35||!SN.length)return;
-    const placed=KB.slice();if(SNsel)placed.push(SNsel);let count=0;const LS=1.2,OFF=6;
+    const placed=KB.slice();if(SNsel)placed.push(SNsel);let count=0;const LS=FPSK.runLS,OFF=6;
     cx.textAlign='left';cx.textBaseline='alphabetic';
     for(const r of SN){if(count>=40)break;const L=r.ch.length,thr=L>=5?1.35:L>=3?1.9:2.8;if(z<=thr)break;
       const al=Math.min(1,(z-thr)/(thr*.14)),S=[];let near=false;
@@ -47,7 +47,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
       // the stretch of it that is on screen
       let s0=-1,s1=-1;for(let j=0;j<px.length;j++)if(px[j]>=8&&px[j]<=W-8&&py[j]>=8&&py[j]<=H-8){if(s0<0)s0=cum[j];s1=cum[j]}
       if(s0<0)continue;
-      const fs=L>=5?13:L>=3?12:11,font='500 '+fs+"px 'Fraunces', Georgia, serif";cx.font=font;
+      const fs=L>=5?13:L>=3?12:11,font='500 '+fs+'px '+FPSK.run;cx.font=font;
       let g=r.w[fs];if(!g){const a=r.gl.map(c=>cx.measureText(c).width+LS);g={a,tw:a.reduce((x,y)=>x+y,0)-LS};let ok=true;try{ok=!document.fonts||document.fonts.check(font)}catch(e){}if(ok)r.w[fs]=g}
       if(s1-s0<g.tw+8)continue;
       // centred on the visible stretch; between two people when the name fits there, so it stays off the dots
@@ -63,7 +63,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
           if(placed.some(o=>mx-hf<o[2]&&mx+hf>o[0]&&my-hf<o[3]&&my+hf>o[1]))ok=false;T.push([r.gl[i],mx,my,Math.atan2(b[1]-a[1],b[0]-a[0]),w]);u+=g.a[i]}
         if(ok){G=T;break}}
       if(!G)continue;G.forEach(q=>placed.push([q[1]-hf,q[2]-hf,q[1]+hf,q[2]+hf]));count++;
-      cx.fillStyle=nodeCol(r.ch[1].p);cx.globalAlpha=.55*al;
+      cx.fillStyle=FPSK.line||nodeCol(r.ch[1].p);cx.globalAlpha=FPSK.runA*al;
       G.forEach(q=>{const c=Math.cos(q[3]),s=Math.sin(q[3]);cx.setTransform(dpr*c,dpr*s,-dpr*s,dpr*c,dpr*q[1],dpr*q[2]);cx.fillText(q[0],-q[4]/2,-OFF)});
       cx.setTransform(dpr,0,0,dpr,0,0)}
     cx.globalAlpha=1}
@@ -107,24 +107,55 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
       if(off&&(!s.pl||px<0||px>W||py<0||py>H))return;
       // a thin line to the parent: fainter than the ancestors' lines, in the family colour
       cx.beginPath();cx.moveTo(px,py);cx.lineTo(x,y);
-      if(s.pl){cx.strokeStyle=nodeCol(s.c.p);cx.globalAlpha=.3;cx.lineWidth=.8}else{cx.strokeStyle='rgba(154,171,203,.18)';cx.lineWidth=.6}
+      if(s.pl){cx.strokeStyle=FPSK.line||nodeCol(s.c.p);cx.globalAlpha=FPSK.kinLineA;cx.lineWidth=.8}else{cx.strokeStyle=FPSK.kinLine0;cx.lineWidth=.6}
       cx.stroke();cx.globalAlpha=1;if(off)return;
       const lv=@LIVK@,hv=hover&&hover.k===k,sr=self?13*cl:s.pl?Math.max(2.4,.7*Math.max(3.2,8.5-s.c.g*.45)*cl):Math.max(1.6,2.2*Math.min(cam.s,1.6));
-      cx.beginPath();cx.arc(x,y,sr*(lv&&!still?1+.08*Math.sin(now/637+s.x):1),0,7);
-      cx.fillStyle=hv?'#f5c451':self?nodeCol(s.c.p):s.pl?'rgba(214,224,244,.92)':'rgba(200,214,240,.75)';
-      if(s.pl||self){cx.shadowColor=cx.fillStyle;cx.shadowBlur=self?14:5;cx.fill();cx.shadowBlur=0}else cx.fill();
-      if(lv&&still){cx.beginPath();cx.arc(x,y,sr+2,0,7);cx.strokeStyle='rgba(200,214,240,.4)';cx.lineWidth=.7;cx.stroke()}
-      if(self){cx.beginPath();cx.arc(x,y,sr+4,0,7);cx.strokeStyle='#f5c451';cx.lineWidth=2.2;cx.stroke()}
+      const br=lv&&!still?Math.sin(now/637+s.x):0;cx.beginPath();cx.arc(x,y,sr*(FPSK.livRing?1:1+.08*br),0,7);
+      cx.fillStyle=hv?FPSK.hi:self?nodeCol(s.c.p):s.pl?FPSK.kinDot:FPSK.kinDot0;
+      if(s.pl||self){cx.shadowColor=cx.fillStyle;cx.shadowBlur=(self?14:5)*FPSK.glow;cx.fill();cx.shadowBlur=0}else cx.fill();
+      if(FPSK.dotLine&&(s.pl||self)){cx.strokeStyle=FPSK.dotLine;cx.lineWidth=.7;cx.stroke()}
+      if(lv&&still){cx.beginPath();cx.arc(x,y,sr+2,0,7);cx.strokeStyle=FPSK.kinRing;cx.lineWidth=.7;cx.stroke()}
+      else if(lv&&FPSK.livRing){cx.beginPath();cx.arc(x,y,sr+2+.6*br,0,7);cx.globalAlpha=.6+.25*br;cx.strokeStyle=FPSK.livRing;cx.lineWidth=.8;cx.stroke();cx.globalAlpha=1}
+      if(self){cx.beginPath();cx.arc(x,y,sr+4,0,7);cx.strokeStyle=FPSK.hi;cx.lineWidth=2.2;cx.stroke()}
       const dd=K.d.get(s),close=dd!==undefined&&dd<=2;
       if(self||(s.pl&&zf>(close?1.0:3.2)))KL.push([s,x,y,sr,self?2:close?1:0])})}
   // relatives' names: the viewer always, close family first, never over a name already placed
   function kinLabels(boxes){if(!KL.length)return;KL.sort((a,b)=>b[4]-a[4]);cx.textAlign='left';cx.textBaseline='middle';
-    KL.forEach(([s,x,y,r,rank])=>{const self=rank===2,fs=self?13:10.5;cx.font=(self?600:500)+' '+fs+'px Geist, sans-serif';const t=short(s.k.name,self?40:22),w=cx.measureText(t).width;
+    KL.forEach(([s,x,y,r,rank])=>{const self=rank===2,fs=self?13:10.5;cx.font=(self?600:500)+' '+fs+'px '+FPSK.lab;const t=short(s.k.name,self?40:22),w=cx.measureText(t).width;
       const lx=s.x<-20?x-r-5-w:x+r+5,b=[lx-2,y-fs*.7,lx+w+2,y+fs*.7];if(!self&&boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))return;boxes.push(b);KB.push(b);
-      cx.lineWidth=3;cx.strokeStyle='rgba(5,9,20,.9)';cx.strokeText(t,lx,y);cx.fillStyle=self?'#e9effc':'#a9b7d6';cx.fillText(t,lx,y)})}
+      cx.lineWidth=3;cx.strokeStyle=FPSK.out;cx.strokeText(t,lx,y);cx.fillStyle=self?FPSK.lab1:FPSK.kinLab;cx.fillText(t,lx,y)})}
   function focusKin(i){const s=sats.find(q=>q.k===D.kin[i]);if(!s)return false;tgt={x:s.x,y:s.y,s:Math.max(cam.s,1.1)};return true}
+  function setSkin(id){try{localStorage.setItem('fp.skin',id)}catch(e){}location.reload()}
+  function skinFonts(){try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(SN)SN.forEach(r=>{r.w={}});draw()})}catch(e){}}
   function kinHome(){const go=()=>{const i=kinSelf();if(i>=0)focusKin(i)};go();setTimeout(go,0);
     document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#zme'))setTimeout(go,0)},true)}
+"""
+
+
+# The three looks of the star map. "night" holds exactly the values the map always used.
+SKIN_JS = r"""let FPSKIN='night';try{const v=localStorage.getItem('fp.skin');if(v==='chart'||v==='day')FPSKIN=v}catch(e){}
+document.documentElement.dataset.skin=FPSKIN;
+const FPSK={
+night:{id:'night',bg:'#060913',lab:'Geist, sans-serif',run:"'Fraunces', Georgia, serif",runLS:1.2,runA:.55,ring:'rgba(70,100,160,.07)',ringTx:'rgba(155,167,192,.42)',
+  line:null,lineA:.34,lineDim:.16,hi:'#f5c451',hiRGB:'245,196,81',hiLab:'#f5c451',glow:1,ph:'#3a4b70',phFill:'#0a1222',out:'rgba(5,9,20,.9)',lab1:'#e9effc',lab2:'#b9c7e4',labMin:.6,
+  hover:'rgba(94,230,255,.8)',kinLineA:.3,kinLine0:'rgba(154,171,203,.18)',kinDot:'rgba(214,224,244,.92)',kinDot0:'rgba(200,214,240,.75)',kinRing:'rgba(200,214,240,.4)',kinLab:'#a9b7d6',dotLine:null,livRing:null},
+chart:{id:'chart',bg:'#EFE3C8',lab:"'IM Fell English', Georgia, serif",run:"'IM Fell English SC', 'IM Fell English', Georgia, serif",runLS:2.4,runA:.8,ring:'rgba(59,42,26,.12)',ringTx:'rgba(59,42,26,.78)',
+  line:'#3B2A1A',lineA:.45,lineDim:.22,hi:'#9C3B24',hiRGB:'156,59,36',hiLab:'#9C3B24',glow:0,ph:'#A8966E',phFill:'#EFE3C8',out:'rgba(239,227,200,.92)',lab1:'#3B2A1A',lab2:'#3B2A1A',labMin:.82,
+  hover:'rgba(59,42,26,.7)',kinLineA:.3,kinLine0:'rgba(59,42,26,.2)',kinDot:'#7A6548',kinDot0:'rgba(107,85,58,.75)',kinRing:'rgba(59,42,26,.5)',kinLab:'#574430',dotLine:'rgba(59,42,26,.75)',livRing:'#3B2A1A'},
+day:{id:'day',bg:'#F6F7F4',lab:'Geist, sans-serif',run:"'Fraunces', Georgia, serif",runLS:1.2,runA:.78,ring:'rgba(20,35,59,.09)',ringTx:'rgba(20,35,59,.72)',
+  line:'#14233B',lineA:.35,lineDim:.17,hi:'#B8862B',hiRGB:'184,134,43',hiLab:'#7A5610',glow:0,ph:'#9AA7A6',phFill:'#F6F7F4',out:'rgba(246,247,244,.92)',lab1:'#14233B',lab2:'#14233B',labMin:.8,
+  hover:'rgba(20,35,59,.6)',kinLineA:.3,kinLine0:'rgba(20,35,59,.18)',kinDot:'#5C6E84',kinDot0:'rgba(85,103,122,.7)',kinRing:'rgba(20,35,59,.45)',kinLab:'#44566B',dotLine:null,livRing:null}
+}[FPSKIN];
+if(FPSKIN==='chart'){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap';document.head.appendChild(l)}
+"""
+
+# The same looks for the page around the map, and for the per-origin colours the dots read from :root.
+SKIN_CSS = """
+html[data-skin="chart"]{color-scheme:light;--ink:#EFE3C8;--deep:#E7DABB;--panel:#F4EBD3;--glass:#F4EBD3;--line:#C9B88F;--line2:#8A7556;--fg:#3B2A1A;--mut:#6B553A;--dim:#8A7556;--gold:#9C3B24;--cy:#2F6F68;
+--fr:#3F5E8C;--en:#9C3B3B;--sk:#A8741F;--sea:#2F6F68;--sc:#A05A6A;--ir:#3E7A52;--de:#5E4E8C;--fl:#4F7896;--mg:#8A4A7E;--in:#A8552B;--pt:#A87B5C;--ca:#3F7F70;--nl:#5C8098;--af:#6E4E98;--other:#6B5F50}
+html[data-skin="day"]{color-scheme:light;--ink:#F6F7F4;--deep:#EEF1EE;--panel:#FFFFFF;--glass:#FFFFFF;--line:#D5DBD8;--line2:#9AA7A6;--fg:#14233B;--mut:#55677A;--dim:#7A8A94;--gold:#B8862B;--cy:#1E7F9E;
+--fr:#2F6FE0;--en:#D9486A;--sk:#C98A1E;--sea:#1E9E92;--sc:#D9668C;--ir:#1FA36B;--de:#7E5FD6;--fl:#3F96D1;--mg:#B83FA3;--in:#DB5F22;--pt:#C9805A;--ca:#2FA98A;--nl:#4F9BC9;--af:#9148D6;--other:#6B7890}
+html[data-skin="chart"] .stage,html[data-skin="day"] .stage{background:var(--ink)}
 """
 
 
@@ -151,8 +182,8 @@ def apply(h):
         "sats.forEach(s=>{if(!s.pl&&cam.s<=.55)return;const [x,y]=toScr(s.x,s.y),d=(x-sx)**2+(y-sy)**2;if(d<Math.min(bd,s.pl?170:90)){bd=d;best={n:s.n,k:s.k}}});")
     # a viewer who is a relative starts centred on their own star, and "Me" returns there
     sub("pulses.push(spawn());setLit();requestAnimationFrame(tick)}",
-        "pulses.push(spawn());setLit();kinHome();requestAnimationFrame(tick)}")
-    sub("return{init,resize,flyTo,setLit,N}\n})();", "return{init,resize,flyTo,setLit,N,focusKin}\n})();")
+        "pulses.push(spawn());setLit();kinHome();skinFonts();requestAnimationFrame(tick)}")
+    sub("return{init,resize,flyTo,setLit,N}\n})();", "return{init,resize,flyTo,setLit,N,focusKin,setSkin}\n})();")
 
     # ---- family names run along their own lines; the four floating quarter labels go ----
     sub("if(cam.s<.5){cx.save();cx.font='600 13px Geist, sans-serif';cx.textAlign='center';cx.textBaseline='middle';"
@@ -176,15 +207,36 @@ def apply(h):
     # placeholders become an open ring: stroke only, half strength
     sub("cx.beginPath();cx.arc(x,y,r,0,7);if(p.ph||p.likely){cx.fillStyle='#0a1222';cx.fill();cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke()}"
         "else{cx.shadowColor=col;cx.shadowBlur=on?20:9;cx.fillStyle=col;cx.fill();cx.shadowBlur=0}",
-        "cx.beginPath();cx.arc(x,y,r*(1+.06*br),0,7);"
+        "cx.beginPath();cx.arc(x,y,r*(FPSK.livRing?1:1+.06*br),0,7);"
         "if(p.ph){cx.globalAlpha=.5;cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke();cx.globalAlpha=1}"
-        "else if(p.likely){cx.fillStyle='#0a1222';cx.fill();cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke()}"
-        "else{cx.shadowColor=col;cx.shadowBlur=(on?20:9)*(1+.15*br);cx.fillStyle=col;cx.fill();cx.shadowBlur=0}"
-        "if(lv&&still){cx.beginPath();cx.arc(x,y,r+2.5,0,7);cx.globalAlpha=.45;cx.strokeStyle=col;cx.lineWidth=.8;cx.stroke();cx.globalAlpha=1}")
+        "else if(p.likely){cx.fillStyle=FPSK.phFill;cx.fill();cx.strokeStyle=col;cx.lineWidth=1.3;cx.stroke()}"
+        "else{cx.shadowColor=col;cx.shadowBlur=(on?20:9)*(1+.15*br)*FPSK.glow;cx.fillStyle=col;cx.fill();cx.shadowBlur=0;"
+        "if(FPSK.dotLine){cx.strokeStyle=FPSK.dotLine;cx.lineWidth=.8;cx.stroke()}}"
+        "if(lv&&still){cx.beginPath();cx.arc(x,y,r+2.5,0,7);cx.globalAlpha=.45;cx.strokeStyle=FPSK.livRing||col;cx.lineWidth=.8;cx.stroke();cx.globalAlpha=1}"
+        # on the Old chart the living pulse as a slightly darker ring, since nothing glows there
+        "else if(lv&&FPSK.livRing){cx.beginPath();cx.arc(x,y,r+2.5+.8*br,0,7);cx.globalAlpha=.6+.25*br;cx.strokeStyle=FPSK.livRing;cx.lineWidth=.9;cx.stroke();cx.globalAlpha=1}")
     # names of older generations sit a little further back (the dark outline keeps full strength)
     sub("cx.strokeText(t,lx,ly);cx.fillStyle=on?'#f5c451':n.g<=2?'#e9effc':'#b9c7e4';cx.fillText(t,lx,ly)});",
-        "cx.strokeText(t,lx,ly);cx.fillStyle=on?'#f5c451':n.g<=2?'#e9effc':'#b9c7e4';"
-        "cx.globalAlpha=on||n.g<=3?1:Math.max(.6,1-(n.g-3)*.057);cx.fillText(t,lx,ly);cx.globalAlpha=1});")
+        "cx.strokeText(t,lx,ly);cx.fillStyle=on?FPSK.hiLab:n.g<=2?FPSK.lab1:FPSK.lab2;"
+        "cx.globalAlpha=on||n.g<=3?1:Math.max(FPSK.labMin,1-(n.g-3)*.057);cx.fillText(t,lx,ly);cx.globalAlpha=1});")
+
+    # ---- looks (skins): every colour and font the canvas uses comes from FPSK ----
+    sub("const COL={};Object.keys(ORI).forEach(", SKIN_JS + "const COL={};Object.keys(ORI).forEach(")
+    sub("</style>", "</style>\n<style>" + SKIN_CSS + "</style>")
+    sub("const nodeCol=p=>p.ph?'#3a4b70':", "const nodeCol=p=>p.ph?FPSK.ph:")
+    sub("cx.strokeStyle='rgba(70,100,160,.07)';cx.stroke();", "cx.strokeStyle=FPSK.ring;cx.stroke();")
+    sub("cx.font='500 11px Geist, sans-serif';cx.fillStyle='rgba(155,167,192,.42)';", "cx.font='500 11px '+FPSK.lab;cx.fillStyle=FPSK.ringTx;")
+    sub("cx.strokeStyle=on?'#f5c451':col;cx.globalAlpha=on?1:(c.p.likely||c.p.ph?.16:.34);",
+        "cx.strokeStyle=on?FPSK.hi:FPSK.line||col;cx.globalAlpha=on?1:(c.p.likely||c.p.ph?FPSK.lineDim:FPSK.lineA);")
+    sub("if(on){cx.shadowColor='#f5c451';cx.shadowBlur=12}cx.stroke();", "if(on){cx.shadowColor=FPSK.hi;cx.shadowBlur=12*FPSK.glow}cx.stroke();")
+    sub("cx.globalAlpha=.9;cx.shadowColor=cx.fillStyle;cx.shadowBlur=8;cx.fill()", "cx.globalAlpha=.9;cx.shadowColor=cx.fillStyle;cx.shadowBlur=8*FPSK.glow;cx.fill()")
+    sub("cx.strokeStyle='#f5c451';cx.lineWidth=n.a===sel?2.2:1;cx.stroke()}", "cx.strokeStyle=FPSK.hi;cx.lineWidth=n.a===sel?2.2:1;cx.stroke()}")
+    sub("cx.strokeStyle=`rgba(245,196,81,${(1-k)*.7})`", "cx.strokeStyle=`rgba(${FPSK.hiRGB},${(1-k)*.7})`")
+    sub("cx.strokeStyle='rgba(94,230,255,.8)';cx.lineWidth=1;cx.stroke()}", "cx.strokeStyle=FPSK.hover;cx.lineWidth=1;cx.stroke()}")
+    sub("cx.font=`${on||n.g<=2?600:500} ${fs}px Geist, sans-serif`;", "cx.font=`${on||n.g<=2?600:500} ${fs}px ${FPSK.lab}`;")
+    sub("cx.textBaseline='middle';cx.lineWidth=3.5;cx.strokeStyle='rgba(5,9,20,.9)';", "cx.textBaseline='middle';cx.lineWidth=3.5;cx.strokeStyle=FPSK.out;")
+    sub("""'<i style="background:rgba(200,214,240,.75);width:6px;height:6px"></i>relatives (zoom in)'""",
+        """'<i style="background:'+FPSK.kinDot0+';width:6px;height:6px"></i>relatives (zoom in)'""")
 
     # ---- side panel: the living get the small dot and "Born 1962" ----
     sub("</div><h2>${esc(p.name)}</h2>`;\n  if(yrs(p)||p.bp)h+=`<div class=\"years\">${esc(yrs(p))}${p.bp?`<span style=\"color:var(--mut)\">${yrs(p)?', ':''}${esc(p.bp)}</span>`:''}</div>`;",

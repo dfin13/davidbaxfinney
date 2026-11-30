@@ -6,7 +6,7 @@
 const FPStyle=(()=>{
   const KEY='fp.style';
   const list=[
-    {id:'stars',name:'Constellation',blurb:'A star map of the family. Every light is a person.',bg:'#0A1020',fg:'#EEF2F6',art:'<path d="M8 26L20 14 34 20 46 8" stroke-opacity=".5"/><circle cx="8" cy="26" r="2.2" fill="#E9BD5B" stroke="none"/><circle cx="20" cy="14" r="2" fill="currentColor"/><circle cx="34" cy="20" r="2" fill="currentColor"/><circle cx="46" cy="8" r="2" fill="currentColor"/><circle cx="30" cy="30" r="1.2" fill="currentColor"/><circle cx="42" cy="26" r="1.2" fill="currentColor"/>'},
+    {id:'stars',name:'Star map',blurb:'Every light is a person. This is the main view.',bg:'#0A1020',fg:'#EEF2F6',art:'<path d="M8 26L20 14 34 20 46 8" stroke-opacity=".5"/><circle cx="8" cy="26" r="2.2" fill="#E9BD5B" stroke="none"/><circle cx="20" cy="14" r="2" fill="currentColor"/><circle cx="34" cy="20" r="2" fill="currentColor"/><circle cx="46" cy="8" r="2" fill="currentColor"/><circle cx="30" cy="30" r="1.2" fill="currentColor"/><circle cx="42" cy="26" r="1.2" fill="currentColor"/>'},
     {id:'oldmap',name:'Old chart',blurb:'An antique sea chart of where the family lived and sailed.',bg:'#EFE3C8',fg:'#3B2A1A',art:'<path d="M6 10c6-4 12 0 14 5s-3 9-9 8-9-9-5-13zM34 18c5-2 11 1 12 6s-6 7-10 4-4-8-2-10z" fill="#F7EFD9"/><path d="M16 18Q28 4 40 22" stroke="#9C3B24" stroke-dasharray="3 2"/>'},
     {id:'tree',name:'Family tree',blurb:'One couple and everyone descended from them.',bg:'#F7F5EF',fg:'#1F3A2D',art:'<rect x="14" y="5" width="11" height="7"/><rect x="29" y="5" width="11" height="7"/><path d="M25 8.5h4M27 8.5v8M10 16.5h34M10 16.5v5M27 16.5v5M44 16.5v5"/><rect x="5" y="21.5" width="10" height="7"/><rect x="22" y="21.5" width="10" height="7"/><rect x="39" y="21.5" width="10" height="7"/>'},
     {id:'timeline',name:'Timeline',blurb:'Every birth, voyage and story on one line of years.',bg:'#1E1B18',fg:'#EDE8DF',art:'<path d="M14 4v28"/><circle cx="14" cy="9" r="2" fill="currentColor"/><circle cx="14" cy="18" r="2" fill="currentColor"/><circle cx="14" cy="27" r="2" fill="currentColor"/><path d="M21 9h22M21 18h16M21 27h20" stroke-opacity=".6"/>'},
@@ -22,7 +22,9 @@ const FPStyle=(()=>{
       <p>Every relationship is described from this person's place in the family.</p>
       <div class="row" style="margin-top:0"><button class="who">${T('View as someone else','Voir comme quelqu\u2019un d\u2019autre')}</button><button class="mine">${T('My profile','Mon profil')}</button></div>
       <div class="row"><button class="how">${T('How are we related?','Quel est notre lien ?')}</button><button class="add">${T('Add or correct something','Ajouter ou corriger')}</button><button class="now">${T('The family today','La famille aujourd\u2019hui')}</button>${typeof FPStory!=='undefined'?`<button class="tale">${T('Stories, one at a time','Les histoires, une à une')}</button>`:''}</div>
-      <h3>Style</h3>
+      <h3>${T('Look of the star map','Apparence de la carte du ciel')}</h3>
+      <div class="row" style="margin-top:0">${[['night',T('Night','Nuit')],['chart',T('Old chart','Carte ancienne')],['day',T('Daylight','Jour')]].map(k=>`<button class="skin" data-skin="${k[0]}" aria-pressed="${current==='stars'&&(FPStore.get('fp.skin')||'night')===k[0]}">${k[1]}</button>`).join('')}</div>
+      <h3>${T('Other ways to look','Autres vues')}</h3>
       <style>#fp-menu-dlg .sty{display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:center;width:100%;text-align:left;margin-top:8px}
 #fp-menu-dlg .sty[aria-pressed=true]{border:2px solid #14233B}
 #fp-menu-dlg i{display:block;height:36px;border-radius:5px;overflow:hidden;border:1px solid #cfd6dc}#fp-menu-dlg i svg{display:block;width:54px;height:36px}
@@ -38,6 +40,7 @@ const FPStyle=(()=>{
     ov.querySelector('.how').onclick=()=>{ov.remove();related()};
     const tale=ov.querySelector('.tale');if(tale)tale.onclick=()=>{ov.remove();FPStory.open()};
     ov.querySelector('.out').onclick=signOut;
+    ov.querySelectorAll('.skin').forEach(b=>b.onclick=()=>{try{localStorage.setItem('fp.skin',b.dataset.skin)}catch(e){}FPStore.set('fp.skin',b.dataset.skin);set('stars')}); /* a look belongs to the star map, so choosing one goes there */
     ov.querySelectorAll('.sty').forEach(b=>b.onclick=()=>b.dataset.id===current?ov.close():set(b.dataset.id));
     ov.querySelector('.who').focus();
   }
