@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://kmryovsejppojujxcpcr.supabase.co; img-src 'self' data: blob: https:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family archive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Geist:wght@400;500&display=swap">
 <style>
 /* Airmail paper and ink: the families' names are the page; the form stays plain. */
-:root{color-scheme:light;--paper:#E9EEF0;--ink:#14233B;--soft:#55677A;--rule:#B9C6CC;--field:#FBFCFC;--cane:#2F6B4F;--bad:#A3352B}
+:root{color-scheme:light;--paper:#E9EEF0;--ink:#14233B;--soft:#55677A;--rule:#7A8A94;--field:#FBFCFC;--cane:#2F6B4F;--bad:#A3352B}
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
@@ -30,7 +31,8 @@ button:disabled{opacity:.6;cursor:progress}
 button:focus-visible{outline:2px solid var(--cane);outline-offset:2px}
 #msg{min-height:21px;margin:14px 0 0;font-size:14px;color:var(--bad)}
 .foot{margin:10px 0 0;font-size:13px;color:var(--soft)}
-@media (max-width:760px){.page{grid-template-columns:1fr;align-items:start;gap:36px}h1{font-size:clamp(26px,8.2vw,48px)}}
+body.opening .page{visibility:hidden}
+@media (max-width:760px){.page{grid-template-columns:1fr;align-items:start;gap:36px}h1{font-size:clamp(26px,8.2vw,48px)}h1 span{white-space:normal}}
 </style>
 </head>
 <body>
@@ -80,14 +82,15 @@ $('f').addEventListener('submit',async e=>{
   e.preventDefault();const go=$('go'),msg=$('msg');msg.textContent='';go.disabled=true;go.textContent='Signing in';
   try{
     const a=await signIn($('un').value,$('pw').value);
-    if(a.ok){try{localStorage.setItem('fp.viewer',JSON.stringify({t:'name',name:a.person}))}catch(e){}await show(a.key);return}
+    if(a.ok){let opened=false;try{localStorage.setItem('fp.person',a.person)}catch(e){try{sessionStorage.setItem('fp.person',a.person)}catch(_){}}try{await show(a.key);opened=true}catch(e){msg.textContent=e.message==='missing'?'The archive is not here yet. Please try again later.':'You are signed in, but this browser could not open the archive. Please update it or try another.'}if(opened)return;go.disabled=false;go.textContent='Sign in';return}
     msg.textContent=a.locked?`Too many tries. This login is paused for ${a.minutes} minutes.`:a.busy?'Please wait a few minutes and try again.':a.left?`That did not match. ${a.left} ${a.left===1?'try':'tries'} left.`:'That login and password did not match.';
   }catch(err){msg.textContent=err.message==='missing'?'The archive is not here yet. Please try again later.':'Could not reach the sign-in service. Please try again.'}
   go.disabled=false;go.textContent='Sign in';$('pw').select();
 });
 /* stay signed in for this browser tab */
 (async()=>{let k;try{k=sessionStorage.getItem(KEY)}catch(e){}
-  if(k)try{await show(k)}catch(e){try{sessionStorage.removeItem(KEY)}catch(_){}}})();
+  if(!k)return;document.body.classList.add('opening'); /* no flash of the form on reload */
+  try{await show(k)}catch(e){try{sessionStorage.removeItem(KEY)}catch(_){}document.body.classList.remove('opening')}})();
 
 })();
 </script>

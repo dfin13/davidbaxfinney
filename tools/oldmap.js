@@ -3,6 +3,7 @@
    Needs FPStyle (styles.js), window.FP_LAND (coastlines), D, P, POV, gen, esc, el. */
 ;(()=>{
   if(FPStyle.current!=='oldmap')return;
+  FPStyle.takeOver();
   const fonts=el('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=UnifrakturMaguntia&display=swap'});
   document.head.appendChild(fonts);
 
@@ -28,8 +29,7 @@
     return`M${x1.toFixed(1)} ${y1.toFixed(1)}Q${(x1+dx/2-dy*.16).toFixed(1)} ${(y1+dy/2+dx*.16).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`};
   const journeys=D.journeys.filter(j=>[j.flat,j.flon,j.tlat,j.tlon].every(v=>typeof v==='number')).sort((a,b)=>(a.year||9999)-(b.year||9999));
   const places=D.places.filter(p=>typeof p.lat==='number'&&typeof p.lon==='number');
-  const people=[...P.values()].filter(p=>!p.ph).sort((a,b)=>a.ahn-b.ahn);
-  const yrs=x=>x.b||x.d?`${x.b||'?'} to ${x.d||(x.b&&x.b>1925?'':'?')}`.replace(/ to $/,''):'';
+  const {yrs,people}=FPStyle;
 
   const st=el('style',{});st.textContent=`#chart{position:fixed;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr) 380px;background:#E7DABB;color:#3B2A1A;font:17px/1.5 'IM Fell English',Georgia,serif;color-scheme:light}
 #chart *{box-sizing:border-box}
@@ -47,22 +47,25 @@
 #ch-title b{display:block;font:400 30px/1.1 'UnifrakturMaguntia','IM Fell English',serif}
 #ch-title span{font-style:italic;font-size:15px}
 #ch-views{display:flex;flex-wrap:wrap;gap:6px}
+#ch-zoom{position:absolute;right:26px;top:26px;display:grid;gap:6px}#ch-zoom button{width:40px;height:40px;padding:0;font-size:20px}
 #chart button{font:15px 'IM Fell English SC',Georgia,serif;color:#3B2A1A;background:#F1E7CD;border:1px solid #8A7556;border-radius:2px;padding:5px 12px;cursor:pointer}
 #chart button:hover,#chart button[aria-selected=true]{background:#3B2A1A;color:#F1E7CD;border-color:#3B2A1A}
 #chart button:focus-visible,#chart input:focus-visible,#chart a:focus-visible{outline:2px solid #9C3B24;outline-offset:2px}
 #ch-reg{display:flex;flex-direction:column;min-height:0;background:#F1E7CD;border-left:1px solid #3B2A1A}
 #ch-reg header{padding:16px 18px 12px;border-bottom:1px solid #8A7556;display:grid;gap:10px}
 #ch-reg nav,#ch-reg .row{display:flex;gap:6px;flex-wrap:wrap}
-#ch-reg input{font:16px 'IM Fell English',Georgia,serif;color:inherit;background:#FBF5E4;border:1px solid #8A7556;border-radius:2px;padding:7px 10px;width:100%}
-#ch-card{padding:16px 18px;border-bottom:1px solid #8A7556;max-height:46%;overflow:auto}
+#ch-reg input{font:17px 'IM Fell English',Georgia,serif;color:inherit;background:#FBF5E4;border:1px solid #8A7556;border-radius:2px;padding:7px 10px;width:100%}
+#ch-card{padding:16px 18px;border-bottom:1px solid #8A7556;max-height:46%;overflow:auto;flex:none}
 #ch-card h3{font:400 25px/1.15 'IM Fell English',Georgia,serif;margin:2px 0 4px}
-#ch-card .rel,#ch-list small{display:block;font:14px 'IM Fell English SC',Georgia,serif;color:#6B553A}
-#ch-card p{margin:8px 0 0}#ch-card .row{margin-top:10px}
+#ch-card .rel,#ch-card .yrs,#ch-list small{display:block;font:14px 'IM Fell English SC',Georgia,serif;color:#5E4A31}
+#ch-card p{margin:8px 0 0}#ch-card .go{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 #ch-list{flex:1;overflow:auto;margin:0;padding:6px 8px 30px;list-style:none}
-#ch-list h4{font:15px 'IM Fell English SC',Georgia,serif;color:#6B553A;margin:14px 10px 4px;padding-bottom:3px;border-bottom:1px solid #D2C3A0}
-#ch-list a{display:block;padding:6px 10px;border-radius:2px;color:inherit;text-decoration:none;cursor:pointer}
-#ch-list a:hover,#ch-list a.on{background:#E4D6B4}
-@media(max-width:860px){#chart{grid-template-columns:1fr;grid-template-rows:46vh minmax(0,1fr)}#ch-reg{border-left:0;border-top:1px solid #3B2A1A}#ch-title b{font-size:22px}#ch-title span{display:none}}`;
+#ch-list h4{font:15px 'IM Fell English SC',Georgia,serif;color:#5E4A31;margin:14px 10px 4px;padding-bottom:3px;border-bottom:1px solid #D2C3A0}
+#ch-list button{display:block;width:100%;text-align:left;font:17px 'IM Fell English',Georgia,serif;padding:6px 10px;border:0;background:none}
+#ch-list button:hover,#ch-list button.on{background:#E4D6B4;color:#3B2A1A}
+@media(max-width:860px){#chart{display:block;overflow:auto}#ch-map{height:auto;padding:10px}#ch-map svg{flex:none;aspect-ratio:2/1}#ch-title{display:none}#ch-zoom{right:20px;top:20px}#ch-views{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}#ch-views button{white-space:nowrap;flex:none}
+#ch-reg{border-left:0;border-top:1px solid #3B2A1A;display:block}#ch-card{max-height:none}#ch-list{overflow:visible}}
+@media(pointer:coarse){#chart button{min-height:44px}#ch-zoom button{width:44px;height:44px}}`;
   document.head.appendChild(st);
 
   const grat=[];for(let lo=-120;lo<=80;lo+=20)grat.push(`M${X(lo)} 0V${FULL[3]}`);for(let la=60;la>=-40;la-=20)grat.push(`M0 ${Y(la)}H${FULL[2]}`);
@@ -78,67 +81,70 @@
       <text id="ch-tag" class="tag"></text>
     </svg>
     <div id="ch-title"><b>A Chart of the Family</b><span>its homes and its voyages, from the year 1570</span></div>
+    <div id="ch-zoom"><button data-z="0.6" aria-label="Draw nearer">+</button><button data-z="1.6" aria-label="Draw back">−</button></div>
     <div id="ch-views">${Object.keys(VIEWS).map((v,i)=>`<button data-v="${v}" aria-selected="${!i}">${v}</button>`).join('')}</div>
   </section>
-  <aside id="ch-reg"><header><nav><button data-t="voy" aria-selected="true">Voyages</button><button data-t="pla">Places</button><button data-t="peo">People</button></nav>
+  <aside id="ch-reg"><header><nav role="tablist" aria-label="Register"><button role="tab" data-t="voy" aria-selected="true">Voyages</button><button role="tab" data-t="pla" aria-selected="false">Places</button><button role="tab" data-t="peo" aria-selected="false">People</button></nav>
     <input id="ch-q" type="search" placeholder="Find a name or a place" aria-label="Find a name or a place">
-    <div class="row"><button id="ch-me"></button><button id="ch-style">Style</button></div></header>
+    <div class="row"><span id="ch-me"></span></div></header>
     <div id="ch-card" aria-live="polite"></div><ul id="ch-list"></ul></aside>`;
   document.body.appendChild(root);
   const $c=s=>root.querySelector(s),svg=$c('svg');let tab='voy',q='',view=FULL.slice();
-  $c('#ch-me').textContent='Viewing as '+POV.meName();$c('#ch-me').onclick=POV.picker;$c('#ch-style').onclick=FPStyle.choose;
+  $c('#ch-me').replaceWith(FPStyle.button('ch-menu'));
 
   /* ---------- the chart: move, zoom, mark ---------- */
-  function setView(v,smooth){const from=view.slice(),t0=performance.now(),dur=smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?650:0;
-    const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;view=from.map((a,i)=>a+(v[i]-a)*e);
+  let run=0;
+  function setView(v,smooth){const me=++run,from=view.slice(),t0=performance.now(),dur=smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?650:0;
+    const step=now=>{if(me!==run)return;const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;view=from.map((a,i)=>a+(v[i]-a)*e);
       svg.setAttribute('viewBox',view.map(n=>n.toFixed(2)).join(' '));const u=Math.max(view[2]/(svg.clientWidth||900),view[3]/(svg.clientHeight||500)); /* chart units per screen pixel */
       svg.querySelectorAll('.pl').forEach(c=>c.setAttribute('r',(c.classList.contains('on')?5.5:3.2)*u));
       svg.querySelectorAll('.lab').forEach(t=>t.style.fontSize=Math.min(13*u*1.6,13)+'px');$c('#ch-tag').style.fontSize=12*u+'px';
       if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   const around=(x,y,w)=>{const r=svg.clientHeight/svg.clientWidth||.5;return[x-w/2,y-w*r/2,w,w*r]};
   $c('#ch-views').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;root.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-selected',x===b));setView(VIEWS[b.dataset.v],true)};
-  svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),f=e.deltaY>0?1.18:.85,w=Math.min(FULL[2],Math.max(4,view[2]*f)),h=w*view[3]/view[2];
-    const px=view[0]+(e.clientX-r.left)/r.width*view[2],py=view[1]+(e.clientY-r.top)/r.height*view[3];
-    setView([px-(px-view[0])*w/view[2],py-(py-view[1])*h/view[3],w,h])},{passive:false});
+  function zoom(f,fx=.5,fy=.5,smooth){const w=Math.min(FULL[2],Math.max(4,view[2]*f)),h=w*view[3]/view[2],px=view[0]+fx*view[2],py=view[1]+fy*view[3];
+    setView([px-(px-view[0])*w/view[2],py-(py-view[1])*h/view[3],w,h],smooth)}
+  svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoom(e.deltaY>0?1.18:.85,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+  $c('#ch-zoom').onclick=e=>{const b=e.target.closest('[data-z]');if(b)zoom(+b.dataset.z,.5,.5,true)};
+  svg.addEventListener('pointercancel',()=>{drag=null});
   let drag=null;svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,v:view.slice(),moved:false};svg.setPointerCapture(e.pointerId)});
   svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width*view[2],dy=(e.clientY-drag.y)/r.height*view[3];
     if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;if(drag.moved)setView([drag.v[0]-dx,drag.v[1]-dy,view[2],view[3]])});
   svg.addEventListener('pointerup',e=>{const d=drag;drag=null;if(d&&d.moved)return;const t=document.elementFromPoint(e.clientX,e.clientY);if(!t)return;
-    if(t.dataset.p)place(+t.dataset.p);else if(t.dataset.j)voyage(+t.dataset.j)});
+    if(t.dataset&&t.dataset.p)return place(+t.dataset.p);
+    /* a finger is wider than a mark: take the nearest place within reach */
+    let best=-1,bd=22;svg.querySelectorAll('.pl').forEach(c=>{const b=c.getBoundingClientRect(),d=Math.hypot(b.left+b.width/2-e.clientX,b.top+b.height/2-e.clientY);if(d<bd){bd=d;best=+c.dataset.p}});
+    if(best>=0)place(best);else if(t.dataset&&t.dataset.j)voyage(+t.dataset.j)});
   function mark(sel){svg.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));const n=sel&&svg.querySelector(sel);if(n){n.classList.add('on');n.parentNode.appendChild(n)}setView(view);
-    root.querySelectorAll('#ch-list a.on').forEach(a=>a.classList.remove('on'))}
+    root.querySelectorAll('#ch-list .on').forEach(a=>a.classList.remove('on'))}
   const tagAt=(x,y,text)=>{const t=$c('#ch-tag');t.textContent=text;t.setAttribute('x',x);t.setAttribute('y',y);t.setAttribute('dx','.7em');t.setAttribute('dy','.3em')};
 
   /* ---------- the register ---------- */
   const card=h=>{$c('#ch-card').innerHTML=h;$c('#ch-card').scrollTop=0};
-  const who=a=>P.has(a)&&!P.get(a).ph?`<button data-a="${a}">${esc(P.get(a).name)}</button>`:'';
+  const who=a=>FPStyle.go(a);
   function voyage(i){const j=journeys[i];mark(`[data-j="${i}"]`);tagAt(X(j.tlon),Y(j.tlat),j.to||'');
-    card(`<span class="rel">${j.year||''} · a voyage</span><h3>${esc(j.label)}</h3><p>From ${esc(j.from||'')} to ${esc(j.to||'')}.</p><div class="row">${who(j.ahn)}</div>`);
+    card(`<span class="rel">${j.year?'A voyage of '+j.year:'A voyage'}</span><h3>${esc(j.label)}</h3><p>From ${esc(j.from||'')} to ${esc(j.to||'')}.</p><div class="go">${who(j.ahn)}</div>`);
     const x1=X(j.flon),x2=X(j.tlon),y1=Y(j.flat),y2=Y(j.tlat),w=Math.max(Math.abs(x2-x1),Math.abs(y2-y1)*1.9,40)*1.5;setView(around((x1+x2)/2,(y1+y2)/2,Math.min(w,FULL[2])),true)}
   function place(i){const p=places[i];mark(`[data-p="${i}"]`);tagAt(X(p.lon),Y(p.lat),p.name);
-    card(`<span class="rel">${esc(p.country||'')}${p.kind?' · '+esc(p.kind):''}</span><h3>${esc(p.name)}</h3><p>${esc(p.then||'')}</p>${p.now?`<p><i>Today.</i> ${esc(p.now)}</p>`:''}`);
+    card(`<span class="rel">${esc(p.country||'')}${p.kind?', '+esc(p.kind):''}</span><h3>${esc(p.name)}</h3><p>${esc(p.then||'')}</p>${p.now?`<p><i>Today.</i> ${esc(p.now)}</p>`:''}`);
     setView(around(X(p.lon),Y(p.lat),Math.min(view[2],26)),true)}
-  function person(a){const p=P.get(a);if(!p)return;const pr=((D.profiles||[]).find(x=>x.ahn===a)||{}).text;
-    card(`<span class="rel">${esc(POV.rel(a))}</span><h3>${esc(p.full||p.name)}</h3><span class="rel">${yrs(p)}${p.bp?' · born at '+esc(p.bp):''}</span>
-      <p>${esc(pr||p.note||'')}</p><div class="row">${who(a*2)}${who(a*2+1)}${a>1?who(Math.floor(a/2)):''}</div>`)}
-  function relative(i){const k=D.kin[i];card(`<span class="rel">${esc(POV.kinLine(k))}</span><h3>${esc(k.name)}</h3><span class="rel">${k.b||''}${k.d?' to '+k.d:''}</span>
-      ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p><div class="row">${who(k.near)}</div>`)}
+  const person=a=>card(FPStyle.personCard(a)),relative=i=>card(FPStyle.kinCard(i));
   const hit=s=>!q||s.toLowerCase().includes(q);
   function list(){let h='';
     if(tab==='voy'){let c=0;journeys.forEach((j,i)=>{if(!hit(j.label+' '+(j.from||'')+' '+(j.to||'')))return;const cen=j.year?Math.floor(j.year/100):99;
-      if(cen!==c){c=cen;h+=`<h4>${c===99?'Other journeys':'The '+c+'00s'}</h4>`}h+=`<li><a data-j="${i}" tabindex="0">${esc(j.label)}<small>${j.year||''}</small></a></li>`})}
+      if(cen!==c){c=cen;h+=`<h4>${c===99?'Other journeys':'The '+c+'00s'}</h4>`}h+=`<li><button data-j="${i}">${esc(j.label)}<small>${j.year||''}</small></button></li>`})}
     else if(tab==='pla'){const by={};places.forEach((p,i)=>{if(hit(p.name+' '+(p.country||'')))(by[p.country||'Elsewhere']=by[p.country||'Elsewhere']||[]).push([p,i])});
-      Object.keys(by).sort().forEach(c=>{h+=`<h4>${esc(c)}</h4>`+by[c].map(([p,i])=>`<li><a data-p="${i}" tabindex="0">${esc(p.name)}<small>${esc(p.kind||'')}</small></a></li>`).join('')})}
-    else{h+='<h4>Ancestors</h4>'+people.filter(p=>hit(p.name+' '+(p.full||''))).slice(0,q?120:40).map(p=>`<li><a data-a="${p.ahn}" tabindex="0">${esc(p.name)}<small>${esc(POV.rel(p.ahn))}${yrs(p)?', '+yrs(p):''}</small></a></li>`).join('');
-      if(q)h+='<h4>Relatives</h4>'+D.kin.map((k,i)=>[k,i]).filter(([k])=>hit(k.name)).slice(0,120).map(([k,i])=>`<li><a data-k="${i}" tabindex="0">${esc(k.name)}<small>${esc(POV.kinLine(k))}</small></a></li>`).join('');
+      Object.keys(by).sort().forEach(c=>{h+=`<h4>${esc(c)}</h4>`+by[c].map(([p,i])=>`<li><button data-p="${i}">${esc(p.name)}<small>${esc(p.kind||'')}</small></button></li>`).join('')})}
+    else{h+='<h4>Ancestors</h4>'+people.filter(p=>hit(p.name+' '+(p.full||''))).slice(0,q?120:40).map(p=>`<li><button data-a="${p.ahn}">${esc(p.name)}<small>${esc(POV.rel(p.ahn))}${yrs(p)?', '+yrs(p):''}</small></button></li>`).join('');
+      if(q)h+='<h4>Relatives</h4>'+D.kin.map((k,i)=>[k,i]).filter(([k])=>hit(k.name)).slice(0,120).map(([k,i])=>`<li><button data-k="${i}">${esc(k.name)}<small>${esc(POV.kinLine(k))}</small></button></li>`).join('');
       else h+='<h4>Type a name above to find anyone, relatives included</h4>'}
     $c('#ch-list').innerHTML=h||'<h4>Nothing by that name</h4>'}
   $c('#ch-reg').addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-j],[data-p],[data-a],[data-k]');if(!t)return;const d=t.dataset;
     if(d.t){tab=d.t;root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b===t));list();return}
     if(d.j)voyage(+d.j);else if(d.p)place(+d.p);else if(d.a)person(+d.a);else relative(+d.k);
-    if(t.matches('#ch-list a'))t.classList.add('on')});
-  $c('#ch-reg').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('a[tabindex]'))e.target.click()});
-  $c('#ch-q').oninput=e=>{q=e.target.value.trim().toLowerCase();if(q&&tab==='voy'&&!journeys.some(j=>hit(j.label))){tab='peo';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='peo'))}list()};
-  list();card(`<span class="rel">${journeys.length} voyages · ${places.length} places</span><h3>Where the family lived and sailed</h3><p>Choose a voyage or a place, or touch a mark on the chart. Scroll to draw nearer; drag to move.</p>`);
+    if(t.closest('#ch-list')){root.querySelectorAll('#ch-list .on').forEach(b=>b.classList.remove('on'));t.classList.add('on')}
+    if(matchMedia('(max-width:860px)').matches)$c('#ch-reg').scrollIntoView({block:'start'})});
+  $c('#ch-q').oninput=e=>{q=e.target.value.trim().toLowerCase();if(q&&tab==='voy'&&!journeys.some(j=>hit(j.label+' '+(j.from||'')+' '+(j.to||'')))){tab='peo';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='peo'))}list()};
+  list();card(`<span class="rel">${journeys.length} voyages and ${places.length} places</span><h3>Where the family lived and sailed</h3><p>Choose a voyage or a place, or touch a mark on the chart. Scroll to draw nearer; drag to move.</p>`);
   setView(FULL);
 })();

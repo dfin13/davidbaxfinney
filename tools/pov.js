@@ -2,18 +2,25 @@
    family member stands. A viewer is one of
      {t:'line',n}            a person on the main line (ahnentafel number n)
      {t:'col',c,g,ln,name}   a relative g generations below the parents of line person c;
-                            ln is their line of descent, from that couple's child down to themselves
+                             ln is their line of descent, from that couple's child down to themselves
      {t:'guest'}             someone visiting
-     {t:'name',name}         as stored at sign-in, resolved below
+   Sign-in stores who signed in ('fp.person'); the viewer starts as that person and can be changed.
    Needs gen, P, D, $, el and esc from the page. */
+const FPStore={ /* remembers small choices; works even where the browser blocks storage */
+  mem:{},
+  get(k){try{const v=localStorage.getItem(k);if(v!==null)return v}catch(e){}try{const v=sessionStorage.getItem(k);if(v!==null)return v}catch(e){}return k in this.mem?this.mem[k]:null},
+  set(k,v){this.mem[k]=v;try{localStorage.setItem(k,v);return}catch(e){}try{sessionStorage.setItem(k,v)}catch(e){}},
+  del(k){delete this.mem[k];try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}}
+};
 const POV=(()=>{
-  const KEY='fp.viewer';
-  let V=null;try{V=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(V&&V.t==='name'){ /* set at sign-in: find where that person stands */
-    const n=[1,2,3].find(a=>P.has(a)&&P.get(a).name===V.name),k=D.kin.find(k=>k.name===V.name&&k.pos);
-    V=n?{t:'line',n}:k?{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}:null}
+  const KEY='fp.viewer',person=FPStore.get('fp.person')||'';
+  const byName=name=>{const n=[1,2,3].find(a=>P.has(a)&&P.get(a).name===name),k=D.kin.find(k=>k.name===name&&k.pos);
+    return n?{t:'line',n}:k?{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}:null};
+  let V=null;try{V=JSON.parse(FPStore.get(KEY))}catch(e){}
+  if(!V||V.by!==person)V=byName(person);        /* a new sign-in starts from that person's own place */
   const chosen=!!V;V=V||{t:'line',n:1};
   const isDavid=V.t==='line'&&V.n===1;
+  const ownDNA=!person||person===(P.get(1)||{}).name; /* the DNA pages are David's own */
   const W={par:{m:'father',f:'mother',u:'parent'},ch:{m:'son',f:'daughter',u:'child'},sib:{m:'brother',f:'sister',u:'brother or sister'},unc:{m:'uncle',f:'aunt',u:'uncle or aunt'},nep:{m:'nephew',f:'niece',u:'nephew or niece'}};
   const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth'],REM=['','once','twice','three times','four times'];
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -51,6 +58,7 @@ const POV=(()=>{
   /* a relative off the main line; '' when there is no blood tie to state */
   function kin(k){
     if(V.t==='guest'||!k.pos)return'';
+    if(V.t==='col'&&V.name&&V.name===k.name)return'You';
     const s=k.sx||'u',kc=k.pos[0],kg=k.pos[1],id=V.t==='line',mc=id?V.n:V.c,mg=id?1:V.g;
     let x,y;
     if(id&&isAnc(mc,kc))return'Your '+word(0,kg+gen(mc)-gen(kc)-1,s);
@@ -58,58 +66,72 @@ const POV=(()=>{
     else if(isAnc(kc,mc)){x=mg+gen(kc)-gen(mc);y=kg}
     else if(isAnc(mc,kc)){x=mg;y=kg+gen(mc)-gen(kc)}
     else return'';
-    const w=word(x,y,s);return w?'Your '+w:'You';
+    const w=word(x,y,s);
+    return w?'Your '+(k.half&&x===1&&y===1?'half-':'')+w:'You';
   }
   const kinLine=k=>{const r=kin(k);return r?(k.rel?r+', '+k.rel:r):(k.rel||'')};
   const meName=()=>V.t==='guest'?'a guest':V.t==='line'?(P.get(V.n)||{}).name:V.name||'a family member';
   const one=()=>isDavid?'You':'David';
   const home=()=>V.t==='col'?V.c:V.t==='line'?V.n:1;
 
-  function set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}location.hash='';location.reload()}
+  function set(v){v.by=person;FPStore.set(KEY,JSON.stringify(v));location.hash='';location.reload()}
+  /* one plain dialog look, shared with the menu in styles.js */
+  const DLG=`.fp-dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:16px;background:rgba(10,14,24,.62);font:16px/1.45 Geist,system-ui,sans-serif;overflow:auto}
+.fp-dlg *{box-sizing:border-box}
+.fp-dlg .box{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;color:#14233B;border-radius:10px;padding:22px}
+.fp-dlg h2{font:500 21px Geist,system-ui,sans-serif;margin:0 40px 6px 0;color:#14233B}
+.fp-dlg h3{font:500 15px Geist,system-ui,sans-serif;margin:20px 0 8px;color:#14233B}
+.fp-dlg p{margin:0 0 14px;color:#55677A;font-size:15px}
+.fp-dlg button,.fp-dlg select,.fp-dlg input{font:inherit;color:#14233B;background:#fff;border:1px solid #7A8A94;border-radius:6px;padding:9px 13px;min-height:44px;cursor:pointer}
+.fp-dlg input,.fp-dlg select{width:100%;cursor:auto}
+.fp-dlg button:hover{border-color:#14233B;background:#F1F4F6}
+.fp-dlg button.main{background:#14233B;color:#fff;border-color:#14233B}
+.fp-dlg :focus-visible{outline:2px solid #2F6B4F;outline-offset:2px}
+.fp-dlg .x{position:absolute;right:12px;top:12px;width:44px;padding:0;border-color:transparent;font-size:22px;line-height:1}
+.fp-dlg .opts{display:flex;flex-wrap:wrap;gap:8px;max-height:38vh;overflow:auto;margin-top:10px;padding:2px}
+.fp-dlg label{display:grid;gap:5px;font-size:14px;color:#55677A;margin-top:10px}
+.fp-dlg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}`;
+  /* opens a dialog; closes on the close button, Escape or a click outside */
+  function dialog(id,label,html,canClose=true){
+    const old=document.getElementById(id);if(old)old.remove();
+    const back=document.activeElement,ov=el('div',{id,class:'fp-dlg',role:'dialog','aria-modal':'true','aria-label':label});
+    ov.innerHTML=`<div class="box">${canClose?'<button class="x" aria-label="Close">×</button>':''}${html}</div>`;
+    const close=()=>{ov.remove();if(back&&back.focus)back.focus()};
+    if(canClose){ov.querySelector('.x').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
+      ov.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+    ov.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...ov.querySelectorAll('button,input,select')].filter(x=>!x.hidden);if(!f.length)return;
+      if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
+    document.body.appendChild(ov);ov.close=close;return ov;
+  }
   function picker(){
     const line=[1,3,2].filter(n=>P.has(n)).map(n=>({label:P.get(n).name,v:{t:'line',n}}));
     const named=D.kin.filter(k=>k.liv&&k.pos).map(k=>({label:k.name,v:{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}})).sort((a,b)=>a.label.localeCompare(b.label));
     const couples=[6,7,14,15,12,13,4,5].filter(c=>P.has(2*c)&&P.has(2*c+1)&&!P.get(2*c).ph&&!P.get(2*c+1).ph);
-    const last=n=>n.replace(/^.*? (?=(Bax|Juppin|de |d')|[^ ]+$)/,'');
-    const ov=el('div',{class:'pov-ov',role:'dialog','aria-modal':'true','aria-labelledby':'pov-h'});
-    ov.innerHTML=`<div class="pov-card"><h2 id="pov-h">Who are you?</h2>
-      <p class="pov-sub">Choose your name and the whole family is shown from where you stand.</p>
-      <input class="pov-find" type="search" placeholder="Type your name" aria-label="Find your name"><div class="pov-list">${[...line,...named].map((o,i)=>`<button class="chip" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>
-      <div class="pov-other"><h3>Not on the list?</h3>
-        <label>I descend from<select id="pov-c">${couples.map(c=>`<option value="${c}">${esc(P.get(2*c).name)} and ${esc(P.get(2*c+1).name)}</option>`).join('')}</select></label>
-        <label>as their<select id="pov-g"><option value="1">child</option><option value="2" selected>grandchild</option><option value="3">great-grandchild</option><option value="4">great-great-grandchild</option></select></label>
-        <div class="pov-row"><button class="chip" id="pov-go">Show my view</button><button class="chip ghost" id="pov-guest">I am visiting</button></div>
-      </div></div>`;
-    document.body.appendChild(ov);
     const all=[...line,...named];
+    const ov=dialog('fp-who','Who are you?',`<h2>Who are you?</h2><p>Choose your name and the whole family is shown from where you stand.</p>
+      <input class="find" type="search" placeholder="Type your name" aria-label="Find your name">
+      <div class="opts">${all.map((o,i)=>`<button data-i="${i}">${esc(o.label)}</button>`).join('')}</div>
+      <h3>Not on the list?</h3>
+      <label>I descend from<select class="c">${couples.map(c=>`<option value="${c}">${esc(P.get(2*c).name)} and ${esc(P.get(2*c+1).name)}</option>`).join('')}</select></label>
+      <label>as their<select class="g"><option value="1">child</option><option value="2" selected>grandchild</option><option value="3">great-grandchild</option><option value="4">great-great-grandchild</option></select></label>
+      <div class="row"><button class="main go">Show my view</button><button class="guest">I am visiting</button></div>`,chosen);
     ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>set(all[+b.dataset.i].v));
-    ov.querySelector('#pov-go').onclick=()=>set({t:'col',c:+ov.querySelector('#pov-c').value,g:+ov.querySelector('#pov-g').value});
-    ov.querySelector('#pov-guest').onclick=()=>set({t:'guest'});
-    ov.querySelector('.pov-find').oninput=e=>{const q=e.target.value.toLowerCase();ov.querySelectorAll('[data-i]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))};
-    if(chosen)ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()});
-    ov.querySelector('.pov-find').focus();
+    ov.querySelector('.go').onclick=()=>set({t:'col',c:+ov.querySelector('.c').value,g:+ov.querySelector('.g').value});
+    ov.querySelector('.guest').onclick=()=>set({t:'guest'});
+    ov.querySelector('.find').oninput=e=>{const q=e.target.value.toLowerCase();ov.querySelectorAll('[data-i]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))};
+    ov.querySelector('.find').focus();
   }
   function start(){
-    const st=el('style',{});st.textContent=`.pov-ov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(4,7,15,.9);overflow:auto}
-.pov-card{width:min(680px,100%);background:var(--panel,#0d1526);border:1px solid rgba(200,214,240,.14);border-radius:10px;padding:28px}
-.pov-card h2{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:30px;margin:6px 0 6px}
-.pov-sub{color:var(--mut,#93a0b8);margin:0 0 18px;font-size:15px}
-.pov-find{width:100%;font:inherit;font-size:15px;color:#e8edf7;background:rgba(200,214,240,.06);border:1px solid rgba(200,214,240,.18);border-radius:10px;padding:10px 12px;margin-bottom:12px}
-.pov-list{display:flex;flex-wrap:wrap;gap:8px;max-height:38vh;overflow:auto}
-.pov-other{margin-top:22px;padding-top:18px;border-top:1px solid rgba(200,214,240,.12);display:grid;gap:10px}
-.pov-other h3{margin:0;font-size:15px;font-weight:500}
-.pov-other label{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--mut,#93a0b8)}
-.pov-other select{font:inherit;font-size:15px;background:rgba(200,214,240,.06);border:1px solid rgba(200,214,240,.18);border-radius:10px;padding:9px 10px;color:#e8edf7;width:100%;min-width:0}
-.pov-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.chip.ghost{opacity:.75}
-.pov-me{font:inherit;font-size:12.5px;color:var(--mut,#93a0b8);background:none;border:1px solid rgba(200,214,240,.16);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
-.pov-me:hover,.pov-me:focus-visible{color:#e8edf7;border-color:rgba(200,214,240,.4)}`;
+    const st=el('style',{});st.textContent=DLG+`
+.fp-menu{font:inherit;font-size:13px;color:var(--mut,#93a0b8);background:none;border:1px solid rgba(200,214,240,.22);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.fp-menu:hover,.fp-menu:focus-visible{color:#e8edf7;border-color:rgba(200,214,240,.5)}
+@media(max-width:600px){header.bar .brand{order:-2}header.bar .fp-menu{order:-1;margin-left:auto;min-height:40px}#nethint{display:none}}`;
     document.head.appendChild(st);
-    const b=el('button',{class:'pov-me',title:'You are viewing as this person. Change who is viewing'},'Viewing as '+esc(meName()));
-    b.onclick=picker;const bar=document.querySelector('header.bar');if(bar)bar.insertBefore(b,$('askbar'));
-    if(!isDavid){const t=$('t-dna');if(t)t.hidden=true;if(location.hash==='#dna')location.hash='net'}
+    if(!ownDNA){const t=$('t-dna'),v=$('v-dna');if(t)t.hidden=true;if(v)v.innerHTML='';
+      const guard=()=>{if(location.hash==='#dna'){location.hash='net';try{show('net')}catch(e){}}};addEventListener('hashchange',guard);guard()}
     if(!chosen)picker();
     else if(!isDavid&&!location.hash.slice(1))try{focusPerson(home())}catch(e){}
   }
-  return{rel,kin,kinLine,one,start,isDavid,picker,meName};
+  return{rel,kin,kinLine,one,start,isDavid,picker,meName,dialog,person};
 })();
 const relName=a=>POV.rel(a);

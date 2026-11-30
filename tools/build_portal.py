@@ -32,6 +32,8 @@ for k in D["kin"]:
     m = re.match(r"(half-)?(brother|sister) of ", k.get("rel") or "", re.I)
     if m:  # a sibling of someone on the main line
         k["pos"], k["sx"] = [k["near"], 1], "m" if m.group(2).lower() == "brother" else "f"
+        if m.group(1):
+            k["half"] = True
 seen = {p["ahn"]: p for p in D["people"]}
 for x in extras:
     for p in x.get("people", []):  # new ancestors, and names for those shown as not yet named
@@ -51,6 +53,9 @@ for x in extras:
         if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
             continue
         D["kin"].append(k)
+for k in D["kin"]:  # a line of descent starts at the brother or sister it descends from
+    if k.get("pos") and k["pos"][1] == 1 and not k.get("ln"):
+        k["ln"] = [k["name"]]
 for a in sorted(seen):  # keep every line unbroken down to the family
     c = a // 2
     while c > 7 and c not in seen:
