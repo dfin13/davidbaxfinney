@@ -47,7 +47,13 @@ for x in extras:
             if f["ahn"] in seen and key != "ahn":
                 seen[f["ahn"]].setdefault(key, v)
     for k in D["kin"]:
-        k.update(x.get("patch", {}).get(k["name"], {}))
+        f = dict(x.get("patch", {}).get(k["name"], {}))
+        if "note_add" in f:  # a sentence added to what is already known
+            k["note"] = (k.get("note", "") + " " + f.pop("note_add")).strip()
+        k.update(f)
+    for f in x.get("annot", []):  # sentences added to direct ancestors
+        if f["ahn"] in seen:
+            seen[f["ahn"]]["note"] = (seen[f["ahn"]].get("note", "") + " " + f["note_add"]).strip()
     for k in x.get("add", []) + x.get("kin", []):
         same = [o for o in D["kin"] if o["name"].lower() == k["name"].lower()]  # one person reached by two routes
         if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
