@@ -37,7 +37,7 @@ for k in D["kin"]:
 seen = {p["ahn"]: p for p in D["people"]}
 for x in extras:
     for p in x.get("people", []):  # new ancestors, and names for those shown as not yet named
-        if p["ahn"] not in seen or seen[p["ahn"]].get("ph"):
+        if p["ahn"] not in seen or seen[p["ahn"]].get("ph") or p.pop("replace", False):  # replace: a record now names them properly
             if p["ahn"] in seen:
                 D["people"].remove(seen[p["ahn"]])
             seen[p["ahn"]] = p
