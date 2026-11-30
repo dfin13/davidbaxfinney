@@ -20,7 +20,7 @@ The private family site served at davidbaxfinney.com: everyone in the family, an
 - Two separate choices:
   - Theme, night or day, is a button in the header and applies to the whole site (`fp.theme`).
   - Map style is a switch on the page it belongs to: Family has "Star map / Old map" (`fp.fstyle`), Journeys has "Map / Old map" (`fp.jstyle`). These are ways of drawing the same page, not different pages.
-- Family: the star map (`tools/starmap.py` changes how the explorer draws it) or the family tree (`tools/tree.js`).
+- Family: the star map (`tools/starmap.py` changes how the explorer draws it), the family tree (`tools/tree.js`) or the whole family as one list (`tools/everyone.js`): by branch, or by how closely each person is related to the viewer.
 - Journeys: one page (`tools/oldmap.js`) with Voyages, Places and People beside a map, drawn as the old chart or in the night or day theme.
 - Stories: stories, characters, origins, the timeline (`tools/timeline.js`) and story mode (`tools/story.js`).
 - The header holds the theme button, settings (text size, language) and your picture, which opens your profile panel.

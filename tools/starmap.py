@@ -544,4 +544,10 @@ def apply(h):
         "if(Voice.canSpeak())L+=`<button class=\"chip\" data-read=\"1\">Read aloud</button>`;\n  L+='</div>';L+=FPHOOK('ancMore',a);")
     # card hooks reach the shared card module only once it exists; the map draws its first card before that
     sub("function dossier(){", "function FPHOOK(f,x){try{return FPStyle[f]?FPStyle[f](x):''}catch(e){return''}}\nfunction dossier(){")
+
+    # ---- relatives whose name is not known yet (hid): an open ring and "Name not yet known", never a stand-in name ----
+    sub("v._tx=short(p.name,t<=1?40:24)", "v._tx=short(p.hid?POV.shown(p):p.name,t<=1?40:24)")
+    sub("if((s.pl||self)&&t>.5){if(hv||self||!spr(", "if(k.hid&&!self){cx.strokeStyle=cx.fillStyle;cx.lineWidth=1.2;cx.stroke()}else if((s.pl||self)&&t>.5){if(hv||self||!spr(")
+    sub("<h2${LV?' class=\"fp-liv\"':''}>${esc(k.name)}</h2>", "<h2${LV?' class=\"fp-liv\"':''}>${esc(POV.shown(k))}</h2>")
+    sub("tip.innerHTML=esc(who.name)+", "tip.innerHTML=esc(who.hid?POV.shown(who):who.name)+")
     return h

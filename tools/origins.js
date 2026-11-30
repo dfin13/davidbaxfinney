@@ -1,6 +1,8 @@
-/* Ancestral origins. DNA governs: for the tested (David and his parents) the broad groups are their own
-   23andMe categories; their untested parents take their share of that DNA, a child being half each parent.
-   Records only split a DNA category into finer origins, or explain a share the test left broad.
+/* Ancestral origins. DNA decides how much of each person came from each ancestral line (inheritance, from
+   the person's own phased labels, the parents' and siblings' tests, and chromosome segments); groups are
+   those lines, named after the people holding most of each. Where 23andMe labels a line's DNA as something
+   else, that part sits inside the line as "read by 23andMe as ...". The "DNA as reported" switch shows
+   23andMe's own labels and numbers unchanged.
    Everyone further back keeps the pedigree's origins, re-weighted to agree with the DNA below them
    (terminal.scaled). Data: ORIG, injected by the build; origins_build.py in the vault makes it. */
 const ORIGF=(()=>{
@@ -41,7 +43,7 @@ const ORIGF=(()=>{
   const kwg=l=>(KW.find(k=>k[0].test(l))||[0,'nt'])[1];
   const f=v=>v>=10?Math.round(v):v>=1?v.toFixed(1):v.toFixed(2);
   const col=g=>(GRP[g]||GRP.nt).color;
-  const L=(en,fr)=>typeof T==='function'?T(en,fr):en;
+  const L=(en,fr)=>typeof T==='function'?T(en,fr):en;  /* every name the page shows has an English and a French form */
   let uid=0;
   /* split rows into the ones shown on their own and the small ones folded together (only if two or more) */
   const fold=rows=>{const s=rows.filter(r=>r.v<SMALL);return s.length>1?[rows.filter(r=>r.v>=SMALL),s]:[rows,[]]};
@@ -58,7 +60,7 @@ const ORIGF=(()=>{
   /* the folded row: a button with a count, opening the small rows in place */
   const foldRow=(small,id,inner,tag)=>`<${tag} class="og-sm"><button type="button" class="og-smb" aria-expanded="false" aria-controls="${id}">${chev}<span><i style="background:${stripes(small)}"></i>${label(small)}</span></button>${inner}</${tag}>`;
   function leaves(g){return o=>Object.entries(o).filter(([k,v])=>v>=.05&&grp(k)===g).sort((x,y)=>y[1]-x[1])
-    .map(([k,v])=>{const t=TAX[k]||{name:k,kind:'unknown'};return{k,v,c:col(g),name:t.name,dim:t.kind!=='origin'}})}
+    .map(([k,v])=>{const t=TAX[k]||{name:k,kind:'unknown'};return{k,v,c:col(g),name:L(t.name,t.name_fr||t.name),dim:t.kind!=='origin'}})}
   const li=r=>`<li><i style="background:${r.c};opacity:${r.dim?.45:1}"></i>${esc(r.name)} <b>${f(r.v)}%</b></li>`;
   function leafList(rows){const[big,small]=fold(rows),id='ogl'+(++uid);
     return`<ul>${big.map(li).join('')}${small.length?foldRow(small,id,`<ul id="${id}" hidden>${small.map(li).join('')}</ul>`,'li'):''}</ul>`}
@@ -67,7 +69,7 @@ const ORIGF=(()=>{
     return bar(big,small,id)+`<div class="mixkey og-key">${big.map(row).join('')}${small.length?foldRow(small,id,`<div class="og-smp" id="${id}" hidden>${small.map(row).join('')}</div>`,'div'):''}</div>`}
   function html(a,label){
     const r=get(a);if(!r)return'';
-    const B=Object.entries(r.broad).filter(e=>e[1]>=.05).sort((x,y)=>y[1]-x[1]).map(([g,v])=>({g,v,c:col(g),name:(GRP[g]||GRP.nt).name}));if(!B.length)return'';
+    const B=Object.entries(r.broad).filter(e=>e[1]>=.05).sort((x,y)=>y[1]-x[1]).map(([g,v])=>{const G=GRP[g]||GRP.nt;return{g,v,c:col(g),name:L(G.name,G.name_fr||G.name)}});if(!B.length)return'';
     const dna=r.dna?Object.entries(r.dna.measured).filter(e=>e[1]>0).sort((x,y)=>y[1]-x[1]).map(([l,v])=>({v,c:col(kwg(l)),name:l})):null;
     const plain=x=>`<span class="og-d"><i style="background:${x.c}"></i>${esc(x.name)} <b>${f(x.v)}%</b></span>`;
     return`<div class="sec og"><h3>${label||L('Ancestry','Origines')}</h3>

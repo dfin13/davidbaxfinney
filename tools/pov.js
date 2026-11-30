@@ -84,16 +84,32 @@ const POV=(()=>{
     return davids(a);
   }
   /* a relative off the main line; '' when there is no blood tie to state */
-  function kin(k){
-    if(V.t==='guest'||!k.pos)return'';
-    if(V.t==='col'&&V.name&&V.name===k.name)return you();
-    const s=k.sx||'u',kc=k.pos[0],kg=k.pos[1],id=V.t==='line',mc=id?V.n:V.c,mg=id?1:V.g;
+  /* the two counts behind every label: x, the viewer's generations below the shared ancestors, and y, the other person's; null when there is no blood tie */
+  function xyKin(k){
+    if(V.t==='guest'||!k.pos)return null;
+    if(V.t==='col'&&V.name&&V.name===k.name)return[0,0];
+    const kc=k.pos[0],kg=k.pos[1],id=V.t==='line',mc=id?V.n:V.c,mg=id?1:V.g;
     let x,y;
-    if(id&&isAnc(mc,kc))return your()+word(0,kg+gen(mc)-gen(kc)-1,s);
+    if(id&&isAnc(mc,kc))return[0,kg+gen(mc)-gen(kc)-1];
     if(mc===kc){x=mg;y=kg;if(!id&&V.ln&&k.ln){let n=0;while(n<V.ln.length&&n<k.ln.length&&V.ln[n]===k.ln[n])n++;x-=n;y-=n}}
     else if(isAnc(kc,mc)){x=mg+gen(kc)-gen(mc);y=kg}
     else if(isAnc(mc,kc)){x=mg;y=kg+gen(mc)-gen(kc)}
-    else return'';
+    else return null;
+    return[x,y];
+  }
+  function xyLine(a){
+    if(V.t==='guest')return null;
+    if(V.t==='line'){const n=V.n;return a===n?[0,0]:isAnc(a,n)?[gen(a)-gen(n),0]:isAnc(n,a)?[0,gen(n)-gen(a)]:null}
+    const c=V.c,g=V.g;
+    return isAnc(a,c)?[g+gen(a)-gen(c)-1,0]:a===c||isAnc(c,a)?[g,gen(c)-gen(a)+1]:null;
+  }
+  const steps=r=>r.a?xyLine(r.a):D.kin[r.k]?xyKin(D.kin[r.k]):null;
+  /* a relative whose name is not known yet is shown by how they are related, never by a stand-in name */
+  const shown=k=>k&&k.hid?T('Name not yet known','Nom pas encore connu'):(k&&k.name)||'';
+  function kin(k){
+    const r=xyKin(k);if(!r)return'';
+    const s=k.sx||'u',x=r[0],y=r[1];
+    if(!x&&!y)return you();
     const w=word(x,y,s);
     const half=k.half&&x===1&&y===1;
     return w?(fr()?'Votre '+(half?halfF(w):w):'Your '+(half?'half-':'')+w):you();
@@ -104,7 +120,7 @@ const POV=(()=>{
   /* the people between someone and the couple above main-line person t */
   function climb(r,t){const out=[],up=(from,to)=>{for(let i=gen(to)-gen(from)-1;i>=0;i--)out.push(P.get(Math.floor(to/2**i)).name)};
     if(r.a){out.push(P.get(r.a).name);up(r.a,t)}
-    else{const k=D.kin[r.k];(k.ln&&k.ln.length===k.pos[1]?k.ln.slice().reverse():[k.name]).forEach((n,i,all)=>out.push(i===all.length-1&&!D.kin.some(x=>x.name===n)&&k.pos[1]>1?(D.kin.find(x=>x.pos&&x.pos[0]===k.pos[0]&&x.pos[1]===1&&x.ln&&x.ln[0]===n)||{name:n}).name:n));up(k.pos[0],t)}
+    else{const k=D.kin[r.k];(k.ln&&k.ln.length===k.pos[1]?k.ln.slice().reverse():[k.name]).forEach((n,i,all)=>out.push(i===0&&k.hid?T('name\u00a0not\u00a0yet\u00a0known','nom\u00a0pas\u00a0encore\u00a0connu'):i===all.length-1&&!D.kin.some(x=>x.name===n)&&k.pos[1]>1?(D.kin.find(x=>x.pos&&x.pos[0]===k.pos[0]&&x.pos[1]===1&&x.ln&&x.ln[0]===n)||{name:n}).name:n));up(k.pos[0],t)}
     const f=P.get(2*t),m=P.get(2*t+1);out.push([f,m].filter(x=>x&&!x.ph).map(x=>x.name).join(T(' and ',' et '))||T('their parents','leurs parents'));return out}
   function between(A,B){
     if((A.a&&A.a===B.a)||(A.k!=null&&A.k===B.k))return{same:true};
@@ -159,7 +175,7 @@ html[data-theme="night"] .fp-dlg .box{color-scheme:dark}
   }
   function picker(){
     const line=[1,3,2].filter(n=>P.has(n)).map(n=>({label:P.get(n).name,v:{t:'line',n}}));
-    const named=D.kin.filter(k=>k.liv&&k.pos).map(k=>({label:k.name,v:{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}})).sort((a,b)=>a.label.localeCompare(b.label));
+    const named=D.kin.filter(k=>k.liv&&k.pos&&!k.hid).map(k=>({label:k.name,v:{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}})).sort((a,b)=>a.label.localeCompare(b.label));
     const couples=[6,7,14,15,12,13,4,5].filter(c=>P.has(2*c)&&P.has(2*c+1)&&!P.get(2*c).ph&&!P.get(2*c+1).ph);
     const all=[...line,...named];
     const ov=dialog('fp-who',T('Who are you?','Qui êtes-vous ?'),`<h2>${T('Who are you?','Qui êtes-vous ?')}</h2><p>${T('Choose your name and the whole family is shown from where you stand.',"Choisissez votre nom et toute la famille s'affiche de votre point de vue.")}</p>
@@ -207,6 +223,6 @@ header.bar .tabs button[aria-selected=true]{border-bottom-color:var(--fg)}#askgo
     /* "Me" on the star map means whoever is viewing */
     document.querySelectorAll('.ctl button').forEach(b=>{if(b.textContent.trim()==='Me')b.addEventListener('click',e=>{if(isDavid)return;e.stopImmediatePropagation();try{focusPerson(home());if(self()>=0)showKin(D.kin[self()])}catch(_){}},true)});
   }
-  return{rel,kin,kinLine,one,start,isDavid,picker,meName,dialog,person,between,nameOf,home,self,link,meRef};
+  return{rel,kin,kinLine,one,start,isDavid,picker,meName,dialog,person,between,nameOf,home,self,link,meRef,steps,shown};
 })();
 const relName=a=>POV.rel(a);

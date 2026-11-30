@@ -108,25 +108,27 @@ const FPStyle=(()=>{
     return`<span class="fp-trail">${way.map((n,i)=>esc(i?short(n):T('You','Vous'))).join(' › ')}</span>`}
   /* a gap is an invitation, said once and quietly */
   const ask=(name,gap)=>`<p class="fp-ask"><i class="fp-ring"></i>${gap} <button data-fix="${esc(name)}">${T('Do you know?','Le savez-vous ?')}</button></p>`;
+  const hidAsk=k=>ask(T('Name of: ','Nom de : ')+(k.rel||POV.kinLine(k)),T('We do not know their name yet.','Nous ne connaissons pas encore son nom.'));   /* a relative whose name is not known yet (hid) */
   /* a living relative's own photo, when they have added one */
   let pics=null;const fill=n=>{const set=()=>{const u=pics&&pics[n.dataset.avatar];if(u){n.style.backgroundImage=`url("${u}")`;n.classList.add('on')}};
     if(pics)return set();if(typeof FPShare==='undefined'||!FPStore.get('fp.token'))return;FPShare.photos().then(p=>{pics=p||{};set()}).catch(()=>{pics={}})};
   new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1)(n.matches('[data-avatar]')?[n]:[...n.querySelectorAll('[data-avatar]')]).forEach(fill)}))).observe(document.body,{childList:true,subtree:true});
   document.querySelectorAll('[data-avatar]').forEach(fill);
+  const src=who=>typeof FPSrc!=='undefined'?FPSrc.html(who):'';   /* the Sources line (tools/sources.js) */
   function personCard(a){const p=P.get(a);if(!p)return'';const pr=((D.profiles||[]).find(x=>x.ahn===a)||{}).text;
     return`${edge(a)}${trail({a})}<span class="rel">${fam(a)}${esc(POV.rel(a))}</span><h3${alive(p)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?', born at '+esc(p.bp):''}</div>
       ${p.occ?`<p><i>${esc(p.occ)}</i></p>`:''}<p>${esc(pr||p.note||'')}</p>
       ${!p.b?ask(p.name,T('We do not know when '+esc(p.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(p.name.split(' ')[0])+'.')):''}
-      <div class="go">${go(a*2,'Father')}${go(a*2+1,'Mother')}${a>1?go(Math.floor(a/2),'Child'):''}</div>${tools(p.name,'p='+a)}`}
+      <div class="go">${go(a*2,'Father')}${go(a*2+1,'Mother')}${a>1?go(Math.floor(a/2),'Child'):''}</div>${tools(p.name,'p='+a)}${src({a})}`}
   /* the extra lines a relative's card carries on the star map: the way from you, a gap to fill, what you can do */
   function kinMore(k){const i=D.kin.indexOf(k);if(i<0)return'';const n=P.get(k.near);
-    return`${!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}${tools(k.name,'k='+encodeURIComponent(k.name),alive(k))}`}
+    return`${k.hid?hidAsk(k):!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}${tools(k.name,'k='+encodeURIComponent(k.name),alive(k))}${src({k:k.name})}`}
   /* the same links on a direct ancestor's card; none on your own, where they would point at yourself */
   function ancMore(a){const p=P.get(a),me=POV.meRef();if(!p||p.ph||(me&&me.a===a))return'';return tools(p.name,'p='+a,alive(p))}
   function kinTrail(k){const i=D.kin.indexOf(k);return i>=0&&k.pos?trail({k:i}):''}
   function kinCard(i){const k=D.kin[i];if(!k)return'';
-    return`${alive(k)?`<span class="fp-av" data-avatar="${esc(k.name)}">${esc(k.name.charAt(0))}</span>`:''}${edge(k.near)}${k.pos?trail({k:i}):''}<span class="rel">${fam(k.near)}${esc(POV.kinLine(k))}</span><h3${alive(k)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(k.name)}</h3><div class="yrs">${yrs(k)}</div>
-      ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p>${!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}<div class="go">${go(k.near,'Nearest ancestor')}</div>${tools(k.name,'k='+encodeURIComponent(k.name),k.liv)}`}
+    return`${alive(k)&&!k.hid?`<span class="fp-av" data-avatar="${esc(k.name)}">${esc(k.name.charAt(0))}</span>`:''}${edge(k.near)}${k.pos?trail({k:i}):''}<span class="rel">${fam(k.near)}${esc(POV.kinLine(k))}</span><h3${alive(k)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(POV.shown(k))}</h3><div class="yrs">${yrs(k)}</div>
+      ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p>${k.hid?hidAsk(k):!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}<div class="go">${go(k.near,'Nearest ancestor')}</div>${tools(k.name,'k='+encodeURIComponent(k.name),k.liv)}${src({k:k.name})}`}
   if(bar)bar.appendChild(button());
   return{current,set,menu,profilePanel,settingsPanel,button,takeOver,list,yrs,alive,people,go,personCard,kinCard,kinMore,kinTrail,ancMore,signOut,related};
 })();

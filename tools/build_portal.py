@@ -84,6 +84,16 @@ if os.path.exists(ORIGP):
     sub("const m=mixOf(a);if(m&&!p.ph)L+=mixHTML(m,", "const m=mixOf(a);if(m&&!p.ph)L+=ORIGF.html(a,")
     sub("${mixHTML(mm,' ')", "${ORIGF.html(1,' ')")
     sub("ORIGF.html(a,p.mix&&a<=3?'Ancestry, from DNA':'Ancestry, from the family tree')", "ORIGF.html(a,a<=7?'Ancestry, from DNA and records':'Ancestry, from the family tree')")
+# sources: every person's records, trees, books and notices (sources.json, made in the vault by sources_build.py);
+# only titles, years, places, repositories and addresses go in, never the vault's file paths or grades
+SRCP = os.path.join(os.path.dirname(os.path.abspath(src)), "sources.json")
+if os.path.exists(SRCP):
+    S = json.load(open(SRCP, encoding="utf-8"))
+    keep = lambda L: [{k: s[k] for k in ("t", "k", "y", "pl", "r", "u", "si") if k in s} for s in L]
+    s_ = json.dumps({"p": {a: keep(L) for a, L in S["people"].items()}, "k": {n: keep(L) for n, L in S["kin"].items()}},
+                    ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    sub("const evLink=", "const SRCS=" + s_ + ";\n" + open(HERE + "/sources.js", encoding="utf-8").read() + "\nconst evLink=")
+    sub("const ev=evFor(p);if(ev.length||p.src)L+=", "const ev=evFor(p),SX=FPSrc.html({a});if(SX)L+=SX;else if(ev.length||p.src)L+=")
 if os.path.exists(HERE + "/starmap.py"):  # how the star map draws the living, the unknown and the distant
     scope = {}
     exec(open(HERE + "/starmap.py", encoding="utf-8").read(), scope)
@@ -96,7 +106,7 @@ sub("""<div class="rank">${esc(k.rel||'')}</div>""", """<div class="rank">${esc(
 sub("<br><span>${esc(k.rel||'')}${k.sp?", "<br><span>${esc(POV.kinLine(k))}${k.sp?")
 sub("\nshow(location.hash.slice(1)||'net',false);", "\nshow(location.hash.slice(1)||'net',false);POV.start();")
 i = h.rindex("</script>")  # the other styles load after the main page script
-h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "livemap.js", "story.js", "oldmap.js", "tree.js", "timeline.js", "welcome.js", "dna.js")) + h[i:]
+h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "livemap.js", "story.js", "oldmap.js", "tree.js", "everyone.js", "timeline.js", "welcome.js", "dna.js")) + h[i:]
 sub("const LAND=", "const LAND=window.FP_LAND=")  # the Old Map style draws the same coastlines
 sub("<title>Bax Finney Lineage</title>", "<title>Family: Explained</title>")
 sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<i class="fp-colon"></i> Explained</div>')

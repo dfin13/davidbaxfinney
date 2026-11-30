@@ -33,6 +33,7 @@ html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EE
 #ftree .p.ml{border-color:var(--a) var(--a) var(--a) var(--fam,var(--dm))}
 #ftree .un{display:flex;align-items:center;gap:8px;min-height:52px;font:12px/1.3 Geist,system-ui,sans-serif;color:var(--mt)}
 #ftree .ring{flex:none;width:14px;height:14px;border:1.5px solid currentColor;border-radius:50%;opacity:.5}
+#ftree .p.hid b{font-style:italic;font-weight:400;color:var(--mt)}#ftree .p.hid b::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.4em;border:1.5px solid currentColor;border-radius:50%;background:none;opacity:.6;vertical-align:-.02em}
 #ftree .nd{display:flex;align-items:stretch}
 #ftree .sp{display:flex;align-items:center;gap:.3em;position:relative;max-width:124px;margin-left:14px;padding:6px 8px;border:var(--wed);border-radius:3px;background:none;font:italic 13px/1.25 Fraunces,Georgia,serif;color:var(--tx);text-align:left}
 #ftree .sp::before{content:'';position:absolute;right:100%;top:50%;width:15px;border-top:var(--wed)}
@@ -113,7 +114,7 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
   const anc=(a,cls)=>{const p=real(a);return p?pcard(`data-a="${a}"`,p.name,yrs(p),POV.rel(a),cls,alive(p)):unk()};
   /* a big branch opens as far as the grandchildren; the rest waits behind a count */
   function node(n,deep,big){const c=n.kids.length,open=n.i in exp?exp[n.i]:!(big&&deep>=2);
-    return`<li><div class="nd">${pcard(`data-k="${n.i}"`,n.k.name,yrs(n.k),POV.kinLine(n.k),'',alive(n.k))}${n.k.sp?`<span class="sp">${T('and','et')} ${esc(n.k.sp)}</span>`:c?unk('sp '):''}</div>${c?`<ul class="sub"><li><button class="tg" data-x="${n.i}" aria-expanded="${open}">${open?T('Hide ','Masquer '):''}${c===1?T('1 child','1 enfant'):c+T(' children',' enfants')}</button></li>${open?n.kids.sort(byYr).map(x=>node(x,deep+1,big)).join(''):''}</ul>`:''}</li>`}
+    return`<li><div class="nd">${pcard(`data-k="${n.i}"`,POV.shown(n.k),yrs(n.k),POV.kinLine(n.k),n.k.hid?'hid':'',alive(n.k))}${n.k.sp?`<span class="sp">${T('and','et')} ${esc(n.k.sp)}</span>`:c?unk('sp '):''}</div>${c?`<ul class="sub"><li><button class="tg" data-x="${n.i}" aria-expanded="${open}">${open?T('Hide ','Masquer '):''}${c===1?T('1 child','1 enfant'):c+T(' children',' enfants')}</button></li>${open?n.kids.sort(byYr).map(x=>node(x,deep+1,big)).join(''):''}</ul>`:''}</li>`}
   function mainLi(){const mate=m>1&&real(m^1);
     return`<li class="main"><div class="nd">${anc(m,'ml')}${mate?`<button class="sp" data-a="${m^1}">${T('and','et')} <span${alive(mate)?' class="fp-liv"':''}>${esc(mate.name)}</span></button>`:m>1?unk('sp '):''}</div>${m>1&&okRoot(m>>1)?`<ul class="sub"><li><button class="dn" data-m="${m>>1}">${T('Follow this line down','Descendre cette lignée')}</button></li></ul>`:''}</li>`}
   function draw(){const pair=[real(2*m),real(2*m+1)].filter(Boolean).map(p=>esc(p.name)).join(T(' and ',' et '));
@@ -124,7 +125,7 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
     tree.innerHTML=`<p class="cap">${pair?T('The family of ',/^[aeiouyéèêÉ]/i.test(pair)?'La famille d\u2019':'La famille de ')+pair:T('The family of this couple','La famille de ce couple')}</p>
       <div class="couple"><div>${up(2*m,T('His parents','Ses parents à lui'))}${anc(2*m)}</div><div>${up(2*m+1,T('Her parents','Ses parents à elle'))}${anc(2*m+1)}</div></div>
       <div class="kids"><ul class="row">${kids}</ul></div>
-      ${TR.loose.length?`<p class="loose">${T('Also in this family:','Aussi dans cette famille :')} ${TR.loose.map(n=>`<button data-k="${n.i}">${esc(n.k.name)}</button>`).join('')}</p>`:''}`;
+      ${TR.loose.length?`<p class="loose">${T('Also in this family:','Aussi dans cette famille :')} ${TR.loose.map(n=>`<button data-k="${n.i}">${esc(POV.shown(n.k))}</button>`).join('')}</p>`:''}`;
     const k=tree.querySelector('.kids');k.scrollLeft=sx;k.onscroll=()=>fade(k);bar();mark()}
   /* the fade on the right says there is more to the side; it goes once the end is reached */
   const fade=k=>k.classList.toggle('end',k.scrollLeft+k.clientWidth>=k.scrollWidth-4);
@@ -153,7 +154,7 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
 
   /* search: every ancestor and relative by name */
   const idx=[...people.map(p=>({n:(p.name+' '+(p.full||'')).toLowerCase(),l:p.name,s:()=>POV.rel(p.ahn),at:`data-a="${p.ahn}"`})),
-    ...D.kin.map((k,i)=>({n:String(k.name||'').toLowerCase(),l:k.name,s:()=>POV.kinLine(k),at:`data-k="${i}"`}))];
+    ...D.kin.map((k,i)=>({n:(k.hid?String(k.rel||''):String(k.name||'')).toLowerCase(),l:POV.shown(k),s:()=>POV.kinLine(k),at:`data-k="${i}"`}))];
   const hide=()=>{res.hidden=true;res.innerHTML=''};
   q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v)return hide();
     res.innerHTML=idx.filter(x=>x.n.includes(v)).slice(0,8).map(x=>`<li><button ${x.at}><b>${esc(x.l)}</b><small>${esc(x.s())}</small></button></li>`).join('')||`<li class="no">${T('No one by that name.','Personne de ce nom.')}</li>`;res.hidden=false};
