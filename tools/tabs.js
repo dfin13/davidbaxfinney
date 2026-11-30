@@ -34,6 +34,8 @@ html[data-theme] :is(header.bar,.subtabs,.dossier,.view:not(#v-net)){color-schem
 html[data-theme="day"] :is(header.bar,.subtabs,.dossier,.view:not(#v-net):not(#v-globe)){color-scheme:light;
 --ink:#F6F7F4;--deep:#EEF1EE;--panel:#FFFFFF;--glass:rgba(255,255,255,.9);--line:#D5DBD8;--line2:#9AA7A6;--fg:#14233B;--mut:#55677A;--dim:#7A8A94;--gold:#B8862B;--cy:#1E7F95;
 --fr:#2F6FE0;--en:#D9486A;--sc:#C76A8A;--ir:#1F9E68;--sk:#C98A1E;--de:#7A63C9;--fl:#3F8FC2;--mg:#B34AA3;--in:#D0632A;--pt:#C28A66;--ca:#2FA58A;--nl:#4F97BF;--sea:#1E9E92;--af:#8A56C9;--other:#66748A;color:var(--fg)}
+/* every page except the family map paints its own ground, so the map's style never shows through behind it */
+html[data-theme] .view:not(#v-net){background:var(--ink)}
 html[data-theme] body{background:#060913}html[data-theme="day"] body{background:#F6F7F4}
 html[data-theme="day"] .fp-acct button{border-color:#C4CCD0;color:#55677A}html[data-theme="day"] .fp-acct button:hover{border-color:#55677A;color:#14233B}
 html[data-theme="day"] .fp-acct .fp-av{color:#14233B}
