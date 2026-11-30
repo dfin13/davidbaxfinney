@@ -658,7 +658,7 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
     const bits=[m.chip,m.generated?T('prepared ','préparé le ')+dateText(m.generated):''].filter(Boolean);
     const hl=arr(d.highlights).filter(h=>h&&(h.title||h.text));
     return`<section class="dna-sec dna-hero" id="dna-op" aria-labelledby="dna-op-h"><p class="dna-who">${esc(name)}</p><h1 id="dna-op-h" tabindex="-1">${esc(T('Your genome','Votre génome'))}</h1>
-${karyoMini(chroms)}${stat}${bits.length?`<p class="dna-meta">${esc(bits.join(', '))}</p>`:''}
+${karyoMini(chroms)}${stat}${bits.length?`<p class="dna-meta">${esc(bits.join(', '))}</p>`:''}${m.chip?`<p class="dna-meta dna-chip" style="max-width:62ch;opacity:.75;font-size:12.5px;line-height:1.5">${esc(chipNote(m))}</p>`:''}
 ${hl.length?grp(T('What stands out','Ce qui ressort'),`<ul class="dna-hl">${hl.map(h=>{const s=SEC[String(h.section||'').toLowerCase()];
   return`<li${fa(h.confidence)}><div><h4>${esc(h.title||'')}</h4>${dots(h.confidence)}</div><div>${h.text?`<p>${esc(h.text)}</p>`:''}${s&&present[s]?`<button type="button" class="dna-link" data-go="dna-${s}">${esc(T('Read more in ','Lire la suite : ')+secName(s))}</button>`:''}</div></li>`}).join('')}</ul>`):''}</section>`;
   }
@@ -989,6 +989,18 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     return h;
   }
 
+  /* a small footnote on what the testing chip could and could not see; one entry per 23andMe chip generation */
+  const CHIPS=[
+    [/v5/i,['23andMe v5 chip (Illumina Global Screening Array, from 2017), about 640,000 places read. Built for health and ancestry; it reads fewer places than older chips, so more of the genome here is filled in by imputation.',
+            'Puce 23andMe v5 (Illumina Global Screening Array, depuis 2017), environ 640 000 positions lues. Conçue pour la santé et les origines ; elle lit moins de positions que les anciennes puces, donc une plus grande part du génome est complétée par imputation.']],
+    [/v4/i,['23andMe v4 chip (Illumina OmniExpress, 2013 to 2017), about 570,000 places read; a smaller set than v3, filled in here by imputation.',
+            'Puce 23andMe v4 (Illumina OmniExpress, 2013 à 2017), environ 570 000 positions lues ; moins que la v3, complétées ici par imputation.']],
+    [/v3/i,['23andMe v3 chip (Illumina OmniExpress plus custom markers, about 2010 to 2013), about 960,000 places read: more than today\'s chip, which helps ancestry, imputation and comparing relatives. It predates some of the health and medicine markers added in 2017, so a few of those results here come from imputation rather than a direct reading.',
+            'Puce 23andMe v3 (Illumina OmniExpress plus des marqueurs propres, vers 2010 à 2013), environ 960 000 positions lues : plus que la puce actuelle, ce qui aide les origines, l’imputation et la comparaison entre parents. Elle précède certains marqueurs de santé et de médicaments ajoutés en 2017 : quelques résultats viennent donc de l’imputation plutôt que d’une lecture directe.']],
+    [/v2/i,['23andMe v2 chip (Illumina HumanHap550, 2008 to 2010), about 580,000 places read.','Puce 23andMe v2 (Illumina HumanHap550, 2008 à 2010), environ 580 000 positions lues.']]];
+  const CHIPALL=['Any genotyping chip reads chosen places, not the whole genome: it cannot see copy number changes (such as extra copies of the CYP2D6 medicine gene or the RhD deletion), larger structural changes, or most rare variants, and rare health variants read from a chip need a clinical test to confirm.',
+                 'Une puce de génotypage lit des positions choisies, pas tout le génome : elle ne voit ni les variations du nombre de copies (copies en plus du gène CYP2D6, délétion RhD), ni les grands remaniements, ni la plupart des variants rares, et un variant de santé rare lu sur une puce doit être confirmé par un test clinique.'];
+  function chipNote(m){const c=CHIPS.find(x=>x[0].test(String(m.chip||'')));return(c?T(c[1][0],c[1][1])+' ':'')+T(CHIPALL[0],CHIPALL[1])}
   function secMethods(d){
     let h='';const ms=arr(d.methods).filter(Boolean),m=obj(d.meta)||{},src=arr(m.sources).filter(Boolean).concat(arr((obj((obj(d.reconstructed)||{}).meta)||{}).sources).filter(Boolean));
     if(ms.length)h+=grp(T('How this was made','Comment cela a été fait'),`<ol class="dna-list">${ms.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ol>`);

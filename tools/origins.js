@@ -31,7 +31,7 @@ const ORIGF=(()=>{
   const broadOf=m=>{const b={};for(const k in m){const g=grp(k);b[g]=(b[g]||0)+m[k]}return b};
   function get(a){
     const p=ORIG.people[a];
-    if(p&&p.final)return{broad:p.final.broad,specific:p.final.specific,dna:p.dna&&p.dna.measured?p.dna:null};
+    if(p&&p.final)return{broad:p.final.broad,specific:p.final.specific,names:p.final.names||{},notes:p.final.notes||{},dna:p.dna&&p.dna.measured?p.dna:null};
     if(!P.has(a))return null;
     const r=of(a),s=Object.values(r.m).reduce((x,y)=>x+y,0)||1,m={};
     for(const k in r.m)m[k]=r.m[k]*100/s;                 /* re-weighted founders: back to a whole person */
@@ -64,22 +64,31 @@ const ORIGF=(()=>{
   const li=r=>`<li><i style="background:${r.c};opacity:${r.dim?.45:1}"></i>${esc(r.name)} <b>${f(r.v)}%</b></li>`;
   function leafList(rows){const[big,small]=fold(rows),id='ogl'+(++uid);
     return`<ul>${big.map(li).join('')}${small.length?foldRow(small,id,`<ul id="${id}" hidden>${small.map(li).join('')}</ul>`,'li'):''}</ul>`}
-  const groupRow=(r,spec)=>`<details class="og-g" data-g="${r.g}"><summary>${chev}<span><i style="background:${r.c}"></i>${esc(r.name)} <b>${f(r.v)}%</b></span></summary>${leafList(leaves(r.g)(spec))}</details>`;
+  const info='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".9" fill="currentColor"/></svg>';
+  /* a group: tap the name for its origins; the small "i" opens one line on how the share was established */
+  const groupRow=(r,spec,notes)=>{const n=notes&&notes[r.g],id=n?'ogn'+(++uid):'';
+    return`<div class="og-row"><details class="og-g" data-g="${r.g}"><summary>${chev}<span><i style="background:${r.c}"></i>${esc(r.name)} <b>${f(r.v)}%</b></span></summary>${leafList(leaves(r.g)(spec))}</details>${n?
+      `<button type="button" class="og-i" aria-expanded="false" aria-controls="${id}" aria-label="${L('How this share was established','Comment cette part est établie')}">${info}</button><p class="og-note" id="${id}" hidden>${esc(L(n.en,n.fr))}</p>`:''}</div>`};
   function view(rows,row){const id='ogs'+(++uid),[big,small]=fold(rows);
     return bar(big,small,id)+`<div class="mixkey og-key">${big.map(row).join('')}${small.length?foldRow(small,id,`<div class="og-smp" id="${id}" hidden>${small.map(row).join('')}</div>`,'div'):''}</div>`}
   function html(a,label){
     const r=get(a);if(!r)return'';
-    const B=Object.entries(r.broad).filter(e=>e[1]>=.05).sort((x,y)=>y[1]-x[1]).map(([g,v])=>{const G=GRP[g]||GRP.nt;return{g,v,c:col(g),name:L(G.name,G.name_fr||G.name)}});if(!B.length)return'';
+    const B=Object.entries(r.broad).filter(e=>e[1]>=.05).sort((x,y)=>y[1]-x[1]).map(([g,v])=>{const G=GRP[g]||GRP.nt,N=r.names&&r.names[g];return{g,v,c:col(g),name:N?L(N.en,N.fr):L(G.name,G.name_fr||G.name)}});if(!B.length)return'';
     const dna=r.dna?Object.entries(r.dna.measured).filter(e=>e[1]>0).sort((x,y)=>y[1]-x[1]).map(([l,v])=>({v,c:col(kwg(l)),name:l})):null;
     const plain=x=>`<span class="og-d"><i style="background:${x.c}"></i>${esc(x.name)} <b>${f(x.v)}%</b></span>`;
     return`<div class="sec og"><h3>${label||L('Ancestry','Origines')}</h3>
-      <div class="og-v" data-v="best">${view(B,x=>groupRow(x,r.specific))}</div>
+      <div class="og-v" data-v="best">${view(B,x=>groupRow(x,r.specific,r.notes))}</div>
       ${dna?`<div class="og-v" data-v="dna" hidden>${view(dna,plain)}</div>`:''}
       ${dna?`<p class="og-foot"><button type="button" class="og-sw">${L('DNA as reported','ADN tel que rapporté')}</button></p>`:''}</div>`}
   /* the working notes (reasons, evidence grades, ranges) stay in the vault; the page shows the findings */
   const st=el('style',{});st.textContent=`.og [hidden]{display:none!important}
 .og .og-key{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:flex-start}
 .og .og-key i,.og ul i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.og-row{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 4px}.og-row:has(.og-g[open]),.og-row:has(.og-i[aria-expanded=true]){display:flex;flex-basis:100%;align-items:flex-start}
+.og-row>.og-g[open]{flex:1 1 100%}.og-row:has(.og-g[open])>.og-i{margin-left:12px}
+.og-i{font:inherit;background:none;border:0;padding:3px;margin:0;color:var(--mut);opacity:.55;cursor:pointer;line-height:0;border-radius:50%}
+.og-i svg{width:13px;height:13px}.og-i:hover,.og-i[aria-expanded=true]{opacity:1}.og-i:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.og-note{flex-basis:100%;margin:3px 0 6px 14px;max-width:62ch;font-size:12.5px;line-height:1.45;color:var(--mut)}
 .og-g{display:inline-block}.og-g summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border-radius:4px}
 .og-g summary::-webkit-details-marker{display:none}.og-g[open]{display:block;flex-basis:100%}
 .og-chev{width:9px;height:9px;flex:none;color:var(--mut);opacity:.7;transition:transform .16s ease}
@@ -108,6 +117,8 @@ const ORIGF=(()=>{
     if(parts){parts.hidden=!open;seg.hidden=open}};
   document.addEventListener('click',e=>{
     const sec=e.target.closest('.og');if(!sec)return;
+    const ib=e.target.closest('.og-i');
+    if(ib){e.preventDefault();const p=sec.querySelector('#'+ib.getAttribute('aria-controls'));if(p){p.hidden=!p.hidden;ib.setAttribute('aria-expanded',!p.hidden)}return}
     const b=e.target.closest('.og-smb,.og-seg');
     if(b){e.preventDefault();toggle(sec,b.getAttribute('aria-controls'));return}
     const ps=e.target.closest('.og-parts>span');            /* an opened small segment folds the group again */
