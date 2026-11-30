@@ -13,6 +13,8 @@ The private family site served at davidbaxfinney.com: everyone in the family, an
 - `tools/pov.js`: who is viewing. Every relationship label, and "how are these two related", is worked out from that person's place.
 - `tools/styles.js`: the list of styles, the one menu every style carries, and the shared person cards.
 - `tools/share.js`: profile pages, "add or correct something" with file uploads, and "the family today".
+- `tools/sharecard.js`: a share card, an image of how two people are related, in three formats and three looks.
+- `tools/welcome.js`: one short welcome a day: upcoming birthdays, how complete your branch is, and an invitation to add your own side.
 - Styles, each a different way to see the same archive:
   - Constellation: the explorer's own futuristic star map (the default). `tools/tabs.js` groups its seven views under four tabs.
   - Old chart (`tools/oldmap.js`): an antique sea chart of places and voyages, with a replay.

@@ -13,6 +13,7 @@ const FPStyle=(()=>{
     {id:'classic',name:'Classic',blurb:'Plain lists to read: ancestors, relatives, stories.',sw:['#E9EEF0','#14233B','#2F6B4F']},
   ];
   let current=FPStore.get(KEY)||'stars';
+  document.documentElement.dataset.size=FPStore.get('fp.size')||'1';   /* text size, chosen in the menu */
   if(!list.some(s=>s.id===current))current='stars';
   const set=id=>{FPStore.set(KEY,id);location.hash='';location.reload()};
   function signOut(){['fp.key','fp.token','fp.person','fp.viewer','fp.until'].forEach(k=>{FPStore.del(k);try{sessionStorage.removeItem(k)}catch(e){}});location.hash='';location.reload()}
@@ -27,7 +28,10 @@ const FPStyle=(()=>{
 #fp-menu-dlg i{display:flex;height:36px;border-radius:5px;overflow:hidden;border:1px solid #cfd6dc}#fp-menu-dlg i b{flex:1}
 #fp-menu-dlg strong{display:block;font-weight:500}#fp-menu-dlg small{color:#55677A;font-size:14px}</style>
       ${list.map(s=>`<button class="sty" data-id="${s.id}" aria-pressed="${s.id===current}"><i>${s.sw.map(c=>`<b style="background:${c}"></b>`).join('')}</i><span><strong>${s.name}</strong><small>${s.blurb}</small></span></button>`).join('')}
-      <div class="row"><button class="out">Sign out</button></div>`);
+      <h3>${T('Text size','Taille du texte')}</h3>
+      <div class="row" style="margin-top:0">${[['1',T('Normal','Normale')],['2',T('Large','Grande')],['3',T('Larger','Très grande')]].map(z=>`<button class="size" data-z="${z[0]}" aria-pressed="${(FPStore.get('fp.size')||'1')===z[0]}">${z[1]}</button>`).join('')}</div>
+      <div class="row"><button class="out">${T('Sign out','Se déconnecter')}</button></div>`);
+    ov.querySelectorAll('.size').forEach(b=>b.onclick=()=>{FPStore.set('fp.size',b.dataset.z);document.documentElement.dataset.size=b.dataset.z;ov.querySelectorAll('.size').forEach(x=>x.setAttribute('aria-pressed',x===b))});
     ov.querySelector('.who').onclick=()=>{ov.remove();POV.picker()};
     const share=(sel,fn)=>ov.querySelector(sel).onclick=()=>{ov.remove();if(window.FPShare||typeof FPShare!=='undefined')fn()};
     share('.mine',()=>FPShare.profile(POV.person||POV.meName()));share('.add',()=>FPShare.contribute(''));share('.now',()=>FPShare.today());
@@ -52,8 +56,9 @@ const FPStyle=(()=>{
     const go=()=>{const A=find(a.value),B=find(b.value);if(!A||!B){out.hidden=true;return}const r=POV.between(A.ref,B.ref);out.hidden=false;
       if(r.same)out.innerHTML=`<b>${T('That is the same person.','C\u2019est la m\u00eame personne.')}</b>`;
       else if(r.none)out.innerHTML=`<b>${T('No blood tie is recorded between them.','Aucun lien de sang connu entre eux.')}</b><p>${T('They may be linked by marriage, or through a line the archive does not hold yet.','Ils sont peut-\u00eatre li\u00e9s par mariage, ou par une branche encore absente.')}</p>`;
-      else out.innerHTML=`<b>${esc(B.label)} ${T('is','est')} ${esc(A.label)}${T("'s ",' : ')}${esc(r.label)}</b>${r.top?`<div class="top">${esc(r.top)}</div><div class="legs"><ol>${r.left.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol><ol>${r.right.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol></div>`:''}`};
-    a.oninput=b.oninput=go;b.focus();go()}
+      else out.innerHTML=`<b>${esc(B.label)} ${T('is','est')} ${esc(A.label)}${T("'s ",' : ')}${esc(r.label)}</b>${typeof FPCard!=='undefined'?`<div class="row" style="margin:0 0 12px"><button class="mk">${T('Make a share card','Créer une carte à partager')}</button></div>`:''}${r.top?`<div class="top">${esc(r.top)}</div><div class="legs"><ol>${r.left.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol><ol>${r.right.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol></div>`:''}`};
+    a.oninput=b.oninput=go;b.focus();go();
+    out.addEventListener('click',e=>{if(e.target.closest('.mk')){const A=find(a.value),B=find(b.value);if(A&&B)FPCard.open(A.ref,B.ref)}})}
   /* the one header button every style carries */
   function button(cls){const first=POV.meName().split(' ')[0];const b=el('button',{class:cls||'fp-menu',title:'Who is viewing, style, sign out'},'Viewing as '+esc(first));b.onclick=menu;return b}
   /* a full-screen style takes the page: the star map underneath stops drawing and leaves the tab order */
@@ -65,16 +70,31 @@ const FPStyle=(()=>{
   const people=[...P.values()].filter(p=>!p.ph).sort((a,b)=>a.ahn-b.ahn);
   const go=(a,label)=>P.has(a)&&!P.get(a).ph?`<button data-a="${a}">${label?label+': ':''}${esc(P.get(a).name)}</button>`:'';
   /* what you can do with anyone: see how you are related, add to them, copy a link; the living also have a profile */
-  const tools=(name,hash,living)=>`<div class="go fp-tools">${living?`<button data-prof="${esc(name)}">${T('Profile','Profil')}</button>`:''}<button data-how="${esc(name)}">${T('How are we related?','Notre lien ?')}</button><button data-fix="${esc(name)}">${T('Add or correct','Ajouter ou corriger')}</button><button data-link="${hash}">${T('Copy link','Copier le lien')}</button></div>`;
+  const tools=(name,hash,living)=>`<div class="go fp-tools">${living?`<button data-prof="${esc(name)}">${T('Profile','Profil')}</button>`:''}<button data-how="${esc(name)}">${T('How are we related?','Notre lien ?')}</button><button data-fix="${esc(name)}">${T('Add or correct','Ajouter ou corriger')}</button><button data-card="${hash}">${T('Share card','Carte à partager')}</button><button data-link="${hash}">${T('Copy link','Copier le lien')}</button></div>`;
   document.addEventListener('click',e=>{const h=e.target.closest('[data-how]'),l=e.target.closest('[data-link]');
     if(h)related(h.dataset.how);
+    const c=e.target.closest('[data-card]');   /* a share card of how the viewer and this person are related */
+    if(c&&typeof FPCard!=='undefined'){const me=POV.meRef(),m=c.dataset.card.match(/^(p|k)=(.+)$/),ref=m[1]==='p'?{a:+m[2]}:{k:D.kin.findIndex(k=>k.name===decodeURIComponent(m[2]))};
+      if(me)FPCard.open(me,ref);else related(POV.nameOf(ref))}
     if(l){const url=location.origin+location.pathname+'#'+l.dataset.link;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{l.textContent=T('Link copied','Lien copi\u00e9')},()=>{prompt(T('Copy this link','Copiez ce lien'),url)})}});
+  /* the way from the viewer to this person, by first names: You, Cécile, Joseph and Andrée, Gaetan */
+  const short=n=>n.split(' and ').map(x=>x.split(' ')[0]).join(T(' and ',' et '));
+  function trail(ref){const me=POV.meRef();if(!me)return'';let r;try{r=POV.between(me,ref)}catch(e){return''}
+    if(!r||r.same||r.none||!r.top)return'';const way=r.left.concat([r.top],r.right.slice().reverse());if(way.length<3||way.length>8)return'';
+    return`<span class="fp-trail">${way.map((n,i)=>esc(i?short(n):T('You','Vous'))).join(' › ')}</span>`}
+  /* a gap is an invitation, said once and quietly */
+  const ask=(name,gap)=>`<p class="fp-ask">${gap} <button data-fix="${esc(name)}">${T('Do you know?','Le savez-vous ?')}</button></p>`;
+  /* a living relative's own photo, when they have added one */
+  let pics=null;const fill=n=>{const set=()=>{const u=pics&&pics[n.dataset.avatar];if(u){n.style.backgroundImage=`url("${u}")`;n.classList.add('on')}};
+    if(pics)return set();if(typeof FPShare==='undefined'||!FPStore.get('fp.token'))return;FPShare.photos().then(p=>{pics=p||{};set()}).catch(()=>{pics={}})};
+  new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1)(n.matches('[data-avatar]')?[n]:[...n.querySelectorAll('[data-avatar]')]).forEach(fill)}))).observe(document.body,{childList:true,subtree:true});
   function personCard(a){const p=P.get(a);if(!p)return'';const pr=((D.profiles||[]).find(x=>x.ahn===a)||{}).text;
-    return`<span class="rel">${esc(POV.rel(a))}</span><h3>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?', born at '+esc(p.bp):''}</div>
+    return`${trail({a})}<span class="rel">${esc(POV.rel(a))}</span><h3>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?', born at '+esc(p.bp):''}</div>
       ${p.occ?`<p><i>${esc(p.occ)}</i></p>`:''}<p>${esc(pr||p.note||'')}</p>
+      ${!p.b?ask(p.name,T('We do not know when '+esc(p.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(p.name.split(' ')[0])+'.')):''}
       <div class="go">${go(a*2,'Father')}${go(a*2+1,'Mother')}${a>1?go(Math.floor(a/2),'Child'):''}</div>${tools(p.name,'p='+a)}`}
   function kinCard(i){const k=D.kin[i];if(!k)return'';
-    return`<span class="rel">${esc(POV.kinLine(k))}</span><h3>${esc(k.name)}</h3><div class="yrs">${k.b||''}${k.d?' to '+k.d:''}</div>
-      ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p><div class="go">${go(k.near,'Nearest ancestor')}</div>${tools(k.name,'k='+encodeURIComponent(k.name),k.liv)}`}
+    return`${k.liv?`<span class="fp-av" data-avatar="${esc(k.name)}"></span>`:''}${k.pos?trail({k:i}):''}<span class="rel">${esc(POV.kinLine(k))}</span><h3>${esc(k.name)}</h3><div class="yrs">${k.b||''}${k.d?' to '+k.d:''}</div>
+      ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p>${!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}<div class="go">${go(k.near,'Nearest ancestor')}</div>${tools(k.name,'k='+encodeURIComponent(k.name),k.liv)}`}
   return{current,set,menu,button,takeOver,list,yrs,people,go,personCard,kinCard,signOut,related};
 })();

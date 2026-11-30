@@ -4,65 +4,125 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14233B">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://kmryovsejppojujxcpcr.supabase.co; img-src 'self' data: blob: https:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Family: Explained</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Geist:wght@400;500&display=swap">
 <style>
-/* Airmail paper and ink: the families' names are the page; the form stays plain. */
-:root{color-scheme:light;--paper:#E9EEF0;--ink:#14233B;--soft:#55677A;--rule:#7A8A94;--field:#FBFCFC;--cane:#2F6B4F;--bad:#A3352B}
+/* The name is the page. On the ink side, the two-line wordmark and one small working
+   demonstration of the idea: a family, two people, the line between them, and what
+   that makes them. On the paper side, a plain form. */
+:root{color-scheme:light;--ink:#0F1B2E;--paper:#EDF1F3;--line:#7A8A94;--soft:#55677A;--field:#FBFCFC;--gold:#E9BD5B;--chalk:#EEF2F6;--bad:#A3352B}
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
-.page{min-height:100vh;max-width:1080px;margin:0 auto;padding:clamp(28px,7vh,88px) 24px 32px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,360px);gap:clamp(32px,7vw,96px);align-items:center}
-h1{font:400 clamp(40px,6.6vw,84px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
-.names{margin:22px 0 0;font:400 clamp(17px,1.9vw,22px)/1.45 Fraunces,Georgia,serif;max-width:26ch}
-.lede{max-width:36ch;margin:14px 0 0;font-size:16px;color:var(--soft)}
+.page{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}
+.mark{background:var(--ink);color:var(--chalk);padding:clamp(28px,6vw,84px);display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:0}
+h1{font:400 clamp(64px,10.4vw,176px)/.9 Fraunces,Georgia,serif;letter-spacing:-.035em;margin:0}
+h1 span{display:block}
+.demo{max-width:520px}
+.demo svg{display:block;width:100%;height:auto;overflow:visible}
+.demo .e{stroke:var(--chalk);stroke-opacity:.22;stroke-width:1.2;fill:none}
+.demo .n{fill:var(--ink);stroke:var(--chalk);stroke-opacity:.5;stroke-width:1.2}
+.demo .n.on{fill:var(--gold);stroke:var(--gold);stroke-opacity:1}
+.demo .way{stroke:var(--gold);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.demo text{font:13px Geist,system-ui,sans-serif;fill:var(--chalk);fill-opacity:.7}
+#cap{margin:22px 0 0;min-height:2.6em;font:400 clamp(19px,1.9vw,25px)/1.3 Fraunces,Georgia,serif;text-wrap:balance}
+#cap b{font-weight:400;color:var(--gold)}
+.side{position:relative;display:flex;align-items:center;padding:clamp(24px,5vw,72px)}
+form{width:100%;max-width:380px;margin:0 auto}
+h2{font:500 22px Fraunces,Georgia,serif;margin:0 0 6px}
+label{display:block;font-weight:500;font-size:14px;margin:20px 0 6px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:12px}
+input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.hint{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.hint b{font-weight:500;color:var(--ink)}
+button{margin-top:24px;width:100%;font:500 15px Geist,system-ui,sans-serif;color:var(--chalk);background:var(--ink);border:0;border-radius:6px;padding:14px;cursor:pointer}
+button:hover{background:#1B2E4B}
+button:disabled{opacity:.6;cursor:progress}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#msg{min-height:21px;margin:14px 0 0;font-size:14px;color:var(--bad)}
+.foot{margin:10px 0 0;font-size:13px;color:var(--soft)}
 .keep{display:flex;gap:10px;align-items:center;margin:18px 0 0;font-weight:400;font-size:14px;cursor:pointer}
 .keep input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .pw{position:relative}.pw input{padding-right:74px}
 .pw button,#lang{width:auto;margin:0;background:none;color:var(--ink);border:0;padding:8px 10px;font:500 14px Geist,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
-.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%)}.pw button:hover,#lang:hover{background:none;color:var(--cane)}
-#lang{position:absolute;right:16px;top:12px}
-form{border-top:2px solid var(--ink);padding-top:22px}
-h2{font:500 20px Fraunces,Georgia,serif;margin:0 0 18px}
-label{display:block;font-weight:500;font-size:14px;margin:18px 0 6px}
-input{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:6px;padding:11px 12px}
-input:focus-visible{outline:2px solid var(--cane);outline-offset:1px;border-color:var(--cane)}
-.hint{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
-.hint b{font-weight:500;color:var(--ink)}
-button{margin-top:24px;width:100%;font:500 15px Geist,system-ui,sans-serif;color:#fff;background:var(--ink);border:0;border-radius:6px;padding:13px;cursor:pointer}
-button:hover{background:#1d3357}
-button:disabled{opacity:.6;cursor:progress}
-button:focus-visible{outline:2px solid var(--cane);outline-offset:2px}
-#msg{min-height:21px;margin:14px 0 0;font-size:14px;color:var(--bad)}
-.foot{margin:10px 0 0;font-size:13px;color:var(--soft)}
+.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%)}.pw button:hover,#lang:hover{background:none;color:var(--soft)}
+#lang{position:absolute;right:18px;top:14px}
+.help{margin-top:18px;font-size:14px}.help summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:6px 0}.help label{margin-top:12px}
 body.opening .page{visibility:hidden}
-@media (max-width:760px){.page{grid-template-columns:1fr;align-items:start;gap:30px;padding-top:56px}h1{font-size:clamp(38px,12vw,56px)}}
+@media (max-width:860px){.page{grid-template-columns:1fr}.mark{padding:28px 22px 26px;gap:22px}h1{font-size:clamp(58px,19vw,104px)}.demo{max-width:340px}#cap{margin-top:14px;font-size:18px}.side{padding:44px 22px 40px;align-items:flex-start}}
+@media (prefers-reduced-motion:no-preference){.demo .way{transition:stroke-dashoffset 1.5s cubic-bezier(.6,0,.2,1)}#cap{transition:opacity .4s}}
 </style>
 </head>
 <body>
-<button id="lang" type="button"></button>
 <main class="page">
-  <div>
-    <h1>Family: Explained</h1>
-    <p class="names">Bax de Savignac, Finney, Juppin de Fondaumière, Palicay</p>
-    <p class="lede" data-t="lede"></p>
-  </div>
-  <form id="f">
-    <h2 data-t="signin"></h2>
-    <label for="un" data-t="login"></label>
-    <input id="un" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
-    <span class="hint" data-t="hint1"></span>
-    <label for="pw" data-t="password"></label>
-    <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-pressed="false"></button></div>
-    <span class="hint" data-t="hint2"></span>
-    <label class="keep" for="keep"><input id="keep" type="checkbox"><span data-t="keep"></span></label>
-    <button id="go" type="submit" data-t="signin"></button>
-    <p id="msg" role="alert"></p>
-    <p class="foot" data-t="foot"></p>
-  </form>
+  <section class="mark">
+    <h1><span>Family:</span><span>Explained</span></h1>
+    <div class="demo" aria-hidden="true">
+      <svg viewBox="0 0 400 250"><g id="edges"></g><path class="way" id="way" d=""/><g id="nodes"></g></svg>
+      <p id="cap"></p>
+    </div>
+  </section>
+  <section class="side">
+    <button id="lang" type="button"></button>
+    <form id="f">
+      <h2 data-t="signin"></h2>
+      <label for="un" data-t="login"></label>
+      <input id="un" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      <span class="hint" data-t="hint1"></span>
+      <label for="pw" data-t="password"></label>
+      <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-pressed="false"></button></div>
+      <span class="hint" data-t="hint2"></span>
+      <label class="keep" for="keep"><input id="keep" type="checkbox"><span data-t="keep"></span></label>
+      <button id="go" type="submit" data-t="signin"></button>
+      <p id="msg" role="alert"></p>
+      <details class="help"><summary data-t="unsure"></summary>
+        <label for="h1" data-t="q1"></label><input id="h1" type="text" autocomplete="given-name">
+        <label for="h2" data-t="q2"></label><input id="h2" type="text" autocomplete="family-name">
+        <label for="h3" data-t="q3"></label><input id="h3" type="text" inputmode="numeric" maxlength="4">
+        <label for="h4" data-t="q4"></label><input id="h4" type="text">
+        <label for="h5" data-t="q5"></label><input id="h5" type="text" inputmode="numeric" maxlength="4">
+      </details>
+      <p class="foot" data-t="foot"></p>
+    </form>
+  </section>
 </main>
+<script>
+/* The demonstration on the ink side: an invented family of ten, one line drawn at a time
+   from "you" to someone else, and the name for what that makes them. No real people. */
+(()=>{
+const N={G:[200,22],A:[112,90],B:[300,90],C:[66,158],U:[158,158],D:[300,158],Y:[36,226],S:[96,226],K:[158,226],F:[300,226]};
+const E=[['G','A'],['G','B'],['A','C'],['A','U'],['B','D'],['C','Y'],['C','S'],['U','K'],['D','F']];
+const SHOW=[
+ ['YCS','Same parents. That makes her <b>your sister</b>.','Mêmes parents. C\u2019est donc <b>votre sœur</b>.'],
+ ['YCAU','Your father\u2019s brother is <b>your uncle</b>.','Le frère de votre père est <b>votre oncle</b>.'],
+ ['YCAUK','Your uncle\u2019s daughter is <b>your first cousin</b>.','La fille de votre oncle est <b>votre cousine germaine</b>.'],
+ ['YCAGBD','Your grandmother\u2019s sister\u2019s son is <b>your first cousin once removed</b>.','Le fils de la sœur de votre grand-mère est <b>le cousin germain de votre père</b>.'],
+ ['YCAGBDF','And his daughter is <b>your second cousin</b>.','Et sa fille est <b>votre cousine issue de germains</b>.']];
+const ns='http://www.w3.org/2000/svg',mk=(t,a)=>{const n=document.createElementNS(ns,t);for(const k in a)n.setAttribute(k,a[k]);return n};
+const edges=document.getElementById('edges'),nodes=document.getElementById('nodes'),way=document.getElementById('way'),cap=document.getElementById('cap');
+E.forEach(([a,b])=>edges.appendChild(mk('path',{class:'e',d:`M${N[a]}V${(N[a][1]+N[b][1])/2}H${N[b][0]}V${N[b][1]}`})));
+Object.keys(N).forEach(k=>nodes.appendChild(mk('circle',{class:'n',id:'n'+k,cx:N[k][0],cy:N[k][1],r:k==='G'?7:6})));
+const you=mk('text',{x:N.Y[0],y:N.Y[1]+22,'text-anchor':'middle'});nodes.appendChild(you);
+const leg=(a,b)=>{const up=N[a][1]>N[b][1],[p,c]=up?[b,a]:[a,b],mid=(N[p][1]+N[c][1])/2;return up?`V${mid}H${N[p][0]}V${N[p][1]}`:`V${mid}H${N[c][0]}V${N[c][1]}`};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let i=0;
+function step(){if(!document.getElementById('nY'))return clearInterval(timer); /* the archive has opened over this page */
+  const fr=document.documentElement.lang==='fr',[path,en,f]=SHOW[i%SHOW.length],ids=path.split('');
+  you.textContent=fr?'Vous':'You';
+  let d='M'+N[ids[0]];for(let k=1;k<ids.length;k++)d+=leg(ids[k-1],ids[k]);
+  way.style.transition='none';way.setAttribute('d',d);const len=way.getTotalLength();way.style.strokeDasharray=len;way.style.strokeDashoffset=still?0:len;
+  document.querySelectorAll('.n.on').forEach(n=>n.classList.remove('on'));document.getElementById('nY').classList.add('on');
+  cap.style.opacity=0;way.getBoundingClientRect();way.style.transition='';way.style.strokeDashoffset=0;
+  setTimeout(()=>{const end=document.getElementById('n'+ids[ids.length-1]);if(!end)return;end.classList.add('on');cap.innerHTML=fr?f:en;cap.style.opacity=1},still?0:1300);i++}
+const timer=setInterval(step,5200);step();
+document.getElementById('lang').addEventListener('click',()=>setTimeout(()=>{i=Math.max(0,i-1);step()},0));
+})();
+</script>
 <script>
 /* Sign-in is checked by the family's own server (see public/site.json), which pauses a
    login for 15 minutes after 5 wrong tries. A correct sign-in returns the key to the
@@ -71,14 +131,14 @@ body.opening .page{visibility:hidden}
    they last until the tab closes. */
 (()=>{
 const $=id=>document.getElementById(id),DAYS=30;
-const WORDS={en:{lede:'Everyone in the family, and how each of us is related, seen from your own place in it. Private to the family.',signin:'Sign in',login:'Login',password:'Password',
-  hint1:'Your first name, last initial and birth year, like <b>MarieD1950</b>',hint2:'Your father\'s first name and your mother\'s birth year, like <b>Paul1925</b>',keep:'Keep me signed in on this device',
-  foot:'Capitals, accents and hyphens do not matter. If it does not work, ask David to add you.',show:'Show',hide:'Hide',other:'Français',busy:'Signing in',
+const WORDS={en:{signin:'Sign in',login:'Login',password:'Password',
+  hint1:'Your first name, last initial and birth year, like <b>MarieD1950</b>',hint2:'Your father\'s first name and your mother\'s birth year, like <b>Paul1925</b>',keep:'Keep me signed in on this device',unsure:'Not sure of your login? Answer five questions',q1:'Your first name',q2:'Your last name (women can use their maiden or married name)',q3:'The year you were born',q4:'Your father\'s first name',q5:'The year your mother was born',
+  foot:'Private to the family. Capitals, accents and hyphens do not matter.',show:'Show',hide:'Hide',other:'Français',busy:'Signing in',
   locked:m=>`Too many tries. This login is paused for ${m} minutes.`,wait:'Please wait a few minutes and try again.',left:n=>`That did not match. ${n} ${n===1?'try':'tries'} left.`,wrong:'That login and password did not match.',
   missing:'The archive is not here yet. Please try again later.',old:'You are signed in, but this browser could not open the archive. Please update it or try another.',down:'Could not reach the sign-in service. Please try again.'},
- fr:{lede:'Toute la famille, et le lien qui unit chacun de nous, vu depuis votre propre place. Réservé à la famille.',signin:'Se connecter',login:'Identifiant',password:'Mot de passe',
-  hint1:'Votre prénom, l\'initiale de votre nom et votre année de naissance, par exemple <b>MarieD1950</b>',hint2:'Le prénom de votre père et l\'année de naissance de votre mère, par exemple <b>Paul1925</b>',keep:'Rester connecté sur cet appareil',
-  foot:'Majuscules, accents et traits d\'union ne comptent pas. En cas de souci, demandez à David de vous ajouter.',show:'Afficher',hide:'Masquer',other:'English',busy:'Connexion',
+ fr:{signin:'Se connecter',login:'Identifiant',password:'Mot de passe',
+  hint1:'Votre prénom, l\'initiale de votre nom et votre année de naissance, par exemple <b>MarieD1950</b>',hint2:'Le prénom de votre père et l\'année de naissance de votre mère, par exemple <b>Paul1925</b>',keep:'Rester connecté sur cet appareil',unsure:'Un doute sur votre identifiant ? Répondez à cinq questions',q1:'Votre prénom',q2:'Votre nom (nom de jeune fille ou d\'épouse)',q3:'Votre année de naissance',q4:'Le prénom de votre père',q5:'L\'année de naissance de votre mère',
+  foot:'Réservé à la famille. Majuscules, accents et traits d\'union ne comptent pas.',show:'Afficher',hide:'Masquer',other:'English',busy:'Connexion',
   locked:m=>`Trop d\'essais. Cet identifiant est suspendu pendant ${m} minutes.`,wait:'Veuillez patienter quelques minutes puis réessayer.',left:n=>`Cela ne correspond pas. Il reste ${n} essai${n===1?'':'s'}.`,wrong:'Identifiant ou mot de passe incorrect.',
   missing:'Les archives ne sont pas encore disponibles. Réessayez plus tard.',old:'Vous êtes connecté, mais ce navigateur ne peut pas ouvrir les archives. Mettez-le à jour ou essayez-en un autre.',down:'Service de connexion injoignable. Veuillez réessayer.'}};
 const read=k=>{try{const v=localStorage.getItem(k);if(v!==null)return v}catch(e){}try{return sessionStorage.getItem(k)}catch(e){}return null};
@@ -88,6 +148,9 @@ function words(){W=WORDS[lang];document.documentElement.lang=lang;document.query
 $('lang').onclick=()=>{lang=lang==='fr'?'en':'fr';try{localStorage.setItem('fp.lang',lang)}catch(e){}words()};
 $('eye').onclick=()=>{const p=$('pw'),on=p.type==='password';p.type=on?'text':'password';$('eye').setAttribute('aria-pressed',on);words()};
 words();
+/* the five answers write the login and password for you */
+const v=i=>$('h'+i).value.trim();
+['h1','h2','h3','h4','h5'].forEach(id=>$(id).addEventListener('input',()=>{if(v(1)||v(2)||v(3))$('un').value=v(1)+(v(2)[0]||'').toUpperCase()+v(3);if(v(4)||v(5)){$('pw').value=v(4)+v(5)}}));
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let file;

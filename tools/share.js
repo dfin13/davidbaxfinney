@@ -149,11 +149,11 @@ const FPShare=(()=>{
 
   /* ---- 3. add or correct something ---- */
   const KINDS=[['correction',T('A correction','Une correction')],['story',T('A story or memory','Une histoire ou un souvenir')],['photo',T('A photo or document','Une photo ou un document')],
-    ['recording',T('A recording','Un enregistrement')],['relative',T('A missing relative','Un parent manquant')],['other',T('Something else','Autre chose')]];
+    ['recording',T('A recording','Un enregistrement')],['relative',T('Family who are not here yet, on any side','De la famille encore absente, de n\'importe quel côté')],['other',T('Something else','Autre chose')]];
   const okType=f=>/^(image|audio|video|text)\/|^application\/(pdf|msword|zip|x-zip-compressed|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/.test(f.type||'')||(!f.type&&/\.(jpe?g|png|gif|heic|webp|mp3|m4a|wav|mp4|mov|pdf|txt|docx?|zip)$/i.test(f.name));
   function contribute(about){
     const title=T('Add or correct something','Ajouter ou corriger quelque chose');let files=[],busy=false;
-    const ov=dlg(title,`<h2>${title}</h2><p>${T('A correction, a story, a photo, a recording: anything that belongs in the family archive.','Une correction, une histoire, une photo, un enregistrement : tout ce qui a sa place dans les archives de la famille.')}</p>
+    const ov=dlg(title,`<h2>${title}</h2><p>${T('A correction, a story, a photo, a recording. You can add your own side of the family too, even people David is not related to: every name helps the next cousin find theirs.','Une correction, une histoire, une photo, un enregistrement. Ajoutez aussi votre côté de la famille, même sans lien avec David : chaque nom aide le prochain cousin à trouver les siens.')}</p>
       <form><div class="sh-f"><label for="sh-about">${T('About whom or what','À propos de qui ou de quoi')}</label><input id="sh-about" type="text" list="sh-names" autocomplete="off" maxlength="160" value="${q(typeof about==='string'?about:'')}"><datalist id="sh-names">${allNames().map(n=>`<option value="${q(n)}">`).join('')}</datalist></div>
       <div class="sh-f"><label for="sh-kind">${T('What it is','De quoi il s\'agit')}</label><select id="sh-kind">${KINDS.map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('')}</select></div>
       <div class="sh-f"><label for="sh-msg">${T('Your message','Votre message')}</label><textarea id="sh-msg" class="sh-ta"></textarea></div>
@@ -229,5 +229,5 @@ const FPShare=(()=>{
     else if(t.hasAttribute('data-prof'))profile(t.getAttribute('data-prof'));
     else contribute(t.getAttribute('data-fix'));
   });
-  return{profile,edit,contribute,today};
+  return{profile,edit,contribute,today,photos};
 })();
