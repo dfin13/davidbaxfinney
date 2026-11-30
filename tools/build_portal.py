@@ -95,6 +95,13 @@ sub("const LAND=", "const LAND=window.FP_LAND=")  # the Old Map style draws the 
 sub("<title>Bax Finney Lineage</title>", "<title>Family: Explained</title>")
 sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<i class="fp-colon"></i> Explained</div>')
 
+# names: "Bax de Savignac" stops with Gaetan's generation; his children and theirs are plain Bax.
+# Nicole is Sharon Ehlers' daughter, Jean-Pierre's stepdaughter (Gaetan's memoir), so she carries no Bax name.
+RENAMES = {"Isabelle Bax de Savignac": "Isabelle Bax", "Jean-Pierre Bax de Savignac": "Jean-Pierre Bax",
+           "Caroline Bax de Savignac": "Caroline Bax", "Catherine Bax de Savignac": "Catherine Bax",
+           "Timothy Bax de Savignac": "Timothy Bax", "Nicole Bax de Savignac": "Nicole"}
+for old, new in RENAMES.items():
+    h = h.replace(old, new)
 assert "—" not in h
 out = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
        '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
