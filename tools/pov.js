@@ -12,7 +12,10 @@ const FPStore={ /* remembers small choices; works even where the browser blocks 
   set(k,v){this.mem[k]=v;try{localStorage.setItem(k,v);return}catch(e){}try{sessionStorage.setItem(k,v)}catch(e){}},
   del(k){delete this.mem[k];try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}}
 };
+/* English or French, as chosen on the sign-in page */
+const T=(en,fr)=>FPStore.get('fp.lang')==='fr'?fr:en;
 const POV=(()=>{
+  const link=(location.hash.match(/^#(p|k)=(.+)$/)||[]).slice(1); /* a link to one person, read before the page rewrites the address */
   const KEY='fp.viewer',person=FPStore.get('fp.person')||'';
   const byName=name=>{const n=[1,2,3].find(a=>P.has(a)&&P.get(a).name===name),k=D.kin.find(k=>k.name===name&&k.pos);
     return n?{t:'line',n}:k?{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}:null};
@@ -48,6 +51,7 @@ const POV=(()=>{
       if(a===n)return'You';
       if(isAnc(a,n))return cap(anc(gen(a)-gen(n),s));
       if(isAnc(n,a))return'Your '+word(0,gen(n)-gen(a),s);
+      if(n>3)return'';                      /* two ancestors on different branches */
       if(a<=3)return'Your '+(s==='m'?'husband':'wife');
       return'Your '+(n===2?"wife's ":"husband's ")+anc(gen(a)-1,s)}
     const c=V.c,g=V.g;
@@ -69,10 +73,29 @@ const POV=(()=>{
     const w=word(x,y,s);
     return w?'Your '+(k.half&&x===1&&y===1?'half-':'')+w:'You';
   }
+  /* ---------- any two people ---------- */
+  const specOf=r=>r.a?{t:'line',n:r.a}:(k=>({t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}))(D.kin[r.k]);
+  const nameOf=r=>r.a?P.get(r.a).name:D.kin[r.k].name;
+  /* the people between someone and the couple above main-line person t */
+  function climb(r,t){const out=[],up=(from,to)=>{for(let i=gen(to)-gen(from)-1;i>=0;i--)out.push(P.get(Math.floor(to/2**i)).name)};
+    if(r.a){out.push(P.get(r.a).name);up(r.a,t)}
+    else{const k=D.kin[r.k];(k.ln&&k.ln.length===k.pos[1]?k.ln.slice().reverse():[k.name]).forEach((n,i,all)=>out.push(i===all.length-1&&!D.kin.some(x=>x.name===n)&&k.pos[1]>1?(D.kin.find(x=>x.pos&&x.pos[0]===k.pos[0]&&x.pos[1]===1&&x.ln&&x.ln[0]===n)||{name:n}).name:n));up(k.pos[0],t)}
+    const f=P.get(2*t),m=P.get(2*t+1);out.push([f,m].filter(x=>x&&!x.ph).map(x=>x.name).join(' and ')||'their parents');return out}
+  function between(A,B){
+    if((A.a&&A.a===B.a)||(A.k!=null&&A.k===B.k))return{same:true};
+    if((A.k!=null&&!D.kin[A.k].pos)||(B.k!=null&&!D.kin[B.k].pos))return{none:true};
+    const keep=V;let label='';V=specOf(A);try{label=B.a?rel(B.a):kin(D.kin[B.k])}finally{V=keep}
+    if(!label||/^David/.test(label))return{none:true};
+    const ca=A.a||D.kin[A.k].pos[0],cb=B.a||D.kin[B.k].pos[0],t=ca===cb||isAnc(ca,cb)?ca:isAnc(cb,ca)?cb:0;
+    let left=[],right=[],top='';
+    if(t){left=climb(A,t);right=climb(B,t);const i=left.findIndex(n=>right.includes(n));
+      if(i>=0){top=left[i];right=right.slice(0,right.indexOf(top));left=left.slice(0,i)}}
+    return{label:label.replace(/^Your /,'').replace(/^./,c=>c.toLowerCase()),top,left,right}}
   const kinLine=k=>{const r=kin(k);return r?(k.rel?r+', '+k.rel:r):(k.rel||'')};
   const meName=()=>V.t==='guest'?'a guest':V.t==='line'?(P.get(V.n)||{}).name:V.name||'a family member';
   const one=()=>isDavid?'You':'David';
   const home=()=>V.t==='col'?V.c:V.t==='line'?V.n:1;
+  const self=()=>V.t==='col'&&V.name?D.kin.findIndex(k=>k.name===V.name):-1; /* the viewer's own entry, when they are a relative */
 
   function set(v){v.by=person;FPStore.set(KEY,JSON.stringify(v));location.hash='';location.reload()}
   /* one plain dialog look, shared with the menu in styles.js */
@@ -130,8 +153,10 @@ const POV=(()=>{
     if(!ownDNA){const t=$('t-dna'),v=$('v-dna');if(t)t.hidden=true;if(v)v.innerHTML='';
       const guard=()=>{if(location.hash==='#dna'){location.hash='net';try{show('net')}catch(e){}}};addEventListener('hashchange',guard);guard()}
     if(!chosen)picker();
-    else if(!isDavid&&!location.hash.slice(1))try{focusPerson(home())}catch(e){}
+    else if(!isDavid&&!location.hash.slice(1))try{focusPerson(home());if(self()>=0)showKin(D.kin[self()])}catch(e){}
+    /* "Me" on the star map means whoever is viewing */
+    document.querySelectorAll('.ctl button').forEach(b=>{if(b.textContent.trim()==='Me')b.addEventListener('click',e=>{if(isDavid)return;e.stopImmediatePropagation();try{focusPerson(home());if(self()>=0)showKin(D.kin[self()])}catch(_){}},true)});
   }
-  return{rel,kin,kinLine,one,start,isDavid,picker,meName,dialog,person};
+  return{rel,kin,kinLine,one,start,isDavid,picker,meName,dialog,person,between,nameOf,home,self,link};
 })();
 const relName=a=>POV.rel(a);

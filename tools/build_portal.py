@@ -77,9 +77,10 @@ sub("""<div class="rank">${esc(k.rel||'')}</div>""", """<div class="rank">${esc(
 sub("<br><span>${esc(k.rel||'')}${k.sp?", "<br><span>${esc(POV.kinLine(k))}${k.sp?")
 sub("\nshow(location.hash.slice(1)||'net',false);", "\nshow(location.hash.slice(1)||'net',false);POV.start();")
 i = h.rindex("</script>")  # the other styles load after the main page script
-h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "classic.js", "oldmap.js")) + h[i:]
+h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "classic.js", "oldmap.js", "tree.js", "timeline.js")) + h[i:]
 sub("const LAND=", "const LAND=window.FP_LAND=")  # the Old Map style draws the same coastlines
-sub("<title>Bax Finney Lineage</title>", "<title>Bax de Savignac and Finney</title>")
+sub("<title>Bax Finney Lineage</title>", "<title>Family: Explained</title>")
+sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<span>:</span> Explained</div>')
 
 assert "—" not in h
 out = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'

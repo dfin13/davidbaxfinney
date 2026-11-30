@@ -31,7 +31,7 @@
 @media(pointer:coarse){#classic button{min-height:44px}}`;
   document.head.appendChild(st);
   const root=el('div',{id:'classic'});
-  root.innerHTML=`<header><h1>Bax de Savignac &amp; Finney</h1><span id="c-menu"></span>
+  root.innerHTML=`<header><h1>Family: Explained</h1><span id="c-menu"></span>
     <input id="c-q" type="search" placeholder="Find anyone" aria-label="Find anyone">
     <nav role="tablist" aria-label="Sections"><button role="tab" data-t="line" aria-selected="true">Ancestors</button><button role="tab" data-t="kin" aria-selected="false">Relatives</button><button role="tab" data-t="stories" aria-selected="false">Stories</button></nav></header>
     <main><section id="c-list"></section><aside id="c-card" aria-live="polite"></aside></main>`;
@@ -60,5 +60,10 @@
     if(t.dataset.t){tab=t.dataset.t;q='';$c('#c-q').value='';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b===t));list()}
     else if(t.dataset.a)person(+t.dataset.a,t);else open(FPStyle.kinCard(+t.dataset.k),t)});
   $c('#c-q').oninput=e=>{q=e.target.value.trim().toLowerCase();list()};
-  list();person(P.has(1)?1:people[0].ahn);
+  list();
+  const L=POV.link;                                  /* a linked person first, otherwise whoever is viewing */
+  if(L[0]==='p'&&P.has(+L[1]))person(+L[1]);
+  else if(L[0]==='k'&&D.kin.some(k=>k.name===decodeURIComponent(L[1])))open(FPStyle.kinCard(D.kin.findIndex(k=>k.name===decodeURIComponent(L[1]))));
+  else if(POV.self()>=0)open(FPStyle.kinCard(POV.self()));
+  else person(P.has(POV.home())?POV.home():1);
 })();

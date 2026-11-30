@@ -81,7 +81,7 @@
       <text id="ch-tag" class="tag"></text>
     </svg>
     <div id="ch-title"><b>A Chart of the Family</b><span>its homes and its voyages, from the year 1570</span></div>
-    <div id="ch-zoom"><button data-z="0.6" aria-label="Draw nearer">+</button><button data-z="1.6" aria-label="Draw back">−</button></div>
+    <div id="ch-zoom"><button id="ch-play" aria-label="Play the voyages in order" title="Play the voyages in order">▶</button><button data-z="0.6" aria-label="Draw nearer">+</button><button data-z="1.6" aria-label="Draw back">−</button></div>
     <div id="ch-views">${Object.keys(VIEWS).map((v,i)=>`<button data-v="${v}" aria-selected="${!i}">${v}</button>`).join('')}</div>
   </section>
   <aside id="ch-reg"><header><nav role="tablist" aria-label="Register"><button role="tab" data-t="voy" aria-selected="true">Voyages</button><button role="tab" data-t="pla" aria-selected="false">Places</button><button role="tab" data-t="peo" aria-selected="false">People</button></nav>
@@ -106,6 +106,12 @@
     setView([px-(px-view[0])*w/view[2],py-(py-view[1])*h/view[3],w,h],smooth)}
   svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoom(e.deltaY>0?1.18:.85,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
   $c('#ch-zoom').onclick=e=>{const b=e.target.closest('[data-z]');if(b)zoom(+b.dataset.z,.5,.5,true)};
+  /* replay: each dated voyage in turn, oldest first */
+  let playing=null;const dated=journeys.map((j,i)=>i).filter(i=>journeys[i].year);
+  function stop(){clearTimeout(playing);playing=null;$c('#ch-play').textContent='▶';$c('#ch-play').setAttribute('aria-label','Play the voyages in order')}
+  function play(n){if(n>=dated.length)return stop();voyage(dated[n]);playing=setTimeout(()=>play(n+1),matchMedia('(prefers-reduced-motion:reduce)').matches?2600:1900)}
+  $c('#ch-play').onclick=()=>{if(playing)return stop();$c('#ch-play').textContent='❚❚';$c('#ch-play').setAttribute('aria-label','Pause');play(0)};
+  svg.addEventListener('pointerdown',()=>{if(playing)stop()});
   svg.addEventListener('pointercancel',()=>{drag=null});
   let drag=null;svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,v:view.slice(),moved:false};svg.setPointerCapture(e.pointerId)});
   svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width*view[2],dy=(e.clientY-drag.y)/r.height*view[3];
@@ -147,4 +153,6 @@
   $c('#ch-q').oninput=e=>{q=e.target.value.trim().toLowerCase();if(q&&tab==='voy'&&!journeys.some(j=>hit(j.label+' '+(j.from||'')+' '+(j.to||'')))){tab='peo';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='peo'))}list()};
   list();card(`<span class="rel">${journeys.length} voyages and ${places.length} places</span><h3>Where the family lived and sailed</h3><p>Choose a voyage or a place, or touch a mark on the chart. Scroll to draw nearer; drag to move.</p>`);
   setView(FULL);
+  const L=POV.link;if(L[0]==='p'&&P.has(+L[1])){tab='peo';list();person(+L[1])}
+  else if(L[0]==='k'){const i=D.kin.findIndex(k=>k.name===decodeURIComponent(L[1]));if(i>=0)relative(i)}
 })();

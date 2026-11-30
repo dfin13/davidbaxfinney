@@ -1,16 +1,26 @@
-# Family archive
+# Family: Explained
 
-The private family portal served at davidbaxfinney.com.
+The private family site served at davidbaxfinney.com: everyone in the family, and how each person is related, seen from the signed-in person's own place.
 
-- `public/index.html` is the sign-in page. Each relative has a login (first name, last initial, birth year) and a password (father's first name, mother's birth year).
-- Sign-in is checked by a small Supabase function, `sign_in`, named in `public/site.json`. It stores only password hashes, pauses a login for 15 minutes after 5 wrong tries, and on success returns the key to the archive and the name to view it as.
+## How it fits together
+- `public/index.html` is the sign-in page (English and French). Each relative has a login (first name, last initial, birth year) and a password (father's first name, mother's birth year). "Keep me signed in" holds the session on that device for 30 days.
+- Sign-in, profiles and uploads run on a small Supabase project named in `public/site.json`:
+  - `sign_in` checks the password hash, pauses a login for 15 minutes after 5 wrong tries, and returns the archive key, the person's name and a session token.
+  - `family` and `save_profile` read and save each person's own profile (bio, where they live, contact links).
+  - the `family` edge function hands out one-time upload links into a private storage bucket, for profile photos and for anything a relative sends in. Sent items wait in the `private.submissions` table for review.
 - `public/portal.bin` is the whole archive, locked with AES-256-GCM. No family data is stored here in readable form, and the key is not in this repository.
-- `tools/build_portal.py` turns the explorer page, which is kept outside this repository, into `build/portal.html` and adds each person's own view (`tools/pov.js`).
-- Styles show the same archive in different ways. Every style carries one menu button (who is viewing, style, sign out), and the browser remembers the choice. `tools/styles.js` lists the styles and holds what they share: the menu and the person and relative cards.
+- `tools/build_portal.py` turns the explorer page, which is kept outside this repository, into `build/portal.html`, layering the scripts below onto it.
+- `tools/pov.js`: who is viewing. Every relationship label, and "how are these two related", is worked out from that person's place.
+- `tools/styles.js`: the list of styles, the one menu every style carries, and the shared person cards.
+- `tools/share.js`: profile pages, "add or correct something" with file uploads, and "the family today".
+- Styles, each a different way to see the same archive:
   - Constellation: the explorer's own futuristic star map (the default). `tools/tabs.js` groups its seven views under four tabs.
-  - Old chart (`tools/oldmap.js`): an antique sea chart of the family's places and voyages with a register beside it.
-  - Classic (`tools/classic.js`): plain lists of ancestors, relatives and stories.
+  - Old chart (`tools/oldmap.js`): an antique sea chart of places and voyages, with a replay.
+  - Family tree (`tools/tree.js`): one couple and everyone descended from them.
+  - Timeline (`tools/timeline.js`): births, voyages and stories on one line of years.
+  - Classic (`tools/classic.js`): plain lists.
 - `tools/lock.mjs` signs in as you, fetches the key and locks `build/portal.html` into `public/portal.bin`.
+- A link ending in `#p=<number>` or `#k=<name>` opens one person after sign-in.
 
 ## Publish a new version
 

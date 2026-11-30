@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://kmryovsejppojujxcpcr.supabase.co; img-src 'self' data: blob: https:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Family archive</title>
+<title>Family: Explained</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Geist:wght@400;500&display=swap">
 <style>
@@ -15,9 +15,15 @@
 html,body{min-height:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif}
 .page{min-height:100vh;max-width:1080px;margin:0 auto;padding:clamp(28px,7vh,88px) 24px 32px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,360px);gap:clamp(32px,7vw,96px);align-items:center}
-h1{font:400 clamp(28px,4.7vw,58px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.015em;margin:0}
-h1 span{display:block;white-space:nowrap}
-.lede{max-width:34ch;margin:28px 0 0;font-size:17px;color:var(--soft)}
+h1{font:400 clamp(40px,6.6vw,84px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
+.names{margin:22px 0 0;font:400 clamp(17px,1.9vw,22px)/1.45 Fraunces,Georgia,serif;max-width:26ch}
+.lede{max-width:36ch;margin:14px 0 0;font-size:16px;color:var(--soft)}
+.keep{display:flex;gap:10px;align-items:center;margin:18px 0 0;font-weight:400;font-size:14px;cursor:pointer}
+.keep input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.pw{position:relative}.pw input{padding-right:74px}
+.pw button,#lang{width:auto;margin:0;background:none;color:var(--ink);border:0;padding:8px 10px;font:500 14px Geist,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%)}.pw button:hover,#lang:hover{background:none;color:var(--cane)}
+#lang{position:absolute;right:16px;top:12px}
 form{border-top:2px solid var(--ink);padding-top:22px}
 h2{font:500 20px Fraunces,Georgia,serif;margin:0 0 18px}
 label{display:block;font-weight:500;font-size:14px;margin:18px 0 6px}
@@ -32,34 +38,56 @@ button:focus-visible{outline:2px solid var(--cane);outline-offset:2px}
 #msg{min-height:21px;margin:14px 0 0;font-size:14px;color:var(--bad)}
 .foot{margin:10px 0 0;font-size:13px;color:var(--soft)}
 body.opening .page{visibility:hidden}
-@media (max-width:760px){.page{grid-template-columns:1fr;align-items:start;gap:36px}h1{font-size:clamp(26px,8.2vw,48px)}h1 span{white-space:normal}}
+@media (max-width:760px){.page{grid-template-columns:1fr;align-items:start;gap:30px;padding-top:56px}h1{font-size:clamp(38px,12vw,56px)}}
 </style>
 </head>
 <body>
+<button id="lang" type="button"></button>
 <main class="page">
   <div>
-    <h1><span>Bax de Savignac</span><span>Finney</span><span>Juppin de Fondaumière</span><span>Palicay</span></h1>
-    <p class="lede">The family archive: our people, where they came from and what they did. It is private to the family.</p>
+    <h1>Family: Explained</h1>
+    <p class="names">Bax de Savignac, Finney, Juppin de Fondaumière, Palicay</p>
+    <p class="lede" data-t="lede"></p>
   </div>
   <form id="f">
-    <h2>Sign in</h2>
-    <label for="un">Login</label>
+    <h2 data-t="signin"></h2>
+    <label for="un" data-t="login"></label>
     <input id="un" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
-    <span class="hint">Your first name, last initial and birth year, like <b>MarieD1950</b></span>
-    <label for="pw">Password</label>
-    <input id="pw" type="password" autocomplete="current-password" required>
-    <span class="hint">Your father's first name and your mother's birth year, like <b>Paul1925</b></span>
-    <button id="go" type="submit">Sign in</button>
+    <span class="hint" data-t="hint1"></span>
+    <label for="pw" data-t="password"></label>
+    <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-pressed="false"></button></div>
+    <span class="hint" data-t="hint2"></span>
+    <label class="keep" for="keep"><input id="keep" type="checkbox"><span data-t="keep"></span></label>
+    <button id="go" type="submit" data-t="signin"></button>
     <p id="msg" role="alert"></p>
-    <p class="foot">Capitals, accents and hyphens do not matter. If it does not work, ask David to add you.</p>
+    <p class="foot" data-t="foot"></p>
   </form>
 </main>
 <script>
-/* Sign-in is checked by the family's own server (see public/site.json), which
-   locks a login for 15 minutes after 5 wrong tries. A correct sign-in returns the
-   key to the locked archive, public/portal.bin: "FP2" + nonce(12) + AES-256-GCM(gzip(page)). */
+/* Sign-in is checked by the family's own server (see public/site.json), which pauses a
+   login for 15 minutes after 5 wrong tries. A correct sign-in returns the key to the
+   locked archive (public/portal.bin: "FP2" + nonce(12) + AES-256-GCM(gzip(page))) and a
+   session token. "Keep me signed in" holds both on this device for 30 days; otherwise
+   they last until the tab closes. */
 (()=>{
-const KEY='fp.key',$=id=>document.getElementById(id);
+const $=id=>document.getElementById(id),DAYS=30;
+const WORDS={en:{lede:'Everyone in the family, and how each of us is related, seen from your own place in it. Private to the family.',signin:'Sign in',login:'Login',password:'Password',
+  hint1:'Your first name, last initial and birth year, like <b>MarieD1950</b>',hint2:'Your father\'s first name and your mother\'s birth year, like <b>Paul1925</b>',keep:'Keep me signed in on this device',
+  foot:'Capitals, accents and hyphens do not matter. If it does not work, ask David to add you.',show:'Show',hide:'Hide',other:'Français',busy:'Signing in',
+  locked:m=>`Too many tries. This login is paused for ${m} minutes.`,wait:'Please wait a few minutes and try again.',left:n=>`That did not match. ${n} ${n===1?'try':'tries'} left.`,wrong:'That login and password did not match.',
+  missing:'The archive is not here yet. Please try again later.',old:'You are signed in, but this browser could not open the archive. Please update it or try another.',down:'Could not reach the sign-in service. Please try again.'},
+ fr:{lede:'Toute la famille, et le lien qui unit chacun de nous, vu depuis votre propre place. Réservé à la famille.',signin:'Se connecter',login:'Identifiant',password:'Mot de passe',
+  hint1:'Votre prénom, l\'initiale de votre nom et votre année de naissance, par exemple <b>MarieD1950</b>',hint2:'Le prénom de votre père et l\'année de naissance de votre mère, par exemple <b>Paul1925</b>',keep:'Rester connecté sur cet appareil',
+  foot:'Majuscules, accents et traits d\'union ne comptent pas. En cas de souci, demandez à David de vous ajouter.',show:'Afficher',hide:'Masquer',other:'English',busy:'Connexion',
+  locked:m=>`Trop d\'essais. Cet identifiant est suspendu pendant ${m} minutes.`,wait:'Veuillez patienter quelques minutes puis réessayer.',left:n=>`Cela ne correspond pas. Il reste ${n} essai${n===1?'':'s'}.`,wrong:'Identifiant ou mot de passe incorrect.',
+  missing:'Les archives ne sont pas encore disponibles. Réessayez plus tard.',old:'Vous êtes connecté, mais ce navigateur ne peut pas ouvrir les archives. Mettez-le à jour ou essayez-en un autre.',down:'Service de connexion injoignable. Veuillez réessayer.'}};
+const read=k=>{try{const v=localStorage.getItem(k);if(v!==null)return v}catch(e){}try{return sessionStorage.getItem(k)}catch(e){}return null};
+const drop=k=>{try{localStorage.removeItem(k)}catch(e){}try{sessionStorage.removeItem(k)}catch(e){}};
+let lang=read('fp.lang')||((navigator.language||'').slice(0,2)==='fr'?'fr':'en'),W=WORDS[lang];
+function words(){W=WORDS[lang];document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(n=>n.innerHTML=W[n.dataset.t]);$('lang').textContent=W.other;$('eye').textContent=$('pw').type==='password'?W.show:W.hide}
+$('lang').onclick=()=>{lang=lang==='fr'?'en':'fr';try{localStorage.setItem('fp.lang',lang)}catch(e){}words()};
+$('eye').onclick=()=>{const p=$('pw'),on=p.type==='password';p.type=on?'text':'password';$('eye').setAttribute('aria-pressed',on);words()};
+words();
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let file;
@@ -75,23 +103,28 @@ async function show(key){
   const k=await crypto.subtle.importKey('raw',b64(key),'AES-GCM',false,['decrypt']);
   const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:f.slice(3,15)},k,f.slice(15));
   const page=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  try{sessionStorage.setItem(KEY,key)}catch(e){}
   document.open();document.write(page);document.close();
 }
+function remember(a,keep){
+  ['fp.key','fp.token','fp.person','fp.until'].forEach(drop);
+  const box=keep?localStorage:sessionStorage;
+  try{box.setItem('fp.key',a.key);box.setItem('fp.token',a.token||'');box.setItem('fp.person',a.person);if(keep)box.setItem('fp.until',String(Date.now()+DAYS*864e5))}catch(e){}
+  try{localStorage.setItem('fp.lang',lang)}catch(e){}
+}
 $('f').addEventListener('submit',async e=>{
-  e.preventDefault();const go=$('go'),msg=$('msg');msg.textContent='';go.disabled=true;go.textContent='Signing in';
+  e.preventDefault();const go=$('go'),msg=$('msg');msg.textContent='';go.disabled=true;go.textContent=W.busy;
+  const again=()=>{go.disabled=false;go.textContent=W.signin};
   try{
     const a=await signIn($('un').value,$('pw').value);
-    if(a.ok){let opened=false;try{localStorage.setItem('fp.person',a.person)}catch(e){try{sessionStorage.setItem('fp.person',a.person)}catch(_){}}try{await show(a.key);opened=true}catch(e){msg.textContent=e.message==='missing'?'The archive is not here yet. Please try again later.':'You are signed in, but this browser could not open the archive. Please update it or try another.'}if(opened)return;go.disabled=false;go.textContent='Sign in';return}
-    msg.textContent=a.locked?`Too many tries. This login is paused for ${a.minutes} minutes.`:a.busy?'Please wait a few minutes and try again.':a.left?`That did not match. ${a.left} ${a.left===1?'try':'tries'} left.`:'That login and password did not match.';
-  }catch(err){msg.textContent=err.message==='missing'?'The archive is not here yet. Please try again later.':'Could not reach the sign-in service. Please try again.'}
-  go.disabled=false;go.textContent='Sign in';$('pw').select();
+    if(a.ok){remember(a,$('keep').checked);try{await show(a.key);return}catch(err){msg.textContent=err.message==='missing'?W.missing:W.old;return again()}}
+    msg.textContent=a.locked?W.locked(a.minutes):a.busy?W.wait:a.left?W.left(a.left):W.wrong;
+  }catch(err){msg.textContent=err.message==='missing'?W.missing:W.down}
+  again();$('pw').select();
 });
-/* stay signed in for this browser tab */
-(async()=>{let k;try{k=sessionStorage.getItem(KEY)}catch(e){}
-  if(!k)return;document.body.classList.add('opening'); /* no flash of the form on reload */
-  try{await show(k)}catch(e){try{sessionStorage.removeItem(KEY)}catch(_){}document.body.classList.remove('opening')}})();
-
+/* already signed in: open straight away, with no flash of the form */
+(async()=>{const until=+read('fp.until');if(until&&until<Date.now()){['fp.key','fp.token','fp.person','fp.until'].forEach(drop);return}
+  const k=read('fp.key');if(!k)return;document.body.classList.add('opening');
+  try{await show(k)}catch(e){drop('fp.key');document.body.classList.remove('opening')}})();
 })();
 </script>
 </body>
