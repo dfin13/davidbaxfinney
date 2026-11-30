@@ -33,7 +33,7 @@ const FPStyle=(()=>{
   /* the one header button every style carries */
   function button(cls){const first=POV.meName().split(' ')[0];const b=el('button',{class:cls||'fp-menu',title:'Who is viewing, style, sign out'},'Viewing as '+esc(first));b.onclick=menu;return b}
   /* a full-screen style takes the page: the star map underneath stops drawing and leaves the tab order */
-  function takeOver(){document.querySelectorAll('header.bar,.view').forEach(e=>e.hidden=true);try{window.Globe&&Globe.stop()}catch(e){}}
+  function takeOver(){document.querySelectorAll('header.bar,.subtabs,.view').forEach(e=>e.hidden=true);try{window.Globe&&Globe.stop()}catch(e){}}
   const bar=document.querySelector('header.bar');if(bar)bar.appendChild(button());
 
   /* ---------- shared cards ---------- */
