@@ -23,7 +23,6 @@ const POV=(()=>{
   if(!V||V.by!==person)V=byName(person);        /* a new sign-in starts from that person's own place */
   const chosen=!!V;V=V||{t:'line',n:1};
   const isDavid=V.t==='line'&&V.n===1;
-  const ownDNA=!person||person===(P.get(1)||{}).name; /* the DNA pages are David's own */
   const W={par:{m:'father',f:'mother',u:'parent'},ch:{m:'son',f:'daughter',u:'child'},sib:{m:'brother',f:'sister',u:'brother or sister'},unc:{m:'uncle',f:'aunt',u:'uncle or aunt'},nep:{m:'nephew',f:'niece',u:'nephew or niece'}};
   const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth'],REM=['','once','twice','three times','four times'];
   /* the same words in French; chosen inside the small helpers below */
@@ -216,8 +215,6 @@ html[data-size="2"] :is(#classic,#ftree,#ftime,#ch-reg,#dossier,.fp-dlg .box){zo
 .fp-gold{font-style:normal;color:var(--d-gold,#B8862B)}
 header.bar .tabs button[aria-selected=true]{border-bottom-color:var(--fg)}#askgo{background:var(--fg)}`;
     document.head.appendChild(st);
-    if(!ownDNA){const t=$('t-dna'),v=$('v-dna');if(t)t.hidden=true;if(v)v.innerHTML='';
-      const guard=()=>{if(location.hash==='#dna'){location.hash='net';try{show('net')}catch(e){}}};addEventListener('hashchange',guard);guard()}
     if(!chosen)picker();
     else if(!isDavid&&!location.hash.slice(1))try{focusPerson(home());if(self()>=0)showKin(D.kin[self()])}catch(e){}
     /* "Me" on the star map means whoever is viewing */

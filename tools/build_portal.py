@@ -69,12 +69,25 @@ for a in sorted(seen):  # keep every line unbroken down to the family
         D["people"].append(seen[c])
         c //= 2
 
+for k in ("cousins", "cousinTotal"):  # the old DNA page's match list: not carried into the archive
+    D.pop(k, None)
 txt = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 assert not re.search(r'"rel":"your ', txt), "a relationship is still written from one person's side"
 lines[di] = "const D=" + txt + ";"
 h = "\n".join(lines)
 
 # ---------- page ----------
+# the DNA tab is tools/dna.js. The explorer's own DNA page goes: its drawing code, its 23andMe chromosome
+# segments (SEG) and the island-thread table (FAMX). The two lines 23andMe named stay, as DNAREP, for the
+# "As reported by 23andMe" part of the DNA tab.
+a = h.index("/* ---------- dna ---------- */")
+b = h.index("/* ---------- stories ---------- */")
+haps = re.findall(r'<div class="hap">([^<]+)</div>', h[a:b])
+assert len(haps) == 2, haps
+h = h[:a] + "function drawDNA(){}\nconst DNAREP=" + json.dumps({"y": haps[0], "mt": haps[1]}) + ";\n" + h[b:]
+for name in ("SEG", "FAMX"):
+    h, n = re.subn(r"\nconst " + name + r"=[^\n]*;\n", "\n", h, count=1)
+    assert n == 1, name
 # refined origins: the data goes in before the breakdown code; the two places that show a breakdown use it
 ORIGP = os.path.join(os.path.dirname(os.path.abspath(src)), "origins_refined.json")
 if os.path.exists(ORIGP):
@@ -82,7 +95,6 @@ if os.path.exists(ORIGP):
     o = json.dumps({k: O[k] for k in ("taxonomy", "groups", "aliases", "terminal", "people")}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     sub("const MIXC=new Map();", "const ORIG=" + o + ";\n" + open(HERE + "/origins.js", encoding="utf-8").read() + "\nconst MIXC=new Map();")
     sub("const m=mixOf(a);if(m&&!p.ph)L+=mixHTML(m,", "const m=mixOf(a);if(m&&!p.ph)L+=ORIGF.html(a,")
-    sub("${mixHTML(mm,' ')", "${ORIGF.html(1,' ')")
     sub("ORIGF.html(a,p.mix&&a<=3?'Ancestry, from DNA':'Ancestry, from the family tree')", "ORIGF.html(a,a<=7?'Ancestry, from DNA and records':'Ancestry, from the family tree')")
 # sources: every person's records, trees, books and notices (sources.json, made in the vault by sources_build.py);
 # only titles, years, places, repositories and addresses go in, never the vault's file paths or grades

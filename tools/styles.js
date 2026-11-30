@@ -19,7 +19,7 @@ const FPStyle=(()=>{
     const ov=POV.dialog('fp-me','Profile',`<div class="fp-who"><span class="fp-av" data-avatar="${esc(me)}">${initial(me)}</span><div><h2>${esc(me)}</h2>
       <p>${other?T('Viewing the family as ','Vous voyez la famille comme ')+esc(as):T('The family is shown from where you stand.','La famille est montrée depuis votre place.')}</p></div></div>
       <div class="row" style="margin-top:0"><button class="main mine">${T('My profile','Mon profil')}</button><button class="sent">${T('What I have sent','Ce que j\u2019ai envoyé')}</button><button class="who">${T('View as someone else','Voir comme quelqu\u2019un d\u2019autre')}</button></div>
-      ${typeof FPDNA!=='undefined'&&(FPStore.get('fp.pkey')||others().length)?`${FPStore.get('fp.pkey')?`<button class="main mydna" style="width:100%;margin:0 0 4px">${T('My DNA','Mon ADN')}</button>`:''}${others().map((o,i)=>`<button class="odna" data-i="${i}" style="width:100%;margin:0 0 4px">${T('DNA','ADN')}: ${esc(o.person)}</button>`).join('')}<p style="margin:6px 0 0;font-size:13px">${T('Private. Each page opens only for its owner and those they allow.','Privé. Chaque page ne s\u2019ouvre que pour son titulaire et ceux qu\u2019il autorise.')}</p>`:''}
+      ${typeof FPDNA!=='undefined'?`<button class="main mydna" style="width:100%;margin:0 0 4px">${T('My DNA','Mon ADN')}</button>${others().map((o,i)=>`<button class="odna" data-i="${i}" style="width:100%;margin:0 0 4px">${T('DNA','ADN')}: ${esc(o.person)}</button>`).join('')}<p style="margin:6px 0 0;font-size:13px">${T('Private. Each page opens only for its owner and those they allow.','Privé. Chaque page ne s\u2019ouvre que pour son titulaire et ceux qu\u2019il autorise.')}</p>`:''}
       <h3>${T('The family','La famille')}</h3>
       <div class="row" style="margin-top:0"><button class="how">${T('How are we related?','Quel est notre lien ?')}</button><button class="now">${T('The family today','La famille aujourd\u2019hui')}</button><button class="add">${T('Add or correct something','Ajouter ou corriger')}</button></div>
       <div class="row"><button class="out">${T('Sign out','Se déconnecter')}</button></div>`);
@@ -39,17 +39,10 @@ const FPStyle=(()=>{
     ov.querySelectorAll('.lang').forEach(b=>b.onclick=()=>{FPStore.set('fp.lang',b.dataset.v);location.reload()});
   }
   const menu=profilePanel;
-  /* a person's own private file: fetched and opened with a key only their sign-in receives */
+  /* DNA pages open in the DNA tab (tools/dna.js), which fetches and unlocks each private file itself */
   /* other people's private pages this sign-in may open, as the server listed them */
   function others(){try{return JSON.parse(FPStore.get('fp.pkeys')||'[]')}catch(e){return[]}}
-  async function openMine(k0,f0){
-    const key=k0||FPStore.get('fp.pkey'),file=f0||FPStore.get('fp.pfile');if(!key||!file)return;
-    try{const b=new Uint8Array(await (await fetch(file,{cache:'no-cache'})).arrayBuffer());
-      const k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
-      const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(3,15)},k,b.slice(15));
-      const txt=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-      FPDNA.open(JSON.parse(txt))}
-    catch(e){POV.dialog('fp-mine',T('My DNA','Mon ADN'),`<h2>${T('My DNA','Mon ADN')}</h2><p>${T('Your results are not ready yet. They will appear here as soon as the analysis is finished.','Vos résultats ne sont pas encore prêts. Ils apparaîtront ici dès que l\u2019analyse sera terminée.')}</p>`)}}
+  function openMine(k0,f0){if(typeof FPDNA!=='undefined')FPDNA.show(f0||'')}
   /* ---------- how are two people related? ---------- */
   const everyone=()=>people.map(p=>({label:p.name,ref:{a:p.ahn}})).concat(D.kin.map((k,i)=>({label:k.name,ref:{k:i}})));
   function related(first){const all=everyone(),find=n=>all.find(o=>o.label.toLowerCase()===n.trim().toLowerCase());

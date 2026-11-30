@@ -1,10 +1,27 @@
-/* David's own DNA: a private, full-screen atlas of one genome. FPDNA.open(data) takes the
-   decrypted me_dna.json (FamilyDNA/pipeline, dnapipe/report.py) and draws every section it holds;
+/* The DNA tab: a private atlas of one genome, drawn inside the page under the DNA tab.
+   The tab shows the signed-in person's own page first, then any others they may open (fp.pkeys),
+   with a quiet switcher between them. A page is public/p/<hex>.bin, decrypted with the key the
+   sign-in returned (fp.pkey / fp.pfile, or one {person,key,file} of fp.pkeys); it holds the
+   me_dna.json of FamilyDNA/pipeline (dnapipe/report.py). Every section the file holds is drawn;
    anything missing is skipped and any key this file does not know lands in "More results".
    data.reconstructed, when present, is the reconstructed.json of FamilyDNA/reconstruct.
-   Needs el, esc, T and (optionally) FPStore and P from the page. Charts are inline SVG or plain
-   HTML drawn here, each with a text alternative for screen readers. */
+   Whoever has no analysed file yet gets an invitation to send their raw file (FPShare.dna).
+   "As reported by 23andMe" shows the testing company's own figures where the archive holds them
+   (ORIGF, DNAREP from build_portal.py). FPDNA.open(data) still opens a page full screen.
+   Needs el, esc and (optionally) FPStore, P, D, POV, FPShare, FPViews, ORIGF from the page. Charts are
+   inline SVG or plain HTML drawn here, each with a text alternative for screen readers. */
 const FPDNA=(()=>{
+  /* words: English or French; on someone else's page "your" becomes their name ("Isabelle’s genome") */
+  const PT=(en,fr)=>typeof FPStore!=='undefined'&&FPStore.get('fp.lang')==='fr'?fr:en;
+  let other='';                                    /* first name of the person whose page this is, when it is not the viewer's */
+  const V3={carry:'carries',resemble:'resembles',are:'are',have:'has',look:'looks',come:'comes'};
+  function theirs(s){const N=other,P_=N+'’s';
+    return s.replace(/how you look, taste, sleep and move/g,`how ${N} looks, tastes, sleeps and moves`)
+      .replace(/\b[Yy]ou (carry|resemble|are|have|look|come)\b/g,(m,v)=>N+' '+(v==='are'?'is':V3[v]))
+      .replace(/\b[Yy]ours\b/g,P_).replace(/\b[Yy]our\b/g,P_).replace(/\b[Yy]ou\b/g,N)}
+  const T=(en,fr)=>{const s=PT(en,fr);return other&&s===en&&typeof en==='string'?theirs(s):s};
+  const de=n=>/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(n)?'d’'+n:'de '+n;
+  const first=n=>String(n||'').trim().split(/\s+/)[0]||'';
   /* ---------- colour: the family palette, a calm set for anything else, a day version of each ---------- */
   const FAM=[
     [/malagas|madagas/i,'#e062cb'],
@@ -353,6 +370,96 @@ html[data-theme="day"] #fp-dna{--g:#F6F7F4;--s:#FFFFFF;--s2:#ECEFEB;--ln:#D5DBD8
 #fp-dna .dna-dl dd{margin:0;overflow-wrap:anywhere}
 #fp-dna .dna-end{margin:80px 0 0;color:var(--mu);font-size:13px}
 
+/* plain words first; the technical name sits beneath, quieter, with one glossary style everywhere */
+#fp-dna .dna-tech{margin:-2px 0 10px;font-size:13px;line-height:1.45;color:var(--mu);letter-spacing:.005em}
+#fp-dna h2+.dna-tech{margin:-6px 0 16px;font-size:14px}
+#fp-dna .dna-pp .dna-tech{margin:4px 0 0;font-size:12.5px}
+#fp-dna .dna-gl{display:inline-grid;place-items:center;vertical-align:-3px;width:22px;height:22px;margin-left:4px;padding:0;border:0;border-radius:50%;background:none;color:var(--mu);opacity:.75}
+#fp-dna .dna-gl svg{width:14px;height:14px}
+#fp-dna .dna-gl:hover,#fp-dna .dna-gl[aria-expanded=true]{opacity:1;color:var(--tx)}
+#fp-dna .dna-gdef{display:block;margin:6px 0 2px;padding:8px 12px;max-width:60ch;border-left:2px solid var(--ac);background:var(--s);border-radius:0 6px 6px 0;font-size:13.5px;line-height:1.5;color:var(--tx)}
+#fp-dna .dna-fold{margin:6px 0 0}
+#fp-dna .dna-fb{margin-top:6px}
+/* the parts: a quiet marker in the flow, and the top of a two-level index */
+#fp-dna .dna-part{padding:96px 0 0;margin-bottom:-56px}
+#fp-dna .dna-part p{display:flex;align-items:center;gap:12px;margin:0;font:500 15px/1.3 Geist,system-ui,sans-serif;color:var(--ac)}
+#fp-dna .dna-part p::after{content:'';flex:1;height:1px;background:var(--ln2)}
+#fp-dna .dna-part+.dna-sec{border-top:0;margin-top:0}
+#fp-dna .dna-idx ol ol{border:0;margin:2px 0 10px}
+#fp-dna .dna-idx .pt{color:var(--tx);font-weight:500;font-size:14px;padding-top:10px}
+#fp-dna .dna-idx ol ol button{padding:5px 0 5px 28px;font-size:13.5px}
+#fp-dna .dna-idx .pt[aria-current="true"]{border-left-color:transparent}
+#fp-dna .dna-idx li:first-child>.pt[aria-current="true"]{border-left-color:var(--ac)}
+#fp-dna .dna-sub{display:none}
+/* percentile bars read on their own: the meaning of each end, the typical middle, the result in words */
+#fp-dna .dna-psay{margin:6px 0 0;font-size:15px;line-height:1.45}
+#fp-dna .dna-psay span{display:block;color:var(--mu);font-size:13.5px;margin-top:2px}
+#fp-dna .dna-track .typ{position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:11.5px;color:var(--mu);line-height:1}
+#fp-dna .dna-track .end{position:absolute;top:24px;font-size:12px;color:var(--mu);line-height:1.2;max-width:48%}
+#fp-dna .dna-track .end.l{left:0}#fp-dna .dna-track .end.r{right:0;text-align:right}
+#fp-dna .dna-prs .dna-track{height:46px;margin-top:16px}
+/* a closer look: zoom controls under each map, one chromosome enlarged on request */
+#fp-dna .dna-pca .plot{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#fp-dna .dna-pca.drag .plot{cursor:grabbing}
+#fp-dna .dna-zc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0}
+#fp-dna .dna-zc button{font-size:13px;line-height:1;color:var(--tx);background:none;border:1px solid var(--ln2);border-radius:999px;min-width:34px;min-height:34px;padding:0 12px}
+#fp-dna .dna-zc button:hover{border-color:var(--mu)}
+#fp-dna .dna-zc button[disabled]{opacity:.4;cursor:default}
+#fp-dna .dna-zc span{font-size:12.5px;color:var(--mu);margin-left:6px}
+#fp-dna .dna-paint .n{font:inherit;font-size:11.5px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums;line-height:1;background:none;border:0;padding:3px 0;border-radius:3px}
+#fp-dna .dna-paint .n:hover,#fp-dna .dna-paint .n[aria-expanded=true]{color:var(--ac)}
+#fp-dna .dna-zoomc{margin:16px 0 4px;padding:14px 16px 30px;border:1px solid var(--ln2);border-radius:10px;background:var(--s)}
+#fp-dna .dna-zh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 12px;font-size:14px}
+#fp-dna .dna-zh span{color:var(--mu);font-size:13px;flex:1}
+#fp-dna .dna-zoomc .dna-paint.big{grid-template-columns:0 minmax(0,1fr);column-gap:0}
+#fp-dna .dna-zoomc .dna-paint.big .n{visibility:hidden}
+#fp-dna .dna-zoomc .dna-body{height:28px;border-radius:8px}
+#fp-dna .dna-zoomc .dna-body.two{height:44px;border-radius:6px}
+#fp-dna .dna-ticks{position:relative;height:14px;margin-top:6px}
+#fp-dna .dna-ticks span{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:var(--mu);white-space:nowrap;font-variant-numeric:tabular-nums}
+#fp-dna .dna-ticks span:first-child{transform:none}#fp-dna .dna-ticks span:last-child{transform:translateX(-100%)}
+
+/* inside the page, under the DNA tab: the atlas fills the area below the header and scrolls on its own */
+#fp-dna.dna-in{position:absolute;inset:0;z-index:auto}
+body .main>#fdna{overflow:hidden;background:var(--ink,#060913)}
+@media(max-width:940px){html.fdna-on{overflow:hidden}body .main>#fdna{position:fixed!important;inset:auto!important;left:0!important;right:0!important;top:var(--fdna-top,56px)!important;bottom:var(--fdna-bot,0px)!important;z-index:25!important}}
+#fp-dna .dna-wait{padding:96px 32px;color:var(--mu);font-size:15px;text-align:center}
+/* whose page: the viewer's own first, then the others they may open */
+#fp-dna .dna-pick{display:flex;align-items:stretch;gap:2px;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;margin:-11px 0}
+#fp-dna .dna-pick::-webkit-scrollbar{display:none}
+#fp-dna .dna-pick button{background:none;border:0;border-bottom:2px solid transparent;padding:14px 10px 12px;font-size:14.5px;line-height:1.2;color:var(--mu);white-space:nowrap}
+#fp-dna .dna-pick button:hover{color:var(--tx)}
+#fp-dna .dna-pick button[aria-current="true"]{color:var(--tx);border-bottom-color:var(--ac)}
+#fp-dna .dna-pick button:first-child{padding-left:0}
+#fp-dna .dna-pick small{font-size:12.5px;color:var(--mu);margin-left:6px}
+/* a page with no results yet: the chromosomes are drawn unread, waiting for a file */
+#fp-dna.dna-solo .dna-wrap{display:block;max-width:880px}
+#fp-dna.dna-solo .dna-main{max-width:680px}
+#fp-dna .dna-karyo.blank rect{fill:none;stroke:var(--ln2);stroke-width:1}
+#fp-dna .dna-up{padding-top:56px}
+#fp-dna .dna-up h2{font-size:clamp(28px,4.2vw,38px)}
+#fp-dna .dna-drop{position:relative;display:grid;gap:4px;justify-items:start;margin:26px 0 0;padding:22px 22px 20px;border:1px dashed var(--ln2);border-radius:10px;transition:border-color .15s,background .15s}
+#fp-dna .dna-drop.on{border-color:var(--ac);background:var(--acs)}
+#fp-dna .dna-drop input{position:absolute;width:1px;height:1px;opacity:0}
+#fp-dna .dna-drop label{font-size:15px;color:var(--tx);border:1px solid var(--ln2);border-radius:999px;padding:10px 18px;min-height:42px;cursor:pointer;background:var(--s)}
+#fp-dna .dna-drop label:hover{border-color:var(--mu)}
+#fp-dna .dna-drop input:focus-visible+label{outline:2px solid var(--ac);outline-offset:3px}
+#fp-dna .dna-drop span{color:var(--mu);font-size:13.5px}
+#fp-dna .dna-chosen{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:16px 0 0;font-size:15px;overflow-wrap:anywhere}
+#fp-dna .dna-chosen small{color:var(--mu);font-size:13px}
+#fp-dna .dna-send{margin-top:18px;background:var(--tx);color:var(--g);border-color:var(--tx)}
+#fp-dna .dna-send:hover{background:var(--tx);opacity:.9}
+#fp-dna .dna-send[disabled]{opacity:.5;cursor:default}
+#fp-dna .dna-bar{height:3px;border-radius:2px;background:var(--s2);overflow:hidden;margin:18px 0 0;max-width:420px}
+#fp-dna .dna-bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+#fp-dna .dna-st{margin:14px 0 0;font-size:14.5px;color:var(--mu);min-height:22px}
+#fp-dna .dna-st.bad{color:#ff9a8f}html[data-theme="day"] #fp-dna .dna-st.bad{color:#A3352B}
+#fp-dna .dna-got{display:flex;gap:12px;align-items:baseline;margin:26px 0 0;font:400 22px/1.3 Fraunces,Georgia,serif}
+#fp-dna .dna-got::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--ac);transform:translateY(-3px)}
+#fp-dna .dna-got+p{margin:8px 0 0 21px;color:var(--mu);font-size:14px}
+#fp-dna .dna-again{margin:6px 0 0 21px}
+#fp-dna .dna-rep-v{color:var(--mu);font-size:13.5px;margin:6px 0 0}
+
 /* tooltip */
 #fp-dna .dna-tip{position:fixed;z-index:6;max-width:260px;padding:10px 12px;background:var(--s);color:var(--tx);border:1px solid var(--ln2);border-radius:8px;font-size:13px;line-height:1.45;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.28)}
 #fp-dna .dna-tip b{font-weight:600}
@@ -369,7 +476,8 @@ html[data-theme="day"] #fp-dna{--g:#F6F7F4;--s:#FFFFFF;--s2:#ECEFEB;--ln:#D5DBD8
 @media(max-width:860px){
 #fp-dna .dna-wrap{display:block;padding:0 16px 96px}
 #fp-dna .dna-top{padding:10px 16px;flex-wrap:wrap;row-gap:8px}
-#fp-dna .dna-brand{flex:1 1 0}
+#fp-dna .dna-brand,#fp-dna .dna-pick{flex:1 1 0}
+#fp-dna.dna-solo .dna-wrap{padding:0 16px 96px}
 #fp-dna .dna-tools{order:3;flex:1 0 100%;justify-content:space-between}
 #fp-dna .dna-q{flex:1 1 0}
 #fp-dna .dna-idx{position:sticky;top:var(--top);z-index:3;padding:0;margin:0 -16px;background:var(--g);border-bottom:1px solid var(--ln);max-height:none;overflow:visible}
@@ -377,8 +485,19 @@ html[data-theme="day"] #fp-dna{--g:#F6F7F4;--s:#FFFFFF;--s2:#ECEFEB;--ln:#D5DBD8
 #fp-dna .dna-idx ol::-webkit-scrollbar{display:none}
 #fp-dna .dna-idx button{white-space:nowrap;border-left:0;border-bottom:2px solid transparent;margin:0;padding:12px 8px 10px}
 #fp-dna .dna-idx button[aria-current="true"]{border-bottom-color:var(--ac)}
-#fp-dna{scroll-padding-top:calc(var(--top) + 60px)}
-#fp-dna .dna-count{top:calc(var(--top) + 46px)}
+#fp-dna .dna-idx ol ol{display:none}
+#fp-dna .dna-idx .pt{padding-top:12px;font-size:14px}
+#fp-dna .dna-idx li:first-child>.pt[aria-current="true"],#fp-dna .dna-idx .pt[aria-current="true"]{border-bottom-color:var(--ac)}
+#fp-dna .dna-sub:not([hidden]){display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 12px;border-top:1px solid var(--ln)}
+#fp-dna .dna-sub::-webkit-scrollbar{display:none}
+#fp-dna .dna-sub button{font-size:13px;color:var(--mu);padding:9px 8px 8px;width:auto;flex:none}
+#fp-dna .dna-sub button[aria-current="true"]{color:var(--tx)}
+#fp-dna .dna-part{padding-top:56px;margin-bottom:-40px}
+/* on a phone the top bar scrolls away with the page; the two-row index stays */
+#fp-dna .dna-top{position:relative}
+#fp-dna .dna-idx{top:0}
+#fp-dna{scroll-padding-top:calc(var(--idxh,46px) + 14px)}
+#fp-dna .dna-count{top:var(--idxh,46px)}
 #fp-dna .dna-sec{padding-top:56px}#fp-dna .dna-sec+.dna-sec{margin-top:56px}
 #fp-dna .dna-hero{padding-top:44px}
 #fp-dna h3{margin-top:48px}
@@ -471,7 +590,39 @@ body>*:not(#fp-dna){display:none!important}
   }
   const figs=list=>{list=list.filter(f=>num(f[0])||str(f[0]));
     return list.length?`<dl class="dna-figs">${list.map(f=>`<div><dt>${esc(f[1])}</dt><dd>${esc(num(f[0])?fmt(f[0],f[3]==null?(f[2]?1:0):f[3]):f[0])}${f[2]?`<small>${esc(f[2])}</small>`:''}</dd></div>`).join('')}</dl>`:''};
-  const grp=(title,body,note)=>body?`<div class="dna-grp" data-h="${esc(String(title).toLowerCase())}">${title?`<h3>${esc(title)}</h3>`:''}${note?`<p class="dna-note">${esc(note)}</p>`:''}${body}</div>`:'';
+  /* one glossary: a technical term, and a sentence behind a small "i" that opens in place */
+  const GL={
+    admix:['Comparing your DNA with groups of people living today, to estimate what share resembles each group. The shares are estimates, with a range.','Comparer votre ADN à des groupes de personnes actuelles, pour estimer la part qui ressemble à chacun. Ce sont des estimations, avec une marge.'],
+    calc:['Free public tools that each split the world into their own set of groups; useful side by side, not one by one.','Des outils publics gratuits qui découpent chacun le monde en groupes à leur façon ; utiles côte à côte, pas un par un.'],
+    paint:['Each chromosome is read stretch by stretch and each stretch is coloured by the population it most resembles.','Chaque chromosome est lu portion par portion, et chaque portion est colorée selon la population qu’elle rappelle le plus.'],
+    pca:['A map drawn from DNA alone: people with similar DNA land close together. The two axes are the two biggest patterns of difference among the reference people.','Une carte dessinée à partir de l’ADN seul : les personnes à l’ADN proche se retrouvent côte à côte. Les deux axes sont les deux plus grandes différences entre les personnes de référence.'],
+    three:['Almost all Europeans descend from three ancient groups: western hunter-gatherers (WHG), early farmers from Anatolia (EEF) and herders from the steppe north of the Black Sea (Steppe).','Presque tous les Européens descendent de trois groupes anciens : chasseurs-cueilleurs de l’Ouest (WHG), premiers agriculteurs venus d’Anatolie (EEF) et pasteurs des steppes au nord de la mer Noire (Steppe).'],
+    nean:['Neanderthals were an ancient human group. People outside Africa carry about 2% of their DNA from encounters some 50,000 years ago.','Les Néandertaliens étaient un groupe humain ancien. Les personnes hors d’Afrique portent environ 2 % de leur ADN, hérité de rencontres il y a quelque 50 000 ans.'],
+    ancient:['Your DNA set beside the DNA read from ancient skeletons, to see which past populations you are closest to.','Votre ADN placé à côté de l’ADN lu sur des squelettes anciens, pour voir de quelles populations passées vous êtes le plus proche.'],
+    sel:['Variants that became common because they helped people survive, for example digesting milk as an adult.','Des variants devenus fréquents parce qu’ils aidaient à survivre, par exemple digérer le lait à l’âge adulte.'],
+    haplo:['A haplogroup is a branch on the family tree of all humans. The Y chromosome passes from father to son and mitochondrial DNA (mtDNA) from mother to child, almost unchanged, so each names one line far back in time.','Un haplogroupe est une branche de l’arbre de toute l’humanité. Le chromosome Y passe de père en fils et l’ADN mitochondrial (ADNmt) de mère en enfant, presque sans changement : chacun nomme une lignée très ancienne.'],
+    roh:['Long stretches where the copy from your mother and the copy from your father are the same. A few short ones are normal; many long ones mean the parents were related.','De longues portions où la copie de votre mère et celle de votre père sont identiques. Quelques courtes sont normales ; beaucoup de longues signifient des parents apparentés.'],
+    het:['How often your two copies differ at the places read. It reflects how mixed and how distant your ancestors were.','La fréquence à laquelle vos deux copies diffèrent aux positions lues. Elle reflète la diversité et l’éloignement de vos ancêtres.'],
+    rare:['Spellings at one place in the DNA that fewer than 1 in 200 people carry. On a testing chip, many are reading errors.','Des lettres, à une position de l’ADN, que moins d’une personne sur 200 porte. Sur une puce, beaucoup sont des erreurs de lecture.'],
+    marker:['One place in the DNA where people differ by a single letter (a SNP). Your two letters there are your genotype.','Une position de l’ADN où les gens diffèrent d’une seule lettre (un SNP). Vos deux lettres à cet endroit forment votre génotype.'],
+    prs:['A score adding up many small genetic effects, then compared with 100 people of similar ancestry. It shows a tendency, not a certainty.','Un score qui additionne de nombreux petits effets génétiques, puis comparé à 100 personnes d’ascendance proche. Il montre une tendance, pas une certitude.'],
+    clinvar:['ClinVar is a public database where laboratories record which variants cause disease. A chip reading of a rare variant needs a clinical test to confirm.','ClinVar est une base publique où les laboratoires indiquent quels variants causent des maladies. Un variant rare lu sur une puce doit être confirmé par un test clinique.'],
+    gwas:['Genome-wide association studies compare thousands of people to find DNA letters that are more common with a trait. Each link is usually small.','Les études d’association pangénomique comparent des milliers de personnes pour trouver les lettres d’ADN plus fréquentes avec un caractère. Chaque lien est en général faible.'],
+    pgx:['Pharmacogenomics: how your genes change the way your body breaks down or responds to medicines.','Pharmacogénomique : comment vos gènes modifient la façon dont votre corps dégrade les médicaments ou y réagit.'],
+    hla:['HLA genes give your immune system its own way of telling your cells from invaders. They matter for transplants and some autoimmune conditions.','Les gènes HLA donnent à votre système immunitaire sa façon de distinguer vos cellules des intrus. Ils comptent pour les greffes et certaines maladies auto-immunes.'],
+    imp:['Imputation fills in places the chip did not read, by matching your DNA against fully read reference genomes.','L’imputation complète les positions que la puce n’a pas lues, en comparant votre ADN à des génomes de référence entièrement lus.'],
+    recon:['DNA from relatives who tested, put together to recover parts of an ancestor who never did.','L’ADN de parents testés, assemblé pour retrouver une partie d’un ancêtre qui ne l’a jamais été.'],
+    spec:['Findings from small or unrepeated studies. Kept because they are interesting, not because they are settled.','Des résultats d’études petites ou non reproduites. Gardés parce qu’ils sont intéressants, pas parce qu’ils sont établis.']};
+  function gloss(k){const g=GL[k];if(!g)return'';const id=nid('gl');
+    return`<button type="button" class="dna-gl" aria-expanded="false" aria-controls="${id}" data-show="${id}" data-lbl="keep" title="${esc(T('What this means','Ce que cela veut dire'))}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".9" fill="currentColor"/></svg><span class="dna-sr">${esc(T('What this means','Ce que cela veut dire'))}</span></button><span class="dna-gdef" id="${id}" hidden>${esc(T(g[0],g[1]))}</span>`}
+  /* the quiet technical line under a plain title */
+  const techLine=(tech,g)=>tech||g?`<p class="dna-tech">${esc(tech||'')}${gloss(g)}</p>`:'';
+  /* group titles: plain words, the technical name, its glossary entry, and whether the detail starts folded */
+  const GT={"resemble": ["How your DNA compares with people today", "Votre ADN comparé aux peuples actuels", "Admixture against reference populations", "Métissage par rapport à des populations de référence", "admix", 0], "calc": ["Several public tools, side by side", "Plusieurs outils publics, côte à côte", "Admixture calculators (GEDmatch style)", "Calculateurs de métissage (type GEDmatch)", "calc", 1], "paint": ["Your chromosomes, coloured by origin", "Vos chromosomes, colorés par origine", "Local ancestry (chromosome painting)", "Ascendance locale (peinture chromosomique)", "paint", 0], "pca": ["On a map of peoples drawn from DNA", "Sur une carte des peuples dessinée par l’ADN", "Principal component analysis (PCA)", "Analyse en composantes principales (ACP)", "pca", 0], "three": ["Hunters, farmers and herders", "Chasseurs, agriculteurs et pasteurs", "Ancient ancestry model (WHG, EEF, Steppe)", "Modèle d’ascendance ancienne (WHG, EEF, Steppe)", "three", 0], "nean": ["Neanderthal DNA", "ADN néandertalien", "Archaic admixture", "Métissage archaïque", "nean", 0], "nanc": ["The ancient peoples you resemble most", "Les peuples anciens qui vous ressemblent le plus", "Nearest ancient populations (G25-style distances)", "Populations anciennes les plus proches (distances type G25)", "ancient", 0], "nmod": ["The living peoples you resemble most", "Les peuples actuels qui vous ressemblent le plus", "Nearest modern populations", "Populations actuelles les plus proches", "", 0], "models": ["You as a mix of ancient peoples", "Vous, en mélange de peuples anciens", "Ancient source models", "Modèles de sources anciennes", "ancient", 0], "eras": ["Era by era", "Époque par époque", "Outgroup f3 statistics by period", "Statistiques f3 par période", "ancient", 1], "sel": ["What your ancestors survived", "Ce à quoi vos ancêtres ont survécu", "Selection signatures", "Signatures de sélection", "sel", 0], "ycar": ["Ancient men on your father’s line", "Des hommes anciens sur la lignée de votre père", "Ancient carriers of your Y haplogroup", "Porteurs anciens de votre haplogroupe Y", "haplo", 1], "mcar": ["Ancient people on your mother’s line", "Des personnes anciennes sur la lignée de votre mère", "Ancient carriers of your mtDNA haplogroup", "Porteurs anciens de votre haplogroupe ADNmt", "haplo", 1], "roh": ["Runs of identical DNA from both parents", "Portions d’ADN identiques venues des deux parents", "Runs of homozygosity (ROH)", "Segments homozygotes (ROH)", "roh", 0], "het": ["How varied your DNA is", "La diversité de votre ADN", "Heterozygosity and call rate", "Hétérozygotie et taux de lecture", "het", 0], "rare": ["Rare spellings in your DNA", "Lettres rares dans votre ADN", "Rare variants", "Variants rares", "rare", 1], "ptr": ["Traits shaped by many genes", "Caractères façonnés par de nombreux gènes", "Polygenic scores", "Scores polygéniques", "prs", 0], "imp": ["Read by filling in", "Lus en complétant", "Imputed lookups", "Consultations imputées", "imp", 1], "blood": ["Blood groups", "Groupes sanguins", "ABO, Rh and other blood group systems", "ABO, Rh et autres systèmes de groupes sanguins", "", 0], "hla": ["Your immune system types", "Les types de votre système immunitaire", "HLA types", "Types HLA", "hla", 0], "hla2": ["Immune types with a known meaning", "Types immunitaires à la signification connue", "HLA alleles", "Allèles HLA", "hla", 0], "single": ["Single markers linked to conditions", "Marqueurs isolés liés à des maladies", "Single-variant health markers", "Marqueurs de santé à variant unique", "marker", 0], "clinvar": ["Variants listed as disease-causing", "Variants classés pathogènes", "ClinVar findings", "Résultats ClinVar", "clinvar", 0], "prs": ["Scores adding up many small effects", "Scores additionnant de nombreux petits effets", "Polygenic scores", "Scores polygéniques", "prs", 0], "gwas": ["Published links you carry", "Liens publiés que vous portez", "GWAS Catalog associations", "Associations du catalogue GWAS", "gwas", 1], "gwas2": ["Published links", "Liens publiés", "GWAS Catalog associations", "Associations du catalogue GWAS", "gwas", 0], "pgx": ["Genes that handle medicines", "Les gènes qui traitent les médicaments", "Pharmacogenes (CPIC and PharmVar definitions)", "Pharmacogènes (définitions CPIC et PharmVar)", "pgx", 0], "pcat": ["Gene results from PharmCAT", "Résultats par gène de PharmCAT", "PharmCAT diplotypes", "Diplotypes PharmCAT", "pgx", 1], "guide": ["Prescribing guidance for your genes", "Recommandations de prescription pour vos gènes", "CPIC and DPWG guidelines", "Recommandations CPIC et DPWG", "pgx", 0], "gpar": ["Your chromosomes, grandparent by grandparent", "Vos chromosomes, grand-parent par grand-parent", "Phased segments by grandparent", "Segments phasés par grand-parent", "recon", 0], "ggp": ["A generation further back", "Une génération plus haut", "Partial recovery of great-grandparents", "Reconstitution partielle des arrière-grands-parents", "recon", 0], "src": ["Sources", "Sources", "", "", "", 1], "comp": ["Ancestry composition", "Composition des origines", "23andMe Ancestry Composition", "Composition des origines 23andMe", "admix", 0]};
+  const G=k=>{const g=GT[k];return{t:T(g[0],g[1]),tech:g[2]?T(g[2],g[3]):'',g:g[4],fold:!!g[5]}};
+  /* a group of findings: plain title first, technical name beneath; o.fold keeps the body closed until asked for */
+  const grp=(title,body,note,o)=>{if(!body)return'';if(obj(title)){o=title;title=o.t}o=o||{};const id=o.fold?nid('f'):'';
+    return`<div class="dna-grp" data-h="${esc((String(title)+' '+(o.tech||'')).toLowerCase())}">${title?`<h3>${esc(title)}</h3>`:''}${techLine(o.tech,o.g)}${note?`<p class="dna-note">${esc(note)}</p>`:''}${o.fold?`<button type="button" class="dna-show dna-fold" aria-expanded="false" aria-controls="${id}" data-show="${id}">${esc(T('Show','Afficher'))}</button><div class="dna-fb" id="${id}" hidden>${body}</div>`:body}</div>`};
   const medLine=()=>`<p class="dna-med" role="note">${esc(T('This page is informational, not medical advice.','Cette page est informative, ce n’est pas un avis médical.'))}</p>`;
   const gtText=g=>Object.entries(obj(g)||{}).filter(([k,v])=>v!=null&&v!=='').map(([k,v])=>`<code>${esc(k)} ${esc(String(v))}</code>`).join(' ');
 
@@ -533,9 +684,10 @@ body>*:not(#fp-dna){display:none!important}
     return`<svg class="dna-karyo" viewBox="0 -2 ${w} ${H+2}" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false"><defs>${defs}</defs>${body}</svg>`;
   }
   /* rows of rounded bars, one per chromosome, to scale. items: [{k,L,rows:[[{a,b,fill,t,rare}]]}] */
-  function chromBars(items){
-    const max=Math.max(1,...items.map(c=>c.L));
-    return items.map(c=>{const R=Math.max(1,c.rows.length),H=R+(R-1)*.3;let s='',pins='';
+  let zreg=[];
+  function chromBars(items,unit){
+    const max=Math.max(1,...items.map(c=>c.L)),rg=zreg.push({items,unit:unit||'Mb'})-1;
+    return items.map((c,ci)=>{const R=Math.max(1,c.rows.length),H=R+(R-1)*.3;let s='',pins='';
       c.rows.forEach((row,ri)=>{const y=ri*1.3;let prev=null;
         if(R>1)s+=`<rect x="0" y="${y}" width="${c.L}" height="1" fill="var(--s2)"/>`;
         row.forEach(g=>{const w=Math.max(g.b-g.a,c.L*.003);
@@ -543,7 +695,7 @@ body>*:not(#fp-dna){display:none!important}
           if(prev&&prev.fill!==g.fill&&g.a-prev.b<c.L*.004)s+=`<line x1="${g.a.toFixed(2)}" x2="${g.a.toFixed(2)}" y1="${y}" y2="${y+1}" stroke="var(--g)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
           if(g.rare)pins+=`<span class="dna-pin" style="left:${((g.a+g.b)/2/c.L*100).toFixed(2)}%"><b>${g.rare}</b></span>`;
           prev=g})});
-      return`<span class="n" aria-hidden="true">${esc(c.k)}</span><div class="dna-body${R>1?' two':''}" style="width:${(c.L/max*100).toFixed(2)}%"><svg viewBox="0 0 ${c.L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${s}</svg>${pins}</div>`}).join('');
+      return`<button type="button" class="n" data-zc="${rg}:${ci}" aria-label="${esc(T('Enlarge ','Agrandir ')+chrName(c.k))}">${esc(c.k)}</button><div class="dna-body${R>1?' two':''}" style="width:${(c.L/max*100).toFixed(2)}%"><svg viewBox="0 0 ${c.L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${s}</svg>${pins}</div>`}).join('');
   }
   /* local ancestry: every stretch of both copies, the longest pieces from elsewhere numbered */
   function painting(pt,chroms){
@@ -563,7 +715,7 @@ body>*:not(#fp-dna){display:none!important}
     let rl='';
     if(rare.length)rl=`<h4 class="dna-h4">${esc(T('The longest pieces from elsewhere','Les plus longs fragments venus d’ailleurs'))}</h4><ol class="dna-rare">${rare.map((r,i)=>
       `<li${fa()}><button type="button" data-seg="${i+1}"><span class="k">${i+1}</span><span><span class="t">${sw(r.fill)}${esc(r.pop)}, ${esc(chrName(r.k))}</span><small>${esc(posText(r.s,r.a,r.b))}</small><small>${esc(T(fmt(r.len,1)+' cM long',fmt(r.len,1)+' cM de long'))}</small></span></button></li>`).join('')}</ol>`;
-    return`<figure class="dna-fig" style="margin-top:26px"><div class="dna-paint" role="img" aria-label="${esc(aria)}">${chromBars(items)}</div>${legend(parts)}
+    return`<figure class="dna-fig" style="margin-top:26px"><div class="dna-paint" role="group" aria-label="${esc(aria)}">${chromBars(items,'cM')}</div>${legend(parts)}
 <figcaption class="dna-cap">${esc(two?T('Each chromosome is drawn to scale as its two copies, one from each parent. Point at a stretch to read it.','Chaque chromosome est dessiné à l’échelle avec ses deux copies, une de chaque parent. Pointez une portion pour la lire.'):T('Each bar is one chromosome, drawn to scale. Point at a stretch to read it.','Chaque barre est un chromosome, à l’échelle. Pointez une portion pour la lire.'))}</figcaption>
 ${srTable(T('Painted share by population','Part peinte par population'),[T('Population','Population'),T('Share','Part')],parts.map(p=>[p.label,pct(p.v)]))}
 ${rare.length?srTable(T('Longest segments from elsewhere','Plus longs segments venus d’ailleurs'),[T('Population','Population'),T('Chromosome','Chromosome'),T('Position','Position')],rare.map(r=>[r.pop,r.k,posText(r.s,r.a,r.b)])):''}</figure>${rl}`;
@@ -583,20 +735,44 @@ ${rare.length?srTable(T('Longest segments from elsewhere','Plus longs segments v
     if(!obj(p))return'';const refs=arr(p.refs).filter(r=>r&&num(r.x)&&num(r.y));if(!refs.length)return'';
     const cen=Object.entries(obj(p.centroids)||{}).filter(([k,c])=>obj(c)&&num(c.x)&&num(c.y)).map(([k,c])=>({pop:k,x:c.x,y:c.y}));
     const me=obj(p.me)&&num(p.me.x)&&num(p.me.y)?p.me:null,ax=arr(p.axes),named=cen.length?cen:refs;
-    pcas.push({refs,cen,me,ax,opts:opts||{}});
-    return`<figure class="dna-fig dna-pca" data-pca="${pcas.length-1}" role="img" aria-label="${esc(T(`Plot of genetic similarity: ${named.length} populations with you marked`,`Graphique de ressemblance génétique : ${named.length} populations, vous y compris`))}"><div class="plot"></div>
+    pcas.push({refs,cen,me,ax,ve:arr(p.variance_explained),opts:opts||{},v:null});
+    return`<figure class="dna-fig dna-pca" data-pca="${pcas.length-1}"><div class="plot" role="img" aria-label="${esc(T(`Plot of genetic similarity: ${named.length} populations with you marked`,`Graphique de ressemblance génétique : ${named.length} populations, vous y compris`))}"></div>
+<div class="dna-zc" role="group" aria-label="${esc(T('Look closer','Regarder de plus près'))}"><button type="button" data-z="in" aria-label="${esc(T('Zoom in','Zoomer'))}">+</button><button type="button" data-z="out" aria-label="${esc(T('Zoom out','Dézoomer'))}">−</button><button type="button" data-z="all">${esc(T('Whole map','Toute la carte'))}</button><button type="button" data-z="home">${esc(T('Reset','Réinitialiser'))}</button><span>${esc(T('Pinch, or drag to move.','Pincez, ou glissez pour déplacer.'))}</span></div>
 ${srTable(T('Principal components','Composantes principales'),[T('Population','Population'),ax[0]||'PC1',ax[1]||'PC2'],(me?[[T('You','Vous'),fmt(me.x,4),fmt(me.y,4)]]:[]).concat(named.slice(0,80).map(r=>[r.pop,fmt(r.x,4),fmt(r.y,4)])))}</figure>`;
   }
+  /* the plot opens framed on the person and the nearest groups; zoom and pan change pc.v, Reset brings the frame back */
+  function pcaFull(pc){const xs=pc.refs.map(r=>r.x).concat(pc.me?[pc.me.x]:[]),ys=pc.refs.map(r=>r.y).concat(pc.me?[pc.me.y]:[]);
+    let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const px=(x1-x0||1)*.07,py=(y1-y0||1)*.09;return{x0:x0-px,x1:x1+px,y0:y0-py,y1:y1+py}}
+  function pcaHome(pc){const F=pcaFull(pc);if(!pc.me)return F;const W=F.x1-F.x0,H=F.y1-F.y0,me=pc.me;
+    const named=(pc.cen.length?pc.cen:pc.refs).slice().sort((a,b)=>Math.hypot((a.x-me.x)/W,(a.y-me.y)/H)-Math.hypot((b.x-me.x)/W,(b.y-me.y)/H)).slice(0,6);
+    let x0=Math.min(me.x,...named.map(r=>r.x)),x1=Math.max(me.x,...named.map(r=>r.x)),y0=Math.min(me.y,...named.map(r=>r.y)),y1=Math.max(me.y,...named.map(r=>r.y));
+    const w=Math.max((x1-x0)*1.5,W*.22),h=Math.max((y1-y0)*1.5,H*.22),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    return w>=W*.8&&h>=H*.8?F:{x0:cx-w/2,x1:cx+w/2,y0:cy-h/2,y1:cy+h/2}}
+  function pcaZoom(box,f,fx,fy){const pc=pcas[+box.dataset.pca],v=pc.v||pcaHome(pc),F=pcaFull(pc);
+    const cx=v.x0+(fx==null?.5:fx)*(v.x1-v.x0),cy=v.y0+(fy==null?.5:fy)*(v.y1-v.y0);
+    let w=(v.x1-v.x0)*f,h=(v.y1-v.y0)*f;const W=F.x1-F.x0,H=F.y1-F.y0;w=Math.min(Math.max(w,W/60),W*1.2);h=Math.min(Math.max(h,H/60),H*1.2);
+    const ax=fx==null?.5:fx,ay=fy==null?.5:fy;pc.v={x0:cx-ax*w,x1:cx+(1-ax)*w,y0:cy-ay*h,y1:cy+(1-ay)*h};drawPCA(box,pc)}
+  function pcaWire(box){if(box._wired)return;box._wired=1;const plot=box.querySelector('.plot'),pts=new Map();let last=null;
+    const frac=e=>{const r=plot.getBoundingClientRect(),pc=pcas[+box.dataset.pca],m=pc._m||{l:0,r:0,t:0,b:0};return[(e.clientX-r.left-m.l)/(r.width-m.l-m.r),1-(e.clientY-r.top-m.t)/(r.height-m.t-m.b)]};
+    plot.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const[fx,fy]=frac(e);pcaZoom(box,Math.exp(e.deltaY*.01),fx,fy)},{passive:false});
+    plot.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;pts.set(e.pointerId,e);if(e.pointerType==='mouse'||pts.size===2){try{plot.setPointerCapture(e.pointerId)}catch(_){}}last=null});
+    plot.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const pc=pcas[+box.dataset.pca],v=pc.v||pcaHome(pc),r=plot.getBoundingClientRect(),m=pc._m;
+      if(pts.size===1&&e.pointerType==='mouse'&&e.buttons){const p0=pts.get(e.pointerId),dx=(e.clientX-p0.clientX)/(r.width-m.l-m.r)*(v.x1-v.x0),dy=(e.clientY-p0.clientY)/(r.height-m.t-m.b)*(v.y1-v.y0);
+        if(Math.abs(e.clientX-p0.clientX)+Math.abs(e.clientY-p0.clientY)<2)return;pc.v={x0:v.x0-dx,x1:v.x1-dx,y0:v.y0+dy,y1:v.y1+dy};pts.set(e.pointerId,e);box.classList.add('drag');drawPCA(box,pc);return}
+      if(pts.size===2){e.preventDefault();pts.set(e.pointerId,e);const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),mid={clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2};
+        if(last&&d>0){const[fx,fy]=frac(mid);pcaZoom(box,last.d/d,fx,fy);const v2=pc.v,dx=(mid.clientX-last.mid.clientX)/(r.width-m.l-m.r)*(v2.x1-v2.x0),dy=(mid.clientY-last.mid.clientY)/(r.height-m.t-m.b)*(v2.y1-v2.y0);pc.v={x0:v2.x0-dx,x1:v2.x1-dx,y0:v2.y0+dy,y1:v2.y1+dy};drawPCA(box,pc)}
+        last={d,mid}}});
+    const up=e=>{pts.delete(e.pointerId);last=null;setTimeout(()=>box.classList.remove('drag'),0)};plot.addEventListener('pointerup',up);plot.addEventListener('pointercancel',up);
+  }
   function drawPCA(box,pc){
-    const W=Math.max(280,Math.round(box.clientWidth||600)),H=Math.round(W*(W<500?.9:.66)),m={l:22,r:12,t:12,b:26};
-    const{refs,cen,me,ax,opts}=pc;
-    const xs=refs.map(r=>r.x).concat(me?[me.x]:[]),ys=refs.map(r=>r.y).concat(me?[me.y]:[]);
-    if(!xs.length)return;
-    let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-    const px=(x1-x0||1)*.07,py=(y1-y0||1)*.09;x0-=px;x1+=px;y0-=py;y1+=py;
-    const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
-    const cloud=cen.length>0,named=(cloud?cen:refs).map(r=>({r,x:X(r.x),y:Y(r.y)}));
-    const placed=[],obst=cloud?[]:named.map(p=>[p.x-4,p.y-4,p.x+4,p.y+4]);
+    const W=Math.max(280,Math.round(box.clientWidth||600)),H=Math.round(W*(W<500?.9:.62)),m={l:22,r:12,t:12,b:26};pc._m=m;
+    const{refs,cen,me,ax,ve}=pc;if(!refs.length)return;pcaWire(box);
+    const F=pcaFull(pc),home=pcaHome(pc),v=pc.v||home,{x0,x1,y0,y1}=v;
+    const X=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r),Y=y=>H-m.b-(y-y0)/(y1-y0)*(H-m.t-m.b);
+    const inV=(x,y)=>x>=m.l&&x<=W-m.r&&y>=m.t&&y<=H-m.b;
+    const cloud=cen.length>0,named=(cloud?cen:refs).map(r=>({r,x:X(r.x),y:Y(r.y)})).filter(p=>inV(p.x,p.y));
+    const zoom=Math.min((F.x1-F.x0)/(x1-x0),(F.y1-F.y0)/(y1-y0)),atHome=pc.v==null||(Math.abs(v.x0-home.x0)<1e-12&&Math.abs(v.x1-home.x1)<1e-12);
+    const placed=[],obst=named.map(p=>[p.x-5,p.y-5,p.x+5,p.y+5]);
     let mx=0,my=0,meBox=null;if(me){mx=X(me.x);my=Y(me.y);meBox=[mx-10,my-10,mx+10,my+10];obst.push(meBox)}
     const hit=(b,list)=>list.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
     const inside=b=>b[0]>=m.l+1&&b[2]<=W-m.r&&b[1]>=0&&b[3]<=H-m.b;
@@ -604,22 +780,24 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
       const h=13,c=[[x+r,y-h/2],[x-r-w,y-h/2],[x-w/2,y-r-h],[x-w/2,y+r],[x+r*.8,y-r*.8-h],[x+r*.8,y+r*.8],[x-r*.8-w,y-r*.8-h],[x-r*.8-w,y+r*.8]];
       for(const[bx,by]of c){const b=[bx-1,by-1,bx+w+1,by+h+1];if(inside(b)&&!hit(b,placed)&&!hit(b,obst.filter(o=>o!==own))){placed.push(b);return[bx,by+h-3]}}
       return null}
-    let meLab='';
-    if(me){const s=T('You','Vous'),w=textW(s)+4,p=place(mx,my,w,13,meBox);
-      if(p)meLab=`<text class="me" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}">${esc(s)}</text>`}
-    /* label the ones nearest him first, then outward */
-    let order=named.map((p,i)=>i).sort((a,b)=>me?Math.hypot(named[a].x-mx,named[a].y-my)-Math.hypot(named[b].x-mx,named[b].y-my):0);
-    if(opts.maxLabels)order=order.slice(0,opts.maxLabels);
-    const labs=[];order.forEach(i=>{const p=named[i],w=textW(nice(p.r.pop)),q=place(p.x,p.y,w,cloud?3:6,cloud?null:obst[i]);if(q)labs.push(`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(nice(p.r.pop))}</text>`)});
+    const meIn=me&&inV(mx,my);let meLab='';
+    if(meIn){const s=T('You','Vous'),w=textW(s)+4,p=place(mx,my,w,13,meBox);if(p)meLab=`<text class="me" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}">${esc(s)}</text>`}
+    /* only the groups nearest the person are named at first; looking closer names more */
+    const maxL=Math.round(Math.min(40,(W<500?4:6)*(atHome?1:Math.max(1,zoom/ (Math.min((F.x1-F.x0)/(home.x1-home.x0),(F.y1-F.y0)/(home.y1-home.y0))||1)))));
+    let order=named.map((p,i)=>i).sort((a,b)=>me?Math.hypot(named[a].x-mx,named[a].y-my)-Math.hypot(named[b].x-mx,named[b].y-my):0).slice(0,maxL);
+    const labs=[];order.forEach(i=>{const p=named[i],w=textW(nice(p.r.pop)),q=place(p.x,p.y,w,7,obst[i]);if(q)labs.push(`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${esc(nice(p.r.pop))}</text>`)});
     const fillOf=pop=>{const f=FAM.find(f=>f[0].test(pop));return f?cv(f[1]):'var(--mu)'};
-    const A=ax[0]||'PC1',B=ax[1]||'PC2';
-    const dotsS=cloud?refs.map(r=>`<circle cx="${X(r.x).toFixed(1)}" cy="${Y(r.y).toFixed(1)}" r="2" fill="${fillOf(r.pop||'')}" fill-opacity=".55"/>`).join('')
+    const vx=i=>num((ve||[])[i])&&ve[i]>0?` (${pct(ve[i]<1?ve[i]*100:ve[i],1)})`:'',A=(ax[0]||'PC1')+vx(0),B=(ax[1]||'PC2')+vx(1);
+    const vis=refs.filter(r=>inV(X(r.x),Y(r.y))),big=named.length>80;
+    const dotsS=cloud?vis.map(r=>`<circle cx="${X(r.x).toFixed(1)}" cy="${Y(r.y).toFixed(1)}" r="${zoom>3?3:2}" fill="${fillOf(r.pop||'')}" fill-opacity=".55"/>`).join('')
       :named.map(p=>{const t=tip(`<b>${esc(String(p.r.pop).replace(/_/g,' '))}</b>${num(p.r.bp)?`<span>${esc(ago(p.r.bp))}</span>`:''}<span>${esc(A+': '+fmt(p.r.x,4))}</span><span>${esc(B+': '+fmt(p.r.y,4))}</span>`);
-        return`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${named.length>80?3:4}" fill="${fillOf(p.r.pop)}" fill-opacity=".8" stroke="var(--g)" stroke-width="${named.length>80?1:2}" data-t="${t}"/>`}).join('');
-    const meS=me?`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="13" fill="var(--acs)" stroke="var(--ac)" stroke-opacity=".5" stroke-width="1"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="6" fill="var(--ac)" stroke="var(--g)" stroke-width="2" data-t="${tip(`<b>${esc(T('You','Vous'))}</b><span>${esc(A+': '+fmt(me.x,4))}</span><span>${esc(B+': '+fmt(me.y,4))}</span>`)}"/>`:'';
+        return`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${big?3:4}" fill="${fillOf(p.r.pop)}" fill-opacity=".8" stroke="var(--g)" stroke-width="${big?1:2}" data-t="${t}"/>`}).join('');
+    const cenS=cloud?named.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="none" stroke="var(--tx)" stroke-opacity=".55" data-t="${tip(`<b>${esc(nice(p.r.pop))}</b><span>${esc(T('centre of the group','centre du groupe'))}</span>`)}"/>`).join(''):'';
+    const meS=meIn?`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="13" fill="var(--acs)" stroke="var(--ac)" stroke-opacity=".5" stroke-width="1"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="6" fill="var(--ac)" stroke="var(--g)" stroke-width="2" data-t="${tip(`<b>${esc(T('You','Vous'))}</b><span>${esc(A+': '+fmt(me.x,4))}</span><span>${esc(B+': '+fmt(me.y,4))}</span>`)}"/>`:'';
     const frame=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ln2)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ln2)"/>`;
     const titles=`<text x="${W-m.r}" y="${H-6}" text-anchor="end">${esc(A)}</text><text transform="translate(${m.l-8} ${m.t}) rotate(-90)" text-anchor="end">${esc(B)}</text>`;
-    box.querySelector('.plot').innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">${frame}${titles}${dotsS}${labs.join('')}${meS}${meLab}</svg>`;
+    box.querySelector('.plot').innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">${frame}${titles}${dotsS}${cenS}${labs.join('')}${meS}${meLab}</svg>`;
+    const hb=box.querySelector('[data-z="home"]');if(hb)hb.disabled=atHome;
   }
 
   /* ---------- shared item renderers ---------- */
@@ -637,13 +815,29 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
   }
   const traitList=(items,n)=>items.length?capped('<ul class="dna-traits"','</ul>',items.map(traitLi),n||40):'';
   /* a polygenic score on its 0 to 100 line; the shaded band is the middle half of people */
-  function prsLi(p){
-    const v=Math.max(0,Math.min(100,p.percentile)),sub=[p.n_snps?T(fmt(p.n_snps)+' markers',fmt(p.n_snps)+' marqueurs'):'',p.source||p.basis||''].filter(Boolean).join(', ');
-    const lb=T(`${ord(v)} percentile`,`${ord(v)} centile`),name=itemName(p);
-    return`<li${fa(p.confidence)}><div class="dna-pp"><h4>${esc(name)}${dots(p.confidence)}${sub?`<small>${esc(sub)}</small>`:''}</h4><div class="dna-track" role="img" aria-label="${esc(name+': '+lb)}"><span class="mid" style="left:25%;width:50%"></span><span class="ln"></span>${[0,50,100].map(t=>`<span class="tk" style="left:${t}%">${t}</span>`).join('')}<span class="dot" style="left:${v}%"></span><span class="val" style="left:${Math.min(90,Math.max(10,v))}%">${esc(lb)}</span></div></div></li>`;
+  /* what the two ends of a score mean, in the words of that score; better: which side is the healthier one, when there is one */
+  const RISK=/disease|diabet|cancer|carcinoma|melanoma|alzheim|dementia|stroke|fibrillation|hypertens|asthma|arthritis|gout|coronary|heart|kidney|psoria|c(o)?eliac|crohn|colitis|lupus|multiple sclerosis|parkinson|osteopor|glaucoma|macular|thrombo|embolism|aneurysm|cirrhosis|fatty liver|obesity/i;
+  const MINDRX=/depress|schizo|bipolar|disorder|adhd|autis|anxiety|neurotic|insomnia|anorexia|ptsd/i;
+  function ends(name,kind){const n=String(name||'');
+    if(/height/i.test(n))return[T('Shorter','Plus petit'),T('Taller','Plus grand'),''];
+    if(/\bhdl\b/i.test(n))return[T('Lower levels','Taux plus bas'),T('Higher levels','Taux plus élevés'),'high'];
+    if(/\bldl\b|cholesterol|triglycer|lipoprotein|lp\(a\)/i.test(n))return[T('Lower levels','Taux plus bas'),T('Higher levels','Taux plus élevés'),'low'];
+    if(/blood pressure/i.test(n))return[T('Lower blood pressure','Tension plus basse'),T('Higher blood pressure','Tension plus haute'),'low'];
+    if(/bmi|body mass|weight/i.test(n)&&!/birth/i.test(n))return[T('Lighter build','Corpulence plus légère'),T('Heavier build','Corpulence plus forte'),''];
+    if(/longevity|lifespan|parental age at death/i.test(n))return[T('Shorter-lived','Vie plus courte'),T('Longer-lived','Vie plus longue'),'high'];
+    if(kind!=='mind'&&!MINDRX.test(n)&&RISK.test(n))return[T('Lower risk','Risque plus bas'),T('Higher risk','Risque plus élevé'),'low'];
+    return[T('Lower genetic tendency','Tendance génétique plus faible'),T('Higher genetic tendency','Tendance génétique plus forte'),''];}
+  function prsLi(p,kind){
+    const v=Math.max(0,Math.min(100,p.percentile)),r=Math.round(v),name=itemName(p),[lo,hi,better]=ends(name,kind);
+    const ref=/eur|europ/i.test(String(p.reference||p.result||'European'))?T('people of European ancestry','personnes d’ascendance européenne'):T('people in the reference group','personnes du groupe de référence');
+    const say=v>=55?T(`Higher than about ${r} of 100 ${ref}.`,`Plus élevé que chez environ ${r} ${ref} sur 100.`):v<=45?T(`Lower than about ${100-r} of 100 ${ref}.`,`Plus bas que chez environ ${100-r} ${ref} sur 100.`):T(`Typical: near the middle of 100 ${ref}.`,`Typique : vers le milieu de 100 ${ref}.`);
+    const side=better==='low'?T('For this score, lower is the healthier side.','Pour ce score, plus bas est le côté le plus favorable.'):better==='high'?T('For this score, higher is the healthier side.','Pour ce score, plus haut est le côté le plus favorable.'):'';
+    const tech=[T(`${ord(v)} percentile`,`${ord(v)} centile`),p.n_snps?T(fmt(p.n_snps)+' markers',fmt(p.n_snps)+' marqueurs'):'',p.source||p.basis||'',p.pgs_id&&p.pgs_id!==p.source?p.pgs_id:''].filter(Boolean).join(', ');
+    return`<li${fa(p.confidence)}><div class="dna-pp"><div><h4>${esc(name)}${dots(p.confidence)}</h4><p class="dna-psay">${esc(say)}${side?` <span>${esc(side)}</span>`:''}</p><p class="dna-tech">${esc(tech)}</p></div>
+<div class="dna-track" role="img" aria-label="${esc(name+': '+say+' '+side)}"><span class="mid" style="left:25%;width:50%"></span><span class="typ">${esc(T('Typical','Typique'))}</span><span class="ln"></span><span class="dot" style="left:${v}%"></span><span class="end l">${esc(lo)}</span><span class="end r">${esc(hi)}</span></div></div></li>`;
   }
-  const prsList=(items,n)=>items.length?capped('<ul class="dna-prs"','</ul>',items.map(prsLi),n||24):'';
-  const PRSNOTE=()=>T('Many small effects added up and placed among 100 people of similar ancestry. The shaded band is the middle half.','De nombreux petits effets additionnés, situés parmi 100 personnes d’ascendance proche. La bande grisée est la moitié centrale.');
+  const prsList=(items,n,kind)=>items.length?capped('<ul class="dna-prs"','</ul>',items.map(x=>prsLi(x,kind)),n||24):'';
+  const PRSNOTE=()=>T('Each score adds up many small genetic effects and places you among 100 people of similar ancestry. The shaded middle is where half of people fall.','Chaque score additionne de nombreux petits effets génétiques et vous situe parmi 100 personnes d’ascendance proche. Le milieu grisé est l’endroit où se trouve la moitié des gens.');
   /* names with a share of closeness: [{name,sub,w}] */
   const rank=(items,n)=>capped('<ol class="dna-rank"','</ol>',items.map(x=>`<li${fa(x.c)}><span>${esc(x.name)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</span>${num(x.w)?`<span class="br" aria-hidden="true"><i style="width:${Math.max(3,Math.min(100,x.w*100)).toFixed(1)}%"></i></span>`:'<span></span>'}</li>`),n||8);
   function dateText(s){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s));const t=m?new Date(+m[1],m[2]-1,+m[3]).getTime():Date.parse(s);return isFinite(t)?new Date(t).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}):String(s)}
@@ -651,16 +845,16 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
   /* ---------- the sections ---------- */
   const SEC={ancestry:'anc',roots:'ro',lineages:'lin',structure:'str',traits:'tr',blood:'bl',health:'he',medicines:'rx',pharmacogenomics:'rx',mind:'mi',reconstructed:'rc',speculative:'sp',methods:'me'};
   function secOpening(d,chroms){
-    const m=obj(d.meta)||{},name=m.name||(typeof P!=='undefined'&&P&&P.get&&P.get(1)&&P.get(1).name)||'David';
+    const m=obj(d.meta)||{},name=whose;
     let stat='';
     if(num(m.snps))stat=`<div class="dna-stat"><b>${esc(fmt(m.snps))}</b><span>${esc(num(m.call_rate)?T(`places in your DNA were read, ${rate(m.call_rate)} of them cleanly.`,`positions de votre ADN ont été lues, dont ${rate(m.call_rate)} sans erreur.`):T('places in your DNA were read.','positions de votre ADN ont été lues.'))}</span></div>`;
     else{const f=partsOf(d.ancestry&&d.ancestry.admixture&&d.ancestry.admixture.fine,famHex);if(f.length)stat=`<div class="dna-stat"><b>${esc(String(f.length))}</b><span>${esc(T('populations can be read in your DNA.','populations se lisent dans votre ADN.'))}</span></div>`}
     const bits=[m.chip,m.generated?T('prepared ','préparé le ')+dateText(m.generated):''].filter(Boolean);
     const hl=arr(d.highlights).filter(h=>h&&(h.title||h.text));
-    return`<section class="dna-sec dna-hero" id="dna-op" aria-labelledby="dna-op-h"><p class="dna-who">${esc(name)}</p><h1 id="dna-op-h" tabindex="-1">${esc(T('Your genome','Votre génome'))}</h1>
+    return`<section class="dna-sec dna-hero" id="dna-op" aria-labelledby="dna-op-h"><p class="dna-who">${esc(name)}</p><h1 id="dna-op-h" tabindex="-1">${esc(title())}</h1>
 ${karyoMini(chroms)}${stat}${bits.length?`<p class="dna-meta">${esc(bits.join(', '))}</p>`:''}${m.chip?`<p class="dna-meta dna-chip" style="max-width:62ch;opacity:.75;font-size:12.5px;line-height:1.5">${esc(chipNote(m))}</p>`:''}
 ${hl.length?grp(T('What stands out','Ce qui ressort'),`<ul class="dna-hl">${hl.map(h=>{const s=SEC[String(h.section||'').toLowerCase()];
-  return`<li${fa(h.confidence)}><div><h4>${esc(h.title||'')}</h4>${dots(h.confidence)}</div><div>${h.text?`<p>${esc(h.text)}</p>`:''}${s&&present[s]?`<button type="button" class="dna-link" data-go="dna-${s}">${esc(T('Read more in ','Lire la suite : ')+secName(s))}</button>`:''}</div></li>`}).join('')}</ul>`):''}</section>`;
+  return`<li${fa(h.confidence)}><div><h4>${esc(h.title||'')}</h4>${dots(h.confidence)}</div><div>${h.text?`<p>${esc(other?theirs(String(h.text)):h.text)}</p>`:''}${s&&present[s]?`<button type="button" class="dna-link" data-go="dna-${s}">${esc(T('Read more in ','Lire la suite : ')+secName(s))}</button>`:''}</div></li>`}).join('')}</ul>`):''}</section>`;
   }
 
   const REFPOP={GBR:['British','Britanniques'],French:['French','Français'],CHB:['Han Chinese','Chinois han'],YRI:['Yoruba','Yoroubas'],CEU:['Northwest Europeans','Européens du Nord-Ouest']};
@@ -671,15 +865,18 @@ ${hl.length?grp(T('What stands out','Ce qui ressort'),`<ul class="dna-hl">${hl.m
       let b='';
       if(broad.length)b+=`<div class="dna-fig"${fa()}><p class="dna-seglab">${esc(T('Broad regions','Grandes régions'))}</p>${segBar(broad,{name:T('Broad regions','Grandes régions')})}${legend(broad,1)}</div>`;
       if(fine.length)b+=`<div class="dna-fig"${fa()}><p class="dna-seglab">${esc(T('Finer populations','Populations plus fines'))}</p>${segBar(fine,{name:T('Finer populations','Populations plus fines')})}${legend(fine,1)}</div>`;
+      const stt=arr(ad.fine_selftest).filter(x=>x&&x.group),sn=obj(ad.snps)||{};
+      if(stt.length)b+=`<p class="dna-cap"${fa()}>${esc(T(`Check: a reference person left out of the comparison is placed mostly in their own group ${pct(stt.filter(x=>x.top===x.group).length/stt.length*100)} of the time.`,`Contrôle : une personne de référence retirée de la comparaison est placée surtout dans son propre groupe ${pct(stt.filter(x=>x.top===x.group).length/stt.length*100)} du temps.`))}</p>`;
+      if(num(sn.broad)||num(sn.fine))b+=`<p class="dna-cap">${esc([num(sn.broad)?T(`Broad regions compared on ${fmt(sn.broad)} markers`,`Grandes régions comparées sur ${fmt(sn.broad)} marqueurs`):'',num(sn.fine)?T(`finer populations on ${fmt(sn.fine)}`,`populations plus fines sur ${fmt(sn.fine)}`):''].filter(Boolean).join(', ')+'.')}</p>`;
       if(broad.concat(fine).some(p=>p.ci))b+=`<p class="dna-cap">${esc(T('The small figures after each share are its 95% range.','Les petits chiffres après chaque part donnent son intervalle à 95 %.'))}</p>`;
-      h+=grp(T('Where your DNA resembles','À quoi ressemble votre ADN'),b,T('Your genome compared with reference groups of people living today.','Votre génome comparé à des groupes de référence actuels.'));
+      h+=grp(G('resemble'),b,T('Your genome compared with reference groups of people living today.','Votre génome comparé à des groupes de référence actuels.'));
     }
     const calcs=arr(a.calculators).filter(c=>c&&partsOf(c.components,()=>'').length);
     if(calcs.length){
       const rows=calcs.map(c=>{const ps=partsOf(c.components,()=>''),col=distinct(ps.map(p=>p.label));ps.forEach(p=>p.hex=col[p.label]);
         const top=ps.slice(0,3).map(p=>`<span>${sw(cv(p.hex))}${esc(p.label.replace(/_/g,' '))} ${esc(pct(p.v))}</span>`).join('');
         return`<div${fa()}><dt>${esc(c.name||c.model||'')}${num(c.k)?`<small>${esc(T(c.k+' groups',c.k+' groupes'))}</small>`:''}</dt><dd>${segBar(ps.map(p=>({...p,label:p.label.replace(/_/g,' ')})),{thin:1,name:c.name||''})}<p>${top}</p></dd></div>`});
-      h+=grp(T('The calculators, side by side','Les calculateurs, côte à côte'),capped('<dl class="dna-calc"','</dl>',rows,6),T('Each public calculator splits the world its own way, so their labels differ; the shape is what to compare.','Chaque calculateur public découpe le monde à sa façon ; comparez la forme plutôt que les noms.'));
+      h+=grp(G('calc'),capped('<dl class="dna-calc"','</dl>',rows,6),T('Each public calculator splits the world its own way, so their labels differ; the shape is what to compare.','Chaque calculateur public découpe le monde à sa façon ; comparez la forme plutôt que les noms.'));
     }
     const pt=obj(a.painting)||{};
     if(chroms.length){
@@ -687,10 +884,10 @@ ${hl.length?grp(T('What stands out','Ce qui ressort'),`<ul class="dna-hl">${hl.m
       const dt=Object.entries(obj(pt.admixture_dating)||obj((obj(d.roots)||{}).admixture_dates)||{}).filter(([k,v])=>obj(v)&&num(v.generations));
       if(dt.length)b+=`<h4 class="dna-h4">${esc(T('When each ancestry joined your family','Quand chaque ascendance a rejoint votre famille'))}</h4><dl class="dna-eras">${dt.map(([k,v])=>
         `<div${fa()}><dt>${sw(famVar(k))}${esc(k)}</dt><dd>${esc(T(`About ${fmt(v.generations,0)} generations ago`,`Il y a environ ${fmt(v.generations,0)} générations`)+(num(v.approx_year)?T(`, around ${v.approx_year}`,`, vers ${v.approx_year}`):'')+(num(v.tracts_over_1cM)?T(`. Read from ${v.tracts_over_1cM} stretches`,`. Lu sur ${v.tracts_over_1cM} portions`)+(num(v.mean_tract_cm)?T(` averaging ${fmt(v.mean_tract_cm,1)} cM`,` de ${fmt(v.mean_tract_cm,1)} cM en moyenne`):''):'')+'.')}</dd></div>`).join('')}</dl>`;
-      h+=grp(T('Your chromosomes, painted','Vos chromosomes, peints'),b,T('Every stretch of your chromosomes, coloured by the population it most resembles.','Chaque portion de vos chromosomes, colorée selon la population qu’elle rappelle le plus.'));
+      h+=grp(G('paint'),b,T('Every stretch of your chromosomes, coloured by the population it most resembles.','Chaque portion de vos chromosomes, colorée selon la population qu’elle rappelle le plus.'));
     }
     const pca=obj(a.pca)||{},p1=pcaFig(pca),p2=pcaFig(pca.world);
-    if(p1||p2)h+=grp(T('On the map of peoples','Sur la carte des peuples'),(p1?`<h4 class="dna-h4">${esc(str(pca.name)||T('Europe and its neighbours','L’Europe et ses voisins'))}</h4>${p1}`:'')+(p2?`<h4 class="dna-h4">${esc(T('The whole world','Le monde entier'))}</h4>${p2}`:''),
+    if(p1||p2)h+=grp(G('pca'),(p1?`<h4 class="dna-h4">${esc(str(pca.name)||T('Europe and its neighbours','L’Europe et ses voisins'))}</h4>${p1}`:'')+(p2?`<h4 class="dna-h4">${esc(T('The whole world','Le monde entier'))}</h4>${p2}`:''),
       T('Maps of genetic similarity: each dot is a person from a reference population, and you are the gold point. Closer means more alike.','Des cartes de la ressemblance génétique : chaque point est une personne d’une population de référence, et vous êtes le point doré. Plus c’est proche, plus c’est semblable.'));
     const an=obj(a.ancient);
     if(an){const SENT={WHG:[T('Western hunter-gatherers','Chasseurs-cueilleurs de l’Ouest'),T('lived in Europe after the last Ice Age.','vivaient en Europe après la dernière glaciation.')],
@@ -705,7 +902,7 @@ ${hl.length?grp(T('What stands out','Ce qui ressort'),`<ul class="dna-hl">${hl.m
         const ctx=Object.entries(obj(oth.reference_context_qpadm)||{}).filter(([k,v])=>obj(v)&&['WHG','EEF','Steppe'].every(x=>num(v[x])&&v[x]>=-2&&v[x]<=102)&&three(v).length);
         if(ctx.length)b+=`<h4 class="dna-h4">${esc(T('The same three, in other peoples','Les trois mêmes, chez d’autres peuples'))}</h4><dl class="dna-calc">${ctx.map(([k,v])=>{const ps=three(v);
           return`<div${fa()}><dt>${esc(REFPOP[k]?T(REFPOP[k][0],REFPOP[k][1]):k)}</dt><dd>${segBar(ps,{thin:1,name:k})}<p>${ps.map(p=>`<span>${sw(cv(p.hex))}${esc(p.label)} ${esc(pct(p.v))}</span>`).join('')}</p></dd></div>`}).join('')}</dl>`;
-        h+=grp(T('Three ancient peoples','Trois peuples anciens'),b,T('Nearly every European is a blend of the same three ancestral groups, in different amounts.','Presque tous les Européens mêlent les trois mêmes groupes ancestraux, en proportions diverses.'))}}
+        h+=grp(G('three'),b,T('Nearly every European is a blend of the same three ancestral groups, in different amounts.','Presque tous les Européens mêlent les trois mêmes groupes ancestraux, en proportions diverses.'))}}
     h+=neanderthal(a,obj(d.archaic)||{});
     return h;
   }
@@ -720,12 +917,12 @@ ${[[d0,'start',8],[lo,'middle',X(lo)],[hi,'middle',X(hi)],[d1,'end',W-8]].map(([
     b+=figs([[sc.neanderthal_segment_count,T('Neanderthal stretches found','portions néandertaliennes trouvées')],[sc.neanderthal_segment_total_mb,T('their total length','leur longueur totale'),'Mb'],[num(sc.nean_allele_copies)?sc.nean_allele_copies:ac.my_count,T('Neanderthal variants carried','variants néandertaliens portés')],[sc.den_allele_copies,T('Denisovan variants carried','variants dénisoviens portés')]]);
     const segs=arr(sc.neanderthal_segments).filter(s=>s&&s.chr!=null&&num(s.start)&&num(s.end));
     if(segs.length){const two=segs.some(s=>s.hap===1);
-      b+=`<figure class="dna-fig"${fa()}><div class="dna-paint" role="img" aria-label="${esc(T(`${segs.length} Neanderthal stretches across your chromosomes`,`${segs.length} portions néandertaliennes sur vos chromosomes`))}">${mbRows(segs.map(s=>({chr:chrKey(s.chr),a:s.start/1e6,b:s.end/1e6,row:two?(s.hap||0):0,
+      b+=`<figure class="dna-fig"${fa()}><div class="dna-paint" role="group" aria-label="${esc(T(`${segs.length} Neanderthal stretches across your chromosomes`,`${segs.length} portions néandertaliennes sur vos chromosomes`))}">${mbRows(segs.map(s=>({chr:chrKey(s.chr),a:s.start/1e6,b:s.end/1e6,row:two?(s.hap||0):0,
         t:tip(`<b>${esc(T('Neanderthal stretch','Portion néandertalienne'))}</b><span>${esc(cap1(chrName(chrKey(s.chr))))}</span><span>${esc(mbText(s.start/1e6,s.end/1e6))}</span>${num(s.archaic_alleles)?`<span>${esc(T(s.archaic_alleles+' Neanderthal variants',s.archaic_alleles+' variants néandertaliens'))}</span>`:''}`)})),'var(--ac)',two?2:1)}</div>
 <figcaption class="dna-cap">${esc(T('Gold marks are the stretches of your chromosomes inherited from Neanderthals.','Les marques dorées sont les portions de vos chromosomes héritées de Néandertal.'))}</figcaption></figure>`}
     const named=arr(ar.named_alleles).filter(tested).filter(t=>!isSpec(t));
     if(named.length)b+=`<h4 class="dna-h4">${esc(T('Named Neanderthal variants','Variants néandertaliens connus'))}</h4>${traitList(named)}`;
-    return grp(T('Neanderthal','Néandertal'),b);
+    return grp(G('nean'),b);
   }
 
   const MODEL={modern_reference_groups:['As a mix of peoples living today','Comme un mélange de peuples actuels'],WHG_EEF_Steppe:['Hunter-gatherers, farmers and herders','Chasseurs-cueilleurs, agriculteurs et pasteurs'],deep_5way:['Five deep sources','Cinq sources profondes']};
@@ -735,11 +932,11 @@ ${[[d0,'start',8],[lo,'middle',X(lo)],[hi,'middle',X(hi)],[d1,'end',W-8]].map(([
     const na=arr(g.nearest_ancient).filter(x=>x&&x.pop),nm=arr(g.nearest_modern).filter(x=>x&&x.pop);
     const near=list=>{const d0=Math.min(...list.map(x=>num(x.distance)?x.distance:Infinity));return list.map(x=>({name:nice(x.pop),sub:when(x),w:num(x.distance)&&x.distance>0&&isFinite(d0)?d0/x.distance:num(x.distance)?1:null}))};
     const mc=arr(g.my_coordinates),ap=pcaFig({axes:['PC1','PC2'],refs:arr(g.ancient_pca_points),me:num(mc[0])&&num(mc[1])?{x:mc[0],y:mc[1]}:null},{maxLabels:18});
-    if(na.length||ap)h+=grp(T('The ancient peoples you resemble most','Les peuples anciens qui vous ressemblent le plus'),(na.length?rank(near(na),8):'')+(ap?`<h4 class="dna-h4">${esc(T('You among ancient populations','Vous parmi les populations anciennes'))}</h4>${ap}`:''),
+    if(na.length||ap)h+=grp(G('nanc'),(na.length?rank(near(na),8):'')+(ap?`<h4 class="dna-h4">${esc(T('You among ancient populations','Vous parmi les populations anciennes'))}</h4>${ap}`:''),
       T('Your DNA placed among people whose remains were sequenced. The longer the bar, the closer the match.','Votre ADN situé parmi des personnes dont les restes ont été séquencés. Plus la barre est longue, plus la ressemblance est forte.'));
-    if(nm.length)h+=grp(T('The living peoples you resemble most','Les peuples actuels qui vous ressemblent le plus'),rank(near(nm),8));
+    if(nm.length)h+=grp(G('nmod'),rank(near(nm),8));
     const models=Object.entries(obj(g.models)||{}).filter(([k,v])=>obj(v)&&arr(v.sources).length);
-    if(models.length)h+=grp(T('You as a mix of ancient peoples','Vous, en mélange de peuples anciens'),`<dl class="dna-calc">${models.map(([k,v])=>{
+    if(models.length)h+=grp(G('models'),`<dl class="dna-calc">${models.map(([k,v])=>{
       const ps=arr(v.sources).map(s=>Array.isArray(s)?{label:String(s[0]),v:+s[1]}:obj(s)?{label:String(s.name||s.pop||''),v:+(s.pct||s.weight||0)}:null).filter(p=>p&&num(p.v)&&p.v>0).sort((a,b)=>b.v-a.v);
       if(!ps.length)return'';const col=distinct(ps.map(p=>p.label));ps.forEach(p=>{p.hex=col[p.label];p.label=p.label.replace(/_/g,' ')});
       const nmK=MODEL[k]?T(MODEL[k][0],MODEL[k][1]):lab(k.replace(/^best_/,'').replace(/_sources$/,''));
@@ -750,16 +947,16 @@ ${[[d0,'start',8],[lo,'middle',X(lo)],[hi,'middle',X(hi)],[d1,'end',W-8]].map(([
       const f0=list=>Math.max(...list.map(x=>num(x.f3)?x.f3:0));
       if(cg.length){const m=f0(cg);b+=`<h4 class="dna-h4">${esc(T('Closest groups of any era','Groupes les plus proches, toutes époques'))}</h4>${rank(cg.map(x=>({name:nice(x.group),sub:when(x),w:m&&num(x.f3)?Math.pow(x.f3/m,8):null})),8)}`}
       if(ci.length)b+=`<h4 class="dna-h4">${esc(T('Closest single people','Personnes les plus proches'))}</h4>${table([T('Who','Qui'),T('Where','Où'),T('When','Quand')],ci.map(x=>({cells:[esc(nice(x.group||x.id))+(x.id&&x.group?`<small>${esc(x.id)}</small>`:''),esc([x.locality,x.country].filter(v=>v&&v!=='..'&&v!=='nan').join(', ')),esc(x.approx_date||(num(x.date_bp)?ago(x.date_bp):''))+(x.era?`<small>${esc(x.era)}</small>`:'')]})),8)}`;
-      h+=grp(T('Era by era','Époque par époque'),b,T('The ancient groups that share the most with you in each period.','Les groupes anciens qui partagent le plus avec vous à chaque période.'))}
+      h+=grp(G('eras'),b,T('The ancient groups that share the most with you in each period.','Les groupes anciens qui partagent le plus avec vous à chaque période.'))}
     const sel=arr(r.selection).filter(s=>s&&s.name),got=sel.filter(s=>s.carried&&!isSpec(s)),not=sel.filter(s=>!s.carried);
-    if(got.length||not.length)h+=grp(T('What your ancestors survived','Ce à quoi vos ancêtres ont survécu'),traitList(got.map(s=>({...s,result:s.story||'',story:''})))+(not.length?`<p class="dna-note" style="margin-top:16px"${fa()}>${esc(T('Not carried: ','Non portés : ')+not.map(s=>s.name).join(', ')+'.')}</p>`:''),
+    if(got.length||not.length)h+=grp(G('sel'),traitList(got.map(s=>({...s,result:s.story||'',story:''})))+(not.length?`<p class="dna-note" style="margin-top:16px"${fa()}>${esc(T('Not carried: ','Non portés : ')+not.map(s=>s.name).join(', ')+'.')}</p>`:''),
       T('Variants that spread because they helped people live through famine, disease or a new diet, and that you carry.','Des variants qui se sont répandus parce qu’ils aidaient à traverser famines, maladies ou nouveaux régimes, et que vous portez.'));
     return h;
   }
 
   function secLineages(d){
     const l=obj(d.lineages)||{},hc=obj((obj(d.roots)||{}).haplogroup_ancient_carriers)||obj(l.ancient_carriers)||{};
-    const one=(x,title,story)=>{if(!obj(x)||!(x.haplogroup||arr(x.path).length))return'';const p=arr(x.path).filter(n=>n&&(n.name||n.snp));
+    const one=(x,title,story,tech)=>{if(!obj(x)||!(x.haplogroup||arr(x.path).length))return'';const p=arr(x.path).filter(n=>n&&(n.name||n.snp));
       const q=num(x.quality)?`<p class="dna-note">${esc(T('Match quality ','Qualité de la correspondance : ')+pct(x.quality>1?x.quality:x.quality*100))}</p>`:'';
       const node=(n,i)=>{const last=i===p.length-1,yr=num(n.tmrca_ybp)?n.tmrca_ybp:null;
         return`<li${last?' class="me"':''}><span class="nm">${esc(n.name||n.snp)}</span>${n.snp&&n.name?`<span class="snp">${esc(String(n.snp).split(',').slice(0,3).join(', '))}</span>`:''}<span class="age">${esc([last?T('Your branch','Votre branche'):'',yr!=null?(last?T('shared ancestor ','ancêtre commun ')+ago(yr):cap1(ago(yr))):num(n.formed_ybp)?T('formed ','formée ')+ago(n.formed_ybp):''].filter(Boolean).join(', '))}</span></li>`};
@@ -769,17 +966,19 @@ ${[[d0,'start',8],[lo,'middle',X(lo)],[hi,'middle',X(hi)],[d1,'end',W-8]].map(([
         tl=`${btn}<ol class="dna-tl" id="${id}" aria-label="${esc(title+T(', from the root to your branch',', de la racine à votre branche'))}">${items.join('')}</ol>`}
       const st=arr(story).concat(arr(x.story)).filter(str).filter((s,i,a)=>a.indexOf(s)===i);
       const alt=arr(x.alternatives).filter(a=>a&&a.haplogroup).slice(0,4);
-      return`<div${fa(x.confidence)}><h3>${esc(title)}</h3><p class="dna-hg">${esc(x.haplogroup||'')}</p>${x.haplogroup_long&&x.haplogroup_long!==x.haplogroup?`<p class="dna-hgl">${esc(x.haplogroup_long)}</p>`:''}${q}${tl}
+      const mk=v=>Array.isArray(v)?v.filter(Boolean).join(' '):str(v),fd=mk(x.found)||mk(x.derived_snps),ms=mk(x.missing),mid=nid('g');
+      const marks=fd||ms?`<div${fa()}><button type="button" class="dna-tgl" aria-expanded="false" aria-controls="${mid}" data-show="${mid}" data-lbl="keep">${esc(T('Markers read on this line','Marqueurs lus sur cette lignée'))}</button><div class="dna-gt" id="${mid}" hidden>${fd?`<p style="margin:0">${esc(T('Found: ','Trouvés : '))}<code style="white-space:normal">${esc(fd)}</code></p>`:''}${ms?`<p>${esc(T('Expected but not found: ','Attendus mais absents : '))}<code style="white-space:normal">${esc(ms)}</code></p>`:''}</div></div>`:'';
+      return`<div${fa(x.confidence)}><h3>${esc(title)}</h3>${techLine(tech,'haplo')}<p class="dna-hg">${esc(x.haplogroup||'')}</p>${x.haplogroup_long&&x.haplogroup_long!==x.haplogroup?`<p class="dna-hgl">${esc(x.haplogroup_long)}</p>`:''}${q}${tl}
 ${st.length?`<ul class="dna-story">${st.map(s=>{const i=s.indexOf(': ');return`<li>${i>0?`<b>${esc(s.slice(0,i))}.</b> ${esc(s.slice(i+2))}`:esc(s)}</li>`}).join('')}</ul>`:''}
-${alt.length?`<p class="dna-note">${esc(T('Next closest: ','Les plus proches ensuite : ')+alt.map(a=>a.haplogroup+(num(a.quality)?` (${pct(a.quality>1?a.quality:a.quality*100)})`:'')).join(', '))}</p>`:''}</div>`};
+${alt.length?`<p class="dna-note">${esc(T('Next closest: ','Les plus proches ensuite : ')+alt.map(a=>a.haplogroup+(num(a.quality)?` (${pct(a.quality>1?a.quality:a.quality*100)})`:'')).join(', '))}</p>`:''}${marks}</div>`};
     const r=obj(d.roots)||{};
-    const y=one(l.y,T('Your father’s line (Y)','La lignée de votre père (Y)'),r.y_story),mt=one(l.mt,T('Your mother’s line (mtDNA)','La lignée de votre mère (ADNmt)'),r.mt_story);
+    const y=one(l.y,T('Your father’s line','La lignée de votre père'),r.y_story,T('Y-DNA haplogroup','Haplogroupe ADN-Y')),mt=one(l.mt,T('Your mother’s line','La lignée de votre mère'),r.mt_story,T('mtDNA haplogroup','Haplogroupe ADNmt'));
     let h='';
     if(y||mt)h+=`<div class="dna-grp" data-h=""><div class="dna-lin">${y}${mt}</div><p class="dna-cap" style="margin-top:20px">${esc(T('Steps are shown in order, not to scale; each age is when that branch’s last common ancestor lived.','Les étapes sont dans l’ordre, pas à l’échelle ; chaque âge indique quand vivait le dernier ancêtre commun de la branche.'))}</p></div>`;
     const car=(list,key)=>table([T('Who','Qui'),T('Where','Où'),T('When','Quand'),T('Branch','Branche')],arr(list).filter(x=>x&&(x.group||x.id)).map(x=>({cells:[esc(nice(x.group||x.id))+(x.id&&x.group?`<small>${esc(x.id)}</small>`:''),esc([x.locality,x.country].filter(v=>v&&v!=='..'&&v!=='nan').join(', ')),esc(x.date||(num(x.date_bp)?ago(x.date_bp):'')),esc(x[key]||'')+(x.match?`<small>${esc(x.match)}</small>`:'')]})),8);
     const cy=car(hc.y_carriers,'y'),cm=car(hc.mt_carriers,'mt');
-    if(cy)h+=grp(T('Ancient men on your father’s line','Des hommes anciens sur la lignée de votre père'),cy,num(hc.y_carriers_total)?T(`${fmt(hc.y_carriers_total)} sequenced ancient men share a branch of your Y line. The closest come first.`,`${fmt(hc.y_carriers_total)} hommes anciens séquencés partagent une branche de votre lignée Y. Les plus proches d’abord.`):'');
-    if(cm)h+=grp(T('Ancient people on your mother’s line','Des personnes anciennes sur la lignée de votre mère'),cm,hc.mt_match_level?T(`Ancient people who carried mitochondrial group ${hc.mt_match_level}.`,`Des personnes anciennes qui portaient le groupe mitochondrial ${hc.mt_match_level}.`):'');
+    if(cy)h+=grp(G('ycar'),cy,num(hc.y_carriers_total)?T(`${fmt(hc.y_carriers_total)} sequenced ancient men share a branch of your Y line. The closest come first.`,`${fmt(hc.y_carriers_total)} hommes anciens séquencés partagent une branche de votre lignée Y. Les plus proches d’abord.`):'');
+    if(cm)h+=grp(G('mcar'),cm,hc.mt_match_level?T(`Ancient people who carried mitochondrial group ${hc.mt_match_level}.`,`Des personnes anciennes qui portaient le groupe mitochondrial ${hc.mt_match_level}.`):'');
     return h;
   }
 
@@ -787,7 +986,7 @@ ${alt.length?`<p class="dna-note">${esc(T('Next closest: ','Les plus proches ens
     const s=obj(d.structure)||{},r=obj(s.roh);let h='';
     if(r){let b=figs([[r.total_mb,T('total in runs','au total'),'Mb'],[r.count,T('runs','segments')],[r.longest_mb,T('longest run','le plus long'),'Mb'],[r.segments_over_5mb,T('runs over 5 Mb','segments de plus de 5 Mb')],[num(r.froh)?pct(r.froh*100):'',T('of your genome','de votre génome')]]);
       const segs=arr(r.segments).filter(x=>x&&x.chr!=null&&num(x.start)&&num(x.end));
-      if(segs.length)b+=`<figure class="dna-fig"${fa()}><div class="dna-paint" role="img" aria-label="${esc(T(`${segs.length} runs of homozygosity across your chromosomes`,`${segs.length} segments homozygotes sur vos chromosomes`))}">${mbRows(segs.map(x=>({chr:chrKey(x.chr),a:x.start/1e6,b:x.end/1e6,
+      if(segs.length)b+=`<figure class="dna-fig"${fa()}><div class="dna-paint" role="group" aria-label="${esc(T(`${segs.length} runs of homozygosity across your chromosomes`,`${segs.length} segments homozygotes sur vos chromosomes`))}">${mbRows(segs.map(x=>({chr:chrKey(x.chr),a:x.start/1e6,b:x.end/1e6,
         t:tip(`<b>${esc(T('Run of homozygosity','Segment homozygote'))}</b><span>${esc(cap1(chrName(chrKey(x.chr))))}</span><span>${esc(mbText(x.start/1e6,x.end/1e6))}</span><span>${esc(fmt(num(x.mb)?x.mb:(x.end-x.start)/1e6,1)+' Mb')}</span>`)})),'var(--ac)')}</div>
 <figcaption class="dna-cap">${esc(T('Chromosomes drawn to scale. Gold marks are stretches where both copies match.','Chromosomes à l’échelle. Les marques dorées sont les portions où les deux copies sont identiques.'))}</figcaption>
 ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chromosome'),T('Start (Mb)','Début (Mb)'),T('End (Mb)','Fin (Mb)'),T('Length (Mb)','Longueur (Mb)')],segs.map(x=>[chrKey(x.chr),fmt(x.start/1e6,1),fmt(x.end/1e6,1),num(x.mb)?fmt(x.mb,1):'']))}</figure>`;
@@ -796,15 +995,15 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
       const u=r.uniparental_isodisomy_screen,ul=arr(u).filter(x=>x&&x.chr!=null);
       if(str(u))b+=`<p class="dna-say"${fa()}>${esc(u)}.</p>`;
       else if(ul.length)b+=`<p class="dna-say"${fa()}>${esc(ul.map(x=>T(`${cap1(chrName(chrKey(x.chr)))} is ${num(x.fraction)?pct(x.fraction*100):''} homozygous${num(x.roh_mb)?` (${fmt(x.roh_mb,1)} Mb)`:''}`,`${cap1(chrName(chrKey(x.chr)))} est homozygote à ${num(x.fraction)?pct(x.fraction*100):''}${num(x.roh_mb)?` (${fmt(x.roh_mb,1)} Mb)`:''}`)).join('. ')+'.')}</p>`;
-      h+=grp(T('Where your two copies match','Là où vos deux copies sont identiques'),b,T('Long stretches where the copy from your mother and the copy from your father are identical show how closely your parents were related.','Les longues portions où la copie de votre mère et celle de votre père sont identiques montrent à quel point vos parents étaient apparentés.'))}
+      h+=grp(G('roh'),b,T('Long stretches where the copy from your mother and the copy from your father are identical show how closely your parents were related.','Les longues portions où la copie de votre mère et celle de votre père sont identiques montrent à quel point vos parents étaient apparentés.'))}
     const het=s.heterozygosity,cr=num(s.call_rate)?s.call_rate:(obj(d.meta)||{}).call_rate;let v='';
     if(num(het)||num(cr))v=figs([[num(het)?pct(het<=1?het*100:het,1):'',T('of tested places where your two copies differ','des positions testées où vos deux copies diffèrent')],[num(cr)?rate(cr):'',T('of places read cleanly','des positions lues sans erreur')]]);
     else if(str(het))v=`<p class="dna-say">${esc(het)}</p>`;
     else if(obj(het))v=generic(het);
-    if(v)h+=grp(T('How varied you are','Votre diversité'),`<div${fa()}>${v}</div>`);
+    if(v)h+=grp(G('het'),`<div${fa()}>${v}</div>`);
     const rv=obj(s.rare_variants);
     if(rv&&num(rv.checked)){const ex=arr(rv.examples).filter(x=>x&&x.rsid);
-      h+=grp(T('Rare variants','Variants rares'),`<div${fa()}>${figs([[rv.checked,T('places compared','positions comparées')],[rv.rare_lt_0_5pct,T('carry a variant seen in under 0.5% of people','portent un variant vu chez moins de 0,5 % des gens')],[rv.rare_lt_0_1pct_or_singletonish,T('of those, under 0.1%','dont moins de 0,1 %')],[rv.nonref_not_in_1kg_panel,T('not seen in the reference at all','jamais vus dans la référence')]])}</div>`+
+      h+=grp(G('rare'),`<div${fa()}>${figs([[rv.checked,T('places compared','positions comparées')],[rv.rare_lt_0_5pct,T('carry a variant seen in under 0.5% of people','portent un variant vu chez moins de 0,5 % des gens')],[rv.rare_lt_0_1pct_or_singletonish,T('of those, under 0.1%','dont moins de 0,1 %')],[rv.nonref_not_in_1kg_panel,T('not seen in the reference at all','jamais vus dans la référence')]])}</div>`+
         (ex.length?table([T('Marker','Marqueur'),T('Position','Position'),T('Yours','Le vôtre'),T('Seen in','Vu chez')],ex.map(x=>({cells:[esc(x.rsid),esc(T('chr','chr')+' '+x.chr+(num(x.pos)?', '+fmt(x.pos):'')),esc((x.gt||'')+(x.alt?T(`, rare letter ${x.alt}`,`, lettre rare ${x.alt}`):'')),esc(num(x.af_1kg)?(x.af_1kg>0?pct(x.af_1kg*100):T('nobody','personne')):'')]})),6):''))}
     return h;
   }
@@ -814,17 +1013,18 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     const list=arr(d.traits).filter(tested).filter(t=>!isSpec(t)),by=new Map();
     list.forEach(t=>{const c=t.category||T('Other','Autres');if(!by.has(c))by.set(c,[]);by.get(c).push(t)});
     return[...by].map(([c,ts])=>{const sc=ts.map(t=>({t,p:pctOf(t)})),poly=/polygenic/i.test(c)&&sc.every(x=>x.p!=null);
-      return poly?grp(T('Polygenic traits','Caractères polygéniques'),prsList(sc.map(x=>({...x.t,percentile:x.p,source:x.t.basis||x.t.source}))),PRSNOTE()):grp(c,traitList(ts))}).join('');
+      return poly?grp(G('ptr'),prsList(sc.map(x=>({...x.t,percentile:x.p,source:x.t.basis||x.t.source}))),PRSNOTE()):grp(c,traitList(ts))}).join('')+
+      (has((obj(d.annotation)||{}).imputed_lookups)?grp(G('imp'),generic(d.annotation.imputed_lookups),T('Markers the chip did not read, filled in from the reference panel and looked up.','Des marqueurs que la puce n’a pas lus, complétés à partir du panel de référence puis consultés.')):'');
   }
 
   function secBlood(d){
     let h='';const bl=arr(d.blood).filter(tested).filter(b=>!isSpec(b)),hl=obj(d.hla)||{};
-    if(bl.length)h+=grp(T('Blood groups','Groupes sanguins'),traitList(bl.map(b=>({...b,name:b.system}))));
+    if(bl.length)h+=grp(G('blood'),traitList(bl.map(b=>({...b,name:b.system}))));
     const calls=arr(hl.calls).filter(c=>c&&c.locus&&(c.allele1||c.allele2));
-    if(calls.length)h+=grp(T('HLA types','Types HLA'),table([T('Gene','Gène'),T('Your two types','Vos deux types')],calls.map(c=>({c:c.confidence||(num(c.posterior)?c.posterior:''),cells:[esc(c.locus),esc([c.allele1,c.allele2].filter(Boolean).join(' / '))]})),20),
+    if(calls.length)h+=grp(G('hla'),table([T('Gene','Gène'),T('Your two types','Vos deux types')],calls.map(c=>({c:c.confidence||(num(c.posterior)?c.posterior:''),cells:[esc(c.locus),esc([c.allele1,c.allele2].filter(Boolean).join(' / '))]})),20),
       T('The genes your immune system uses to tell self from other.','Les gènes dont votre système immunitaire se sert pour distinguer le soi du non-soi.'));
     const nb=arr(hl.notable_alleles).filter(x=>x&&x.allele),cq=arr(hl.coeliac_dq).filter(str);
-    if(nb.length||cq.length)h+=grp(T('HLA types with a known meaning','Types HLA à la signification connue'),traitList(nb.map(x=>({name:x.allele+(x.kind?', '+x.kind:''),result:x.meaning,confidence:x.confidence})))+(cq.length?`<p class="dna-say"${fa()}>${esc(T('Coeliac types: ','Types cœliaques : ')+cq.join(', ')+'.')}</p>`:''));
+    if(nb.length||cq.length)h+=grp(G('hla2'),traitList(nb.map(x=>({name:x.allele+(x.kind?', '+x.kind:''),result:x.meaning,confidence:x.confidence})))+(cq.length?`<p class="dna-say"${fa()}>${esc(T('Coeliac types: ','Types cœliaques : ')+cq.join(', ')+'.')}</p>`:''));
     return h;
   }
 
@@ -835,17 +1035,17 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   function secHealth(d){
     const he=obj(d.health)||{},gw=obj((obj(d.annotation)||{}).gwas_catalog)||{};let h='';
     const rk=arr(he.risk).filter(tested).filter(r=>!isSpec(r));
-    if(rk.length)h+=grp(T('Single markers','Marqueurs isolés'),showAll()+rk.map(r=>{const res=str(r.result),it=str(r.interpretation);
+    if(rk.length)h+=grp(G('single'),showAll()+rk.map(r=>{const res=str(r.result),it=str(r.interpretation);
       return disclosure(itemName(r),r.category||'',`${res?`<p${res.length<=44?' class="r"':''}>${esc(res)}</p>`:''}${it&&it!==res?`<p>${esc(it)}</p>`:''}<p class="mu">${gtText(r.genotypes)}</p>${str(r.basis)?`<p class="mu">${esc(r.basis)}</p>`:''}`,r.confidence)}).join(''),
       T('Single variants with a known link to a condition. Each stays closed until you open it.','Des variants isolés liés à une maladie connue. Chacun reste fermé jusqu’à ce que vous l’ouvriez.'));
     const ca=arr(he.carrier).filter(obj);
-    if(ca.length)h+=grp(T('ClinVar findings','Résultats ClinVar'),showAll()+ca.map(c=>disclosure(c.condition||c.gene||'',c.gene||'',
+    if(ca.length)h+=grp(G('clinvar'),showAll()+ca.map(c=>disclosure(c.condition||c.gene||'',c.gene||'',
       `<p class="r">${esc(cap1(c.status||c.zygosity||''))}</p><p>${esc(c.variant||'')}</p><p class="mu">${esc([c.genotype?T('genotype ','génotype ')+c.genotype:'',str(c.clinvar_significance).replace(/_/g,' '),num(c.review_stars)?T(`${c.review_stars} of 4 review stars`,`${c.review_stars} étoiles de revue sur 4`):''].filter(Boolean).join(', '))}</p>${c.all_conditions&&c.all_conditions!==c.condition?`<p class="mu">${esc(String(c.all_conditions).replace(/\|/g,', '))}</p>`:''}`,c.confidence)).join(''),
       T('Variants listed as disease-causing in the ClinVar database that your file shows you carry.','Des variants classés pathogènes dans la base ClinVar et que votre fichier indique chez vous.'));
     const pr=arr(he.prs).filter(p=>p&&num(p.percentile)&&!isSpec(p));
-    if(pr.length)h+=grp(T('Polygenic scores','Scores polygéniques'),prsList(pr),PRSNOTE());
+    if(pr.length)h+=grp(G('prs'),prsList(pr),PRSNOTE());
     const top=arr(gw.top).filter(x=>x&&(x.trait||x.mapped_trait)&&!isSpec(x)),bt=Object.entries(obj(gw.carried_by_trait_top60)||{}).filter(([k,v])=>num(v));
-    if(top.length||bt.length||num(gw.carried))h+=grp(T('Published associations you carry','Associations publiées que vous portez'),
+    if(top.length||bt.length||num(gw.carried))h+=grp(G('gwas'),
       `<div${fa()}>${figs([[gw.carried,T('associations carried','associations portées')],[gw.associations_tested,T('could be checked','vérifiables')]])}</div>`+table(GWHEAD(),gwasRows(top),12)+
       (bt.length?`<h4 class="dna-h4">${esc(T('Traits with the most associations','Caractères aux associations les plus nombreuses'))}</h4>${capped('<ul class="dna-tags"','</ul>',bt.map(([k,v])=>`<li${fa()}>${esc(k)}<b>${esc(fmt(v))}</b></li>`),24)}`:''),
       T('Every variant of yours that a published genome-wide study has tied to a trait, strongest first.','Chacun de vos variants qu’une étude pangénomique publiée a relié à un caractère, les plus forts d’abord.'));
@@ -856,24 +1056,24 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   function secMeds(d){
     const he=obj(d.health)||{},pc=obj(d.pharmcat)||{};let h='';
     const pg=arr(he.pharmacogenomics).filter(p=>p&&p.gene&&!isSpec(p));
-    if(pg.length)h+=grp(T('Genes that handle medicines','Les gènes qui traitent les médicaments'),table([T('Gene','Gène'),T('Your type','Votre profil'),T('What it means for medicines','Ce que cela change pour les médicaments')],
+    if(pg.length)h+=grp(G('pgx'),table([T('Gene','Gène'),T('Your type','Votre profil'),T('What it means for medicines','Ce que cela change pour les médicaments')],
       pg.map(p=>({c:p.confidence,cells:[esc(p.gene)+`<small>${esc(p.diplotype||'')}</small>`,esc(p.phenotype||''),esc(Array.isArray(p.drugs)?p.drugs.join(', '):p.drugs||'')]})),30),
       T('Worth showing to a doctor or pharmacist before a new prescription.','À montrer à un médecin ou un pharmacien avant une nouvelle ordonnance.'));
     const calls=arr(pc.calls).filter(c=>c&&c.gene);
-    if(calls.length||str(pc.cyp2d6_from_snvs))h+=grp(T('PharmCAT gene results','Résultats PharmCAT par gène'),table([T('Gene','Gène'),T('Your type','Votre profil'),T('Function','Fonction')],
+    if(calls.length||str(pc.cyp2d6_from_snvs))h+=grp(G('pcat'),table([T('Gene','Gène'),T('Your type','Votre profil'),T('Function','Fonction')],
       calls.map(c=>({c:c.confidence,cells:[esc(c.gene),esc(c.diplotype||''),esc([c.phenotype,c.activity_score!=null&&c.activity_score!==''?T('activity score ','score d’activité ')+c.activity_score:''].filter(Boolean).join(', '))]})),30)+
       (str(pc.cyp2d6_from_snvs)?`<p class="dna-say"${fa('low')}>CYP2D6: ${esc(pc.cyp2d6_from_snvs.replace(/\s*\(.*\)\s*$/,''))} ${dots('low')}</p>`:''));
     const recs=arr(pc.recommendations).filter(r=>r&&r.drug&&r.recommendation);
     if(recs.length){const diff=recs.filter(r=>!STD.test(r.recommendation)),same=recs.filter(r=>STD.test(r.recommendation));
       const tb=(list,n)=>table([T('Medicine','Médicament'),T('Guidance','Recommandation')],list.map(r=>({c:r.confidence,cells:[esc(r.drug)+`<small>${esc(r.source||'')}</small>`,esc(r.recommendation)+(r.classification||arr(r.genotypes).length?`<small>${esc([r.classification,arr(r.genotypes).join(', ')].filter(Boolean).join(', '))}</small>`:'')]})),n);
-      h+=grp(T('Prescribing guidance for your genes','Recommandations de prescription pour vos gènes'),(diff.length?`<h4 class="dna-h4">${esc(T('Where the guidance differs from the usual','Là où la recommandation diffère de l’habituelle'))}</h4>${tb(diff,10)}`:'')+(same.length?`<h4 class="dna-h4">${esc(T('Where the usual dose applies','Là où la dose habituelle s’applique'))}</h4>${tb(same,4)}`:''),
+      h+=grp(G('guide'),(diff.length?`<h4 class="dna-h4">${esc(T('Where the guidance differs from the usual','Là où la recommandation diffère de l’habituelle'))}</h4>${tb(diff,10)}`:'')+(same.length?`<h4 class="dna-h4">${esc(T('Where the usual dose applies','Là où la dose habituelle s’applique'))}</h4>${tb(same,4)}`:''),
         T('What the CPIC and DPWG guidelines say for each medicine, given your gene results.','Ce que disent les recommandations CPIC et DPWG pour chaque médicament, d’après vos gènes.'))}
     return h?medLine()+h:'';
   }
 
   function secMind(d){
     const list=arr(d.mind).filter(obj).filter(m=>!isSpec(m)),sc=list.filter(m=>num(m.percentile)),mk=list.filter(m=>!('percentile'in m)&&tested(m));let h='';
-    if(sc.length)h+=grp(T('Polygenic scores','Scores polygéniques'),prsList(sc),PRSNOTE());
+    if(sc.length)h+=grp(G('prs'),prsList(sc,24,'mind'),PRSNOTE());
     if(mk.length){const by=new Map();mk.forEach(t=>{const c=t.category||T('Single markers','Marqueurs isolés');if(!by.has(c))by.set(c,[]);by.get(c).push(t)});
       h+=[...by].map(([c,ts])=>grp(c,traitList(ts))).join('')}
     return h?medLine()+h:'';
@@ -888,9 +1088,9 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     const ok=items.filter(x=>num(pctOf(x))||tested(x)),sc=ok.filter(x=>num(pctOf(x))),mk=ok.filter(x=>!num(pctOf(x)));let h='';
     const by=new Map();mk.forEach(t=>{const c=t.category||T('Single markers','Marqueurs isolés');if(!by.has(c))by.set(c,[]);by.get(c).push({...t,confidence:'speculative',name:itemName(t)||t.system})});
     h+=[...by].map(([c,ts])=>grp(c,traitList(ts))).join('');
-    if(sc.length)h+=grp(T('Polygenic scores','Scores polygéniques'),prsList(sc.map(x=>({...x,percentile:pctOf(x),confidence:'speculative'}))));
+    if(sc.length)h+=grp(G('prs'),prsList(sc.map(x=>({...x,percentile:pctOf(x),confidence:'speculative'}))));
     const gw=arr((obj((obj(d.annotation)||{}).gwas_catalog)||{}).top).filter(x=>x&&(x.trait||x.mapped_trait)&&isSpec(x));
-    if(gw.length)h+=grp(T('Published associations','Associations publiées'),table(GWHEAD(),gwasRows(gw),12));
+    if(gw.length)h+=grp(G('gwas2'),table(GWHEAD(),gwasRows(gw),12));
     return h;
   }
 
@@ -898,7 +1098,7 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   function ahnLabel(n){
     if(!num(n)||n<2)return'';const bits=Math.floor(n).toString(2).slice(1).split('');
     if(T('en','fr')==='fr'){let s='votre '+(bits[0]==='0'?'père':'mère');for(let i=1;i<bits.length;i++)s=(bits[i]==='0'?'le père de ':'la mère de ')+s;return s}
-    return'your '+bits.map((b,i)=>(b==='0'?'father':'mother')+(i<bits.length-1?'’s':'')).join(' ')}
+    return(other?other+'’s ':'your ')+bits.map((b,i)=>(b==='0'?'father':'mother')+(i<bits.length-1?'’s':'')).join(' ')}
   function reconPaint(chs,sm){
     const marks=[],tot={};
     arr(chs).forEach(c=>{if(!c||c.chr==null)return;const k=chrKey(c.chr);arr(c.segments).forEach(s=>{if(!s||!num(s.start_bp)||!num(s.end_bp))return;const lb=s.ancestry||s.pop||s.from||'unassigned',un=/unassigned|unknown/i.test(lb);
@@ -907,7 +1107,7 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
         t:tip(`<b>${un?'':sw(famVar(lb))}${esc(un?T('Not assigned','Non attribué'):lb)}</b><span>${esc(cap1(chrName(k)))}${num(c.copy)?esc(T(', copy ',', copie ')+c.copy):''}</span><span>${esc(mbText(s.start_bp/1e6,s.end_bp/1e6))}</span>`)})})});
     if(!marks.length)return'';
     const two=marks.some(m=>m.row>0),all=Object.values(tot).reduce((a,v)=>a+v,0)||1,parts=Object.entries(tot).map(([label,v])=>({label,v:v/all*100,hex:famHex(label)})).sort((a,b)=>b.v-a.v);
-    return`<div class="dna-paint${sm?' sm':''}" role="img" aria-label="${esc(T('Chromosome painting: ','Peinture des chromosomes : ')+parts.map(p=>p.label+' '+pct(p.v)).join(', '))}">${mbRows(marks,'var(--mu)',two?2:1)}</div>${legend(parts)}`;
+    return`<div class="dna-paint${sm?' sm':''}" role="group" aria-label="${esc(T('Chromosome painting: ','Peinture des chromosomes : ')+parts.map(p=>p.label+' '+pct(p.v)).join(', '))}">${mbRows(marks,'var(--mu)',two?2:1)}</div>${legend(parts)}`;
   }
   function cardBody(o){
     let h=`<h4>${esc(o.name)}</h4>${o.rel?`<p class="rel">${esc(cap1(o.rel))}</p>`:''}`;
@@ -961,12 +1161,12 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
         if(!who.includes(s.from))who.push(s.from);const fill=cv(KIN[who.indexOf(s.from)%KIN.length]);tot[s.from]=(tot[s.from]||0)+(s.end_bp-s.start_bp);
         marks.push({chr:k,a:s.start_bp/1e6,b:s.end_bp/1e6,row:/^m/i.test(s.hap||'')?1:0,fill,t:tip(`<b>${sw(fill)}${esc(s.from)}</b><span>${esc(cap1(chrName(k)))}, ${esc(/^m/i.test(s.hap||'')?T('copy from your mother','copie de votre mère'):T('copy from your father','copie de votre père'))}</span><span>${esc(mbText(s.start_bp/1e6,s.end_bp/1e6))}</span>`)})})});
       if(marks.length){const all=2*CHRS.slice(0,22).reduce((a,k)=>a+MB[k],0)*1e6,parts=who.map((n,i)=>({label:n,v:tot[n]/all*100,hex:KIN[i%KIN.length]}));
-        h+=grp(T('Your chromosomes, grandparent by grandparent','Vos chromosomes, grand-parent par grand-parent'),`<figure class="dna-fig"${fa()}><div class="dna-paint" role="img" aria-label="${esc(parts.map(p=>p.label+' '+pct(p.v)).join(', '))}">${mbRows(marks,'var(--mu)',2)}</div>${legend(parts,1)}
+        h+=grp(G('gpar'),`<figure class="dna-fig"${fa()}><div class="dna-paint" role="group" aria-label="${esc(parts.map(p=>p.label+' '+pct(p.v)).join(', '))}">${mbRows(marks,'var(--mu)',2)}</div>${legend(parts,1)}
 <figcaption class="dna-cap">${esc(T('The upper line of each pair is the copy from your father, the lower the copy from your mother.','La ligne du haut de chaque paire est la copie de votre père, celle du bas la copie de votre mère.'))}</figcaption></figure>`,
           T('Which grandparent each stretch of your DNA came from, where it could be told.','De quel grand-parent vient chaque portion de votre ADN, là où cela a pu être établi.'))}}
     /* great-grandparents, where part of one could be recovered */
     const by=arr(rc.beyond).filter(b=>obj(b)&&obj(b.inference)&&num(b.inference.recovered_pct_of_this_ancestor)&&b.inference.recovered_pct_of_this_ancestor>0);
-    if(by.length)h+=grp(T('A generation further back','Une génération plus haut'),`<dl class="dna-calc">${by.map(b=>{const inf=b.inference,ap=obj(inf.ancestry_of_recovered_part)||{},ps=partsOf(ap.broad,()=>'').filter(p=>p.v>=.05),col=distinct(ps.map(p=>p.label));ps.forEach(p=>p.hex=col[p.label]);
+    if(by.length)h+=grp(G('ggp'),`<dl class="dna-calc">${by.map(b=>{const inf=b.inference,ap=obj(inf.ancestry_of_recovered_part)||{},ps=partsOf(ap.broad,()=>'').filter(p=>p.v>=.05),col=distinct(ps.map(p=>p.label));ps.forEach(p=>p.hex=col[p.label]);
       const ft=Object.entries(obj(ap.fine_top)||{}).filter(([k,v])=>num(v)&&v>=1).slice(0,4);
       return`<div${fa()}><dt>${esc(b.name||b.id||'')}<small>${esc(cap1(ahnLabel(b.ahn))||(b.child?T('parent of ','parent de ')+b.child:''))}</small></dt><dd>${ps.length?segBar(ps,{thin:1,name:b.name||''}):''}<p><span>${esc(T(`${pct(inf.recovered_pct_of_this_ancestor)} of their genome recovered`,`${pct(inf.recovered_pct_of_this_ancestor)} de son génome retrouvé`))}</span>${ft.map(([k,v])=>`<span>${esc(k)} ${esc(pct(v))}</span>`).join('')}</p></dd></div>`}).join('')}</dl>`);
     if(!h)return'';
@@ -1003,29 +1203,77 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   function chipNote(m){const c=CHIPS.find(x=>x[0].test(String(m.chip||'')));return(c?T(c[1][0],c[1][1])+' ':'')+T(CHIPALL[0],CHIPALL[1])}
   function secMethods(d){
     let h='';const ms=arr(d.methods).filter(Boolean),m=obj(d.meta)||{},src=arr(m.sources).filter(Boolean).concat(arr((obj((obj(d.reconstructed)||{}).meta)||{}).sources).filter(Boolean));
-    if(ms.length)h+=grp(T('How this was made','Comment cela a été fait'),`<ol class="dna-list">${ms.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ol>`);
-    if(src.length)h+=grp(T('Sources','Sources'),capped('<ul class="dna-list"','</ul>',src.map(x=>`<li>${esc(String(x))}</li>`),12));
-    const rows=[[T('File','Fichier'),m.file],[T('Chip','Puce'),m.chip],[T('File dated','Fichier daté du'),m.file_date],[T('Markers','Marqueurs'),num(m.snps)?fmt(m.snps):null],[T('Call rate','Taux de lecture'),num(m.call_rate)?rate(m.call_rate):null],[T('Sex read from the file','Sexe lu dans le fichier'),m.inferred_sex],[T('Prepared','Préparé le'),m.generated?dateText(m.generated):null]].filter(r=>r[1]);
+    if(ms.length)h+=grp(T('Step by step','Étape par étape'),`<ol class="dna-list">${ms.map(x=>`<li>${esc(String(x))}</li>`).join('')}</ol>`);
+    if(src.length)h+=grp(G('src'),capped('<ul class="dna-list"','</ul>',src.map(x=>`<li>${esc(String(x))}</li>`),12));
+    const rows=[[T('File','Fichier'),m.file],[T('Chip','Puce'),m.chip],[T('File dated','Fichier daté du'),m.file_date],[T('Markers','Marqueurs'),num(m.snps)?fmt(m.snps):null],[T('Call rate','Taux de lecture'),num(m.call_rate)?rate(m.call_rate):null],[T('Sex read from the file','Sexe lu dans le fichier'),m.inferred_sex],[T('Prepared','Préparé le'),m.generated?dateText(m.generated):null],
+      [T('Markers used to fill in the rest','Marqueurs utilisés pour compléter le reste'),(()=>{const im=Object.values(obj(d.imputation)||{}).filter(x=>obj(x)&&num(x.typed_used));return im.length?T(`${fmt(im.reduce((a,x)=>a+x.typed_used,0))} on ${im.length} chromosomes`,`${fmt(im.reduce((a,x)=>a+x.typed_used,0))} sur ${im.length} chromosomes`):null})()]].filter(r=>r[1]);
     if(rows.length)h+=grp(T('The file','Le fichier'),`<dl class="dna-dl">${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(String(r[1]))}</dd>`).join('')}</dl>`);
     return h;
   }
 
+  /* ---------- as reported by 23andMe: the company's own figures, where the archive holds them ---------- */
+  function ahnOf(name){try{if(name&&typeof P!=='undefined')for(const[a,p]of P)if(p&&!p.ph&&p.name===name)return a}catch(e){}return 0}
+  const ownerName=()=>{try{return(P.get(1)||{}).name||''}catch(e){return''}};
+  function secReported(a){
+    if(!a)return'';let h='';
+    let og=null;try{og=typeof ORIGF!=='undefined'?ORIGF.get(a):null}catch(e){}
+    const ms=og&&og.dna&&obj(og.dna.measured),pr=typeof ORIG!=='undefined'&&obj(ORIG.people)&&obj(ORIG.people[a])?obj(ORIG.people[a].dna)||{}:{};
+    if(ms){const ps=partsOf(ms,()=>''),col=distinct(ps.map(p=>p.label));ps.forEach(p=>p.hex=col[p.label]);
+      if(ps.length)h+=grp(G('comp'),`<div class="dna-fig"${fa()}>${segBar(ps,{name:T('Ancestry composition','Composition des origines'),minLabel:9})}${legend(ps,1)}</div>${str(pr.version)?`<p class="dna-rep-v">${esc(T('From the report: ','D’après le rapport : ')+pr.version)}</p>`:''}`)}
+    /* the two lines 23andMe named for the owner pass unchanged down the direct father-to-son and mother-to-daughter lines */
+    const R=typeof DNAREP!=='undefined'&&obj(DNAREP)?DNAREP:{},own=a===1&&!other,who=first(ownerName())||'David';
+    const chain=step=>{const out=[];try{for(let x=a;P.has(x)&&out.length<40;x=step(x)){const p=P.get(x);if(!p.ph)out.push(p)}}catch(e){}return out.reverse()};
+    const line=(on,hg,title,step,story,tech)=>{if(!on||!hg)return'';const ps=chain(step);
+      const yrs=p=>p.b||p.d?[p.b||'?',p.d||''].join(p.d?'–':''):'';
+      return`<div${fa()}><h3>${esc(title)}</h3>${techLine(tech,'haplo')}<p class="dna-hg">${esc(hg)}</p><p class="dna-hgl">${esc(own?T('As 23andMe reported it for you.','Tel que 23andMe l’a donné pour vous.'):T(`As 23andMe reported it for ${who}. It passes down this line unchanged.`,`Tel que 23andMe l’a donné pour ${who}. Il se transmet inchangé le long de cette lignée.`))}</p>
+${ps.length>1?`<ol class="dna-tl" aria-label="${esc(title)}">${ps.map((p,i)=>`<li${i===ps.length-1?' class="me"':''}><span class="nm">${esc(p.name)}</span><span class="age">${esc(yrs(p))}</span></li>`).join('')}</ol>`:''}
+${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`};
+    const yl=line(R.y&&a>0&&(a&(a-1))===0,R.y,T('Your father’s line','La lignée de votre père'),x=>x*2,(typeof D!=='undefined'&&D.yline)||'',T('Y-DNA haplogroup','Haplogroupe ADN-Y')),
+      ml=line(R.mt&&((a+1)&a)===0,R.mt,T('Your mother’s line','La lignée de votre mère'),x=>x*2+1,(typeof D!=='undefined'&&D.mline)||'',T('mtDNA haplogroup','Haplogroupe ADNmt'));
+    if(yl||ml)h+=`<div class="dna-grp" data-h="${esc(T('lineages','lignées'))}"><div class="dna-lin">${yl}${ml}</div></div>`;
+    return h;
+  }
+
   /* ---------- the layer ---------- */
-  const NAMES={op:['Your genome','Votre génome'],anc:['Ancestry','Ascendance'],ro:['Deep roots','Racines anciennes'],lin:['Lineages','Lignées'],str:['Genome structure','Structure du génome'],tr:['Traits','Caractères'],
-    bl:['Blood and immune types','Sang et immunité'],he:['Health','Santé'],rx:['Medicines','Médicaments'],mi:['Mind and behaviour','Esprit et comportement'],rc:['Reconstructed ancestors','Ancêtres reconstitués'],
-    sp:['Speculative','Spéculatif'],xx:['More results','Autres résultats'],me:['Methods and sources','Méthodes et sources']};
-  const secName=k=>T(NAMES[k][0],NAMES[k][1]);
+  /* every section: a plain name first, then the technical one, quieter, with its glossary entry */
+  const NAMES={op:['Overview','Vue d’ensemble'],
+    anc:['Where your DNA comes from','D’où vient votre ADN','Ancestry and admixture','Origines et métissage','admix'],
+    ro:['Your ancient ancestors','Vos ancêtres lointains','Ancient DNA comparisons','Comparaisons avec l’ADN ancien','ancient'],
+    lin:['Your father’s and mother’s lines','Les lignées de votre père et de votre mère','Y-DNA and mtDNA haplogroups','Haplogroupes ADN-Y et ADNmt','haplo'],
+    str:['Your two copies of DNA','Vos deux copies d’ADN','Genome structure','Structure du génome','roh'],
+    rc:['Grandparents rebuilt from DNA','Des grands-parents reconstitués par l’ADN','Reconstructed ancestors','Ancêtres reconstitués','recon'],
+    tm:['What 23andMe reported','Ce que 23andMe a donné','23andMe report','Rapport 23andMe',''],
+    tr:['Looks, taste and habits','Apparence, goûts et habitudes','Traits','Caractères','marker'],
+    bl:['Blood type and immunity','Groupe sanguin et immunité','Blood groups and HLA types','Groupes sanguins et types HLA','hla'],
+    he:['Health markers','Marqueurs de santé','Disease-linked variants and risk scores','Variants liés à des maladies et scores de risque','prs'],
+    rx:['How your body handles medicines','Comment votre corps traite les médicaments','Pharmacogenomics','Pharmacogénomique','pgx'],
+    mi:['Mind and behaviour','Esprit et comportement','Behavioural genetics','Génétique du comportement','prs'],
+    sp:['Results on thin evidence','Résultats aux preuves minces','Speculative findings','Résultats spéculatifs','spec'],
+    xx:['Other results','Autres résultats','More results','Résultats supplémentaires',''],
+    me:['How this was made','Comment cela a été fait','Methods and sources','Méthodes et sources','']};
+  /* the few top-level parts the sections sit under */
+  const PARTS=[['from',['Where you come from','D’où vous venez'],['anc','ro','lin','str','rc','tm']],
+    ['body',['Your body and health','Votre corps et votre santé'],['tr','bl','he','rx','mi']],
+    ['about',['Behind the results','Derrière les résultats'],['sp','xx','me']]];
+  const partOf=k=>(PARTS.find(p=>p[2].includes(k))||[''])[0];
+  const partName=pk=>{const p=PARTS.find(x=>x[0]===pk);return p?T(p[1][0],p[1][1]):''};
+  const secName=k=>k==='op'&&!inline?title():T(NAMES[k][0],NAMES[k][1]);
+  const secTech=k=>NAMES[k]&&NAMES[k][2]?techLine(T(NAMES[k][2],NAMES[k][3]),NAMES[k][4]):'';
+  const title=()=>other?PT(`${other}’s genome`,`Le génome ${de(other)}`):PT('Your genome','Votre génome');
+  const tmLede=()=>T('The figures from the 23andMe report, kept as they were given.','Les chiffres du rapport 23andMe, tels qu’ils ont été donnés.');
   let present={};
   let marked='',root=null,opener=null,prevOverflow='',io=null,ro=null,tipEl=null,tipFrom=null,data=null,query='',off=new Set();
+  let inline=false,host=null,people=[],cur=0,whose='',whoAhn=0,seq=0;
+  const cache={};
   const $=s=>root.querySelector(s);
 
   function render(d){
-    tips=[];pal=[];uid=0;present={};lazy={};pcas=[];
+    tips=[];pal=[];uid=0;present={};lazy={};pcas=[];zreg=[];
     const a=obj(d.ancestry)||{},chroms=chromList(a.painting);
     const parts={
       anc:()=>secAncestry(d,a,chroms),ro:()=>secRoots(d),lin:()=>secLineages(d),str:()=>secStructure(d),tr:()=>secTraits(d),
       bl:()=>{const h=secBlood(d);return h?medLine()+h:''},he:()=>secHealth(d),rx:()=>secMeds(d),mi:()=>secMind(d),
-      rc:()=>obj(d.reconstructed)?secRecon(d.reconstructed):'',sp:()=>{const h=secSpec(d);return h?medLine()+h:''},xx:()=>secMore(d),me:()=>secMethods(d)};
+      rc:()=>obj(d.reconstructed)?secRecon(d.reconstructed):'',sp:()=>{const h=secSpec(d);return h?medLine()+h:''},tm:()=>secReported(whoAhn),xx:()=>secMore(d),me:()=>secMethods(d)};
     const LEDE={anc:T('Where your ancestors came from: by region, by calculator, chromosome by chromosome, on the map of peoples, and back to the first farmers.','D’où viennent vos ancêtres : par région, par calculateur, chromosome par chromosome, sur la carte des peuples, et jusqu’aux premiers agriculteurs.'),
       ro:T('The ancient people your DNA sits closest to, era by era, and what your ancestors lived through.','Les peuples anciens dont votre ADN est le plus proche, époque par époque, et ce que vos ancêtres ont traversé.'),
       lin:T('Two lines passed down almost unchanged: the Y chromosome from father to son, and mitochondrial DNA from mother to child.','Deux lignées transmises presque intactes : le chromosome Y de père en fils, et l’ADN mitochondrial de mère en enfant.'),
@@ -1037,34 +1285,46 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
       mi:T('Scores and markers that studies have tied to temperament, attention, mood and learning.','Les scores et marqueurs que des études ont reliés au tempérament, à l’attention, à l’humeur et à l’apprentissage.'),
       rc:T('Grandparents who never took a test, rebuilt in part from the DNA their descendants carry.','Des grands-parents jamais testés, reconstitués en partie à partir de l’ADN que portent leurs descendants.'),
       sp:T('Results that rest on thin evidence, kept apart from everything else.','Des résultats qui reposent sur des preuves minces, tenus à l’écart de tout le reste.'),
+      tm:tmLede(),
       xx:T('Other results in your file.','Les autres résultats de votre fichier.'),
       me:T('How these results were produced, and from what.','Comment ces résultats ont été produits, et à partir de quoi.')};
     const body={};Object.keys(parts).forEach(k=>{let h='';try{h=parts[k]()}catch(e){if(typeof console!=='undefined')console.warn('FPDNA: section '+k+' skipped',e)}if(h){body[k]=h;present[k]=1}});
     const open=secOpening(d,chroms);
-    const html=open+Object.keys(body).map(k=>`<section class="dna-sec" id="dna-${k}" aria-labelledby="dna-${k}-h"><h2 id="dna-${k}-h" tabindex="-1">${esc(secName(k))}</h2><p class="dna-lede">${esc(LEDE[k])}</p>${body[k]}</section>`).join('');
+    const sec=k=>`<section class="dna-sec" id="dna-${k}" data-part="${partOf(k)}" aria-labelledby="dna-${k}-h"><h2 id="dna-${k}-h" tabindex="-1">${esc(secName(k))}</h2>${secTech(k)}<p class="dna-lede">${esc(LEDE[k])}</p>${body[k]}</section>`;
+    const html=open+PARTS.map(([pk,,ks])=>{const in_=ks.filter(k=>body[k]);return in_.length?`<div class="dna-part" id="dna-p-${pk}" data-part="${pk}"><p>${esc(partName(pk))}</p></div>`+in_.map(sec).join(''):''}).join('')+Object.keys(body).filter(k=>!partOf(k)).map(sec).join('');
     const idx=['op'].concat(Object.keys(body));
     return{html,idx};
   }
 
-  function build(d){
-    if(!document.getElementById('fp-dna-css')){const st=el('style',{id:'fp-dna-css'});st.textContent=CSS;document.head.appendChild(st)}
-    const{html,idx}=render(d);
+  /* whose page: the viewer's own first, then the others by name */
+  function picker(){
+    const label=w=>w.own?PT('You','Vous'):people.filter(x=>first(x.person)===first(w.person)).length>1?w.person:first(w.person);
+    return`<nav class="dna-pick" aria-label="${esc(PT('Whose DNA','L’ADN de qui'))}">${people.map((w,i)=>`<button type="button" data-who="${i}" aria-current="${i===cur}">${esc(label(w))}</button>`).join('')}</nav>`}
+  const css=()=>{if(!document.getElementById('fp-dna-css')){const st=el('style',{id:'fp-dna-css'});st.textContent=CSS;document.head.appendChild(st)}};
+  /* the frame every page shares: top bar, index, page; solo pages (no results yet) have no index or search */
+  function shell(html,idx,solo){
+    css();
     let ps=document.getElementById('fp-dna-pal');if(!ps){ps=el('style',{id:'fp-dna-pal'});document.head.appendChild(ps)}ps.textContent=palCSS();
-    root=el('div',{id:'fp-dna'});root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',T('Your genome, private to you','Votre génome, réservé à vous'));
+    root=el('div',{id:'fp-dna'});
+    if(inline)root.classList.add('dna-in');else{root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',T('Your genome, private to you','Votre génome, réservé à vous'))}
+    if(solo)root.classList.add('dna-solo');
     const lv={high:T('High','Élevée'),medium:T('Medium','Moyenne'),low:T('Low','Faible'),speculative:T('Speculative','Spéculative')};
-    root.innerHTML=`<header class="dna-top"><p class="dna-brand">Family: Explained<small>${esc(T('Private to you','Réservé à vous'))}</small></p>
-<div class="dna-tools"><label class="dna-q"><span class="dna-sr">${esc(T('Search your findings','Chercher dans vos résultats'))}</span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14 14" stroke-linecap="round"/></svg><input type="search" placeholder="${esc(T('Search findings','Chercher un résultat'))}" autocomplete="off" spellcheck="false"></label>
-<div class="dna-cf" role="group" aria-label="${esc(T('Confidence levels shown','Niveaux de confiance affichés'))}">${CONF.slice().reverse().map(k=>`<button type="button" aria-pressed="true" data-cf="${k}" title="${esc(T('Confidence: ','Confiance : ')+confWord(k))}">${dots(k,1)}<span>${esc(lv[k])}</span></button>`).join('')}</div></div>
-<button type="button" class="dna-btn dna-print">${esc(T('Save as PDF','Enregistrer en PDF'))}</button><button type="button" class="dna-btn dna-close">${esc(T('Close','Fermer'))}</button></header>
-<div class="dna-wrap"><nav class="dna-idx" aria-label="${esc(T('Sections','Sections'))}"><ol>${idx.map(k=>`<li><button type="button" data-go="dna-${k}">${esc(secName(k))}</button></li>`).join('')}</ol></nav>
-<main class="dna-main"><p class="dna-count" role="status" hidden></p>${html}<p class="dna-none" hidden>${esc(T('Nothing matches.','Rien ne correspond.'))}</p><p class="dna-end">${esc(T('Only you can open this page. Nothing on it is shared with the rest of the family.','Vous seul pouvez ouvrir cette page. Rien n’y est partagé avec le reste de la famille.'))}</p></main></div>
+    const priv=other?PT(`Private to ${other}`,`Réservé à ${other}`):PT('Private to you','Réservé à vous');
+    const brand=inline&&people.length>1?picker():`<p class="dna-brand">${esc(inline?PT('DNA','ADN'):'Family: Explained')}<small>${esc(priv)}</small></p>`;
+    const tools=solo?'<div class="dna-tools"></div>':`<div class="dna-tools"><label class="dna-q"><span class="dna-sr">${esc(T('Search your findings','Chercher dans vos résultats'))}</span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14 14" stroke-linecap="round"/></svg><input type="search" placeholder="${esc(T('Search findings','Chercher un résultat'))}" autocomplete="off" spellcheck="false"></label>
+<div class="dna-cf" role="group" aria-label="${esc(T('Confidence levels shown','Niveaux de confiance affichés'))}">${CONF.slice().reverse().map(k=>`<button type="button" aria-pressed="true" data-cf="${k}" title="${esc(T('Confidence: ','Confiance : ')+confWord(k))}">${dots(k,1)}<span>${esc(lv[k])}</span></button>`).join('')}</div></div>`;
+    const end=other?PT(`Only ${other} and the people ${other} allows can open this page.`,`Seuls ${other} et les personnes autorisées peuvent ouvrir cette page.`):PT('Only you can open this page. Nothing on it is shared with the rest of the family.','Vous seul pouvez ouvrir cette page. Rien n’y est partagé avec le reste de la famille.');
+    root.innerHTML=`<header class="dna-top">${brand}${tools}
+${solo?'':`<button type="button" class="dna-btn dna-print">${esc(T('Save as PDF','Enregistrer en PDF'))}</button>`}${inline?'':`<button type="button" class="dna-btn dna-close">${esc(T('Close','Fermer'))}</button>`}</header>
+<div class="dna-wrap">${idx.length?`<nav class="dna-idx" aria-label="${esc(T('Sections','Sections'))}"><ol class="dna-parts"><li><button type="button" class="pt" data-go="dna-op" data-pt="op">${esc(secName('op'))}</button></li>${PARTS.map(([pk,,ks])=>{const in_=ks.filter(k=>idx.includes(k));return in_.length?`<li data-pt="${pk}"><button type="button" class="pt" data-go="dna-p-${pk}" data-pt="${pk}">${esc(partName(pk))}</button><ol>${in_.map(k=>`<li><button type="button" data-go="dna-${k}">${esc(secName(k))}</button></li>`).join('')}</ol></li>`:''}).join('')}${idx.filter(k=>k!=='op'&&!partOf(k)).map(k=>`<li><button type="button" class="pt" data-go="dna-${k}">${esc(secName(k))}</button></li>`).join('')}</ol><div class="dna-sub" hidden></div></nav>`:''}
+<main class="dna-main"><p class="dna-count" role="status" hidden></p>${html}<p class="dna-none" hidden>${esc(T('Nothing matches.','Rien ne correspond.'))}</p><p class="dna-end">${esc(end)}</p></main></div>
 <div class="dna-tip" role="tooltip" hidden></div>`;
     if(!calm())root.classList.add('dna-anim');
-    document.body.appendChild(root);tipEl=$('.dna-tip');
-    if(!root.querySelector('[data-c]'))$('.dna-cf').hidden=true;
+    (inline&&host?host:document.body).appendChild(root);tipEl=$('.dna-tip');
+    if($('.dna-cf')&&!root.querySelector('[data-c]'))$('.dna-cf').hidden=true;
     /* charts at their real width; the bar's height sets where the index sticks */
-    const draw=()=>{if(!root)return;root.style.setProperty('--top',$('.dna-top').offsetHeight+'px');fitLabels();
-      $('.dna-q input').placeholder=root.clientWidth<560?T('Search','Chercher'):T('Search findings','Chercher un résultat');
+    const draw=()=>{if(!root)return;root.style.setProperty('--top',$('.dna-top').offsetHeight+'px');const ix=$('.dna-idx');root.style.setProperty('--idxh',(ix&&matchMedia('(max-width:860px)').matches?ix.offsetHeight:0)+'px');fitLabels();
+      const q=$('.dna-q input');if(q)q.placeholder=root.clientWidth<560?T('Search','Chercher'):T('Search findings','Chercher un résultat');
       root.querySelectorAll('[data-pca]').forEach(box=>{const nw=Math.round(box.clientWidth);if(nw&&nw!==box._w){box._w=nw;drawPCA(box,pcas[+box.dataset.pca])}})};
     redraw=draw;draw();
     if('ResizeObserver'in window){ro=new ResizeObserver(draw);ro.observe($('.dna-main'));ro.observe($('.dna-top'))}
@@ -1074,20 +1334,90 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
       io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{root,threshold:.02});
       secs.forEach((s,i)=>i?io.observe(s):s.classList.add('in'));
     }else secs.forEach(s=>s.classList.add('in'));
-    mark('dna-op');
+    markedPart='';mark('dna-op');
     root.addEventListener('click',onClick);
-    let wait=0;$('.dna-q input').addEventListener('input',e=>{query=e.target.value;clearTimeout(wait);wait=setTimeout(applyFilter,120)});
+    const qi=$('.dna-q input');let wait=0;if(qi)qi.addEventListener('input',e=>{query=e.target.value;clearTimeout(wait);wait=setTimeout(applyFilter,120)});
     root.addEventListener('pointerover',onOver);root.addEventListener('pointermove',onMove);root.addEventListener('pointerout',onOut);
     let tick=0;root.addEventListener('scroll',()=>{if(pinned&&tipFrom){const q=tipFrom.getBoundingClientRect();place(q.left+q.width/2,q.bottom)}else hideTip();if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(!root)return;
       const live=secs.filter(s=>!s.hidden);if(!live.length)return;
-      const line=root.clientHeight*.3;let cur=live[0];live.forEach(s=>{if(s.getBoundingClientRect().top<=line)cur=s});
+      const ix=$('.dna-idx'),line=Math.max($('.dna-top').getBoundingClientRect().bottom,ix&&matchMedia('(max-width:860px)').matches?ix.getBoundingClientRect().bottom:0)+root.clientHeight*.2;let cur=live[0];live.forEach(s=>{if(s.getBoundingClientRect().top<=line)cur=s});
       if(root.scrollTop+root.clientHeight>=root.scrollHeight-4)cur=live[live.length-1];if(cur&&cur.id!==marked)mark(cur.id)})},{passive:true});
     document.addEventListener('keydown',onKey,true);
-    prevOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';
+    if(!inline){prevOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden'}
+  }
+  function build(d){const{html,idx}=render(d);shell(html,idx,false)}
+
+  /* ---------- no results yet: the chromosomes drawn unread, and a way to send the raw file ---------- */
+  function karyoBlank(){const max=CM[1],W=10,G=7,H=100;
+    return`<svg class="dna-karyo blank" viewBox="-1 -2 ${CHRS.length*(W+G)-G+2} ${H+3}" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false">${CHRS.map((k,i)=>{const h=CM[k]/max*H;return`<rect x="${i*(W+G)}" y="${(H-h).toFixed(2)}" width="${W}" height="${h.toFixed(2)}" rx="5"/>`}).join('')}</svg>`}
+  const MAXMB=50,MIB=1048576,okFile=f=>/\.(txt|csv|zip|gz)$/i.test(f.name||'');
+  const size=n=>n<MIB?Math.max(1,Math.round(n/1024))+' KB':(n/MIB).toFixed(1)+' MB';
+  function invite(w,failed){
+    tips=[];pal=[];uid=0;present={};lazy={};pcas=[];zreg=[];
+    const own=w.own,me=first(ownerName()),isOwner=ownerName()&&ownerName()===viewer();
+    let h=`<section class="dna-sec dna-hero" id="dna-op" aria-labelledby="dna-op-h"><p class="dna-who">${esc(whose)}</p><h1 id="dna-op-h" tabindex="-1">${esc(title())}</h1>${karyoBlank()}`;
+    if(own&&failed)h+=`<p class="dna-say">${esc(PT('Your results could not be opened just now.','Vos résultats n’ont pas pu être ouverts pour le moment.'))}</p><button type="button" class="dna-btn" data-who="${cur}">${esc(PT('Try again','Réessayer'))}</button>`;
+    else if(!own)h+=`<p class="dna-say">${esc(PT(`${other}’s results are not ready yet.`,`Les résultats ${de(other)} ne sont pas encore prêts.`))}</p>`;
+    h+='</section>';
+    if(own&&!failed)h+=`<section class="dna-sec dna-up" id="dna-up" aria-labelledby="dna-up-h"><h2 id="dna-up-h" tabindex="-1">${esc(PT('Send your raw DNA file','Envoyez votre fichier ADN brut'))}</h2>
+<p class="dna-lede">${esc(PT('If you have tested with 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA or LivingDNA, download your raw data file from their site and send it here. Your results will appear on this page.','Si vous avez fait un test chez 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA ou LivingDNA, téléchargez votre fichier de données brutes sur leur site et envoyez-le ici. Vos résultats apparaîtront sur cette page.'))}</p>
+<p class="dna-note" style="margin-top:12px">${esc(isOwner?PT('The file stays private to the family archive.','Le fichier reste privé, dans les archives de la famille.'):PT(`The file stays private to the family archive and is analysed only with ${me}’s go-ahead.`,`Le fichier reste privé, dans les archives de la famille, et n’est analysé qu’avec l’accord de ${me}.`))}</p>
+<div class="dna-state"></div>
+<form class="dna-form" novalidate><div class="dna-drop"><input type="file" id="dna-file" accept=".txt,.csv,.zip,.gz,text/plain,text/csv,application/zip"><label for="dna-file">${esc(PT('Choose the file','Choisir le fichier'))}</label><span>${esc(PT('or drop it here. A .txt, .csv or .zip file of up to 50 MB; on their site, look for “Download raw data”.','ou déposez-le ici. Un fichier .txt, .csv ou .zip de 50 Mo au plus ; sur leur site, cherchez « Télécharger les données brutes ».'))}</span></div>
+<p class="dna-chosen" hidden></p><button type="submit" class="dna-btn dna-send" disabled>${esc(PT('Send privately','Envoyer en privé'))}</button>
+<div class="dna-bar" hidden><i></i></div><p class="dna-st" role="status" aria-live="polite"></p></form></section>`;
+    const rep=secReported(whoAhn);
+    if(rep){present.tm=1;h+=`<section class="dna-sec" id="dna-tm" aria-labelledby="dna-tm-h"><h2 id="dna-tm-h" tabindex="-1">${esc(secName('tm'))}</h2>${secTech('tm')}<p class="dna-lede">${esc(tmLede())}</p>${rep}</section>`}
+    shell(h,[],true);
+    if(own&&!failed)wireUpload();
+  }
+  function wireUpload(){
+    const form=$('.dna-form'),inp=$('#dna-file'),drop=$('.dna-drop'),chosen=$('.dna-chosen'),send=$('.dna-send'),bar=$('.dna-bar'),st=$('.dna-st'),state=$('.dna-state');
+    let file=null,busy=false;
+    const say=(t,bad)=>{st.textContent=t||'';st.classList.toggle('bad',!!bad)};
+    function pick(f){if(busy)return;say('');
+      if(!f)return;
+      if(!okFile(f))return say(PT(`${f.name} is not a raw DNA file. It should end in .txt, .csv or .zip.`,`${f.name} n’est pas un fichier ADN brut. Il doit se terminer par .txt, .csv ou .zip.`),1);
+      if(!f.size)return say(PT(`${f.name} is empty.`,`${f.name} est vide.`),1);
+      if(f.size>MAXMB*MIB)return say(PT(`${f.name} is over 50 MB. If it came as a .txt, send the .zip instead.`,`${f.name} dépasse 50 Mo. S’il s’agit d’un .txt, envoyez plutôt le .zip.`),1);
+      file=f;chosen.hidden=false;chosen.innerHTML=`<span>${esc(f.name)}</span><small>${esc(size(f.size))}</small><button type="button" class="dna-link dna-rm">${esc(PT('Remove','Retirer'))}</button>`;send.disabled=false}
+    inp.addEventListener('change',()=>{pick(inp.files[0]);inp.value=''});
+    chosen.addEventListener('click',e=>{if(e.target.closest('.dna-rm')&&!busy){file=null;chosen.hidden=true;send.disabled=true;inp.focus()}});
+    drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('on')});
+    drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('on')});
+    drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');if(e.dataTransfer&&e.dataTransfer.files.length)pick(e.dataTransfer.files[0])});
+    const when=s=>{try{return dateText(s)}catch(e){return''}};
+    function received(item,name){
+      const s=item&&item.status;
+      state.innerHTML=s==='added'?`<p class="dna-got">${esc(PT('Analysed','Analysé'))}</p><p>${esc(PT('Sign out and sign in again to open your results.','Déconnectez-vous puis reconnectez-vous pour ouvrir vos résultats.'))}</p>`
+        :`<p class="dna-got">${esc(s==='set aside'?PT('Received, set aside for now','Reçu, mis de côté pour le moment'):PT('Received, waiting to be analysed','Reçu, en attente d’analyse'))}</p><p>${esc([name,item&&item.created?PT('sent ','envoyé le ')+when(item.created):''].filter(Boolean).join(', '))}</p><button type="button" class="dna-link dna-again">${esc(PT('Send a different file','Envoyer un autre fichier'))}</button>`;
+      form.hidden=true;
+      const ag=state.querySelector('.dna-again');if(ag)ag.onclick=()=>{form.hidden=false;state.innerHTML='';inp.focus()}}
+    if(typeof FPShare!=='undefined'&&FPShare.dnaSent)FPShare.dnaSent().then(items=>{if(root&&state.isConnected&&items&&items.length&&!busy)received(items[0],items[0].about||'')}).catch(()=>{});
+    form.addEventListener('submit',async e=>{e.preventDefault();if(busy||!file)return;
+      if(typeof FPShare==='undefined'||!FPShare.dna)return say(PT('Sending is not available on this page.','L’envoi n’est pas possible sur cette page.'),1);
+      busy=true;send.disabled=true;bar.hidden=false;bar.firstChild.style.width='0';say(PT('Sending…','Envoi en cours…'));
+      try{await FPShare.dna(file,f=>{bar.firstChild.style.width=(f*100).toFixed(1)+'%'});
+        bar.firstChild.style.width='100%';received({status:'new',created:new Date().toISOString()},file.name);say('');file=null;chosen.hidden=true}
+      catch(err){const w=err&&err.message;
+        say(w==='unknown action'?PT('The archive cannot take DNA files yet. Please try again later.','Les archives ne peuvent pas encore recevoir de fichiers ADN. Veuillez réessayer plus tard.')
+          :FPShare.say?FPShare.say(err):PT('That did not work. Check your connection and try again.','Cela n’a pas fonctionné. Vérifiez votre connexion et réessayez.'),1);
+        send.disabled=false}
+      finally{busy=false;bar.hidden=true}});
   }
   let redraw=()=>{};
-  function mark(id){marked=id;root.querySelectorAll('.dna-idx button').forEach(b=>{const on=b.dataset.go===id;b.setAttribute('aria-current',on?'true':'false');if(on&&matchMedia('(max-width:860px)').matches){const ol=b.closest('ol');const x=b.offsetLeft-ol.clientWidth/2+b.offsetWidth/2;ol.scrollTo({left:x,behavior:calm()?'auto':'smooth'})}})}
-  function go(id){const s=root.querySelector('#'+id);if(!s||s.hidden)return;s.classList.add('in');const h=s.querySelector('h1,h2');s.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});if(h)h.focus({preventScroll:true});mark(id)}
+  let markedPart='';
+  function mark(id){marked=id;if(!root)return;
+    if(/^dna-p-/.test(id)){const f=root.querySelector(`.dna-sec[data-part="${id.slice(6)}"]`);if(f)id=f.id}
+    const sec=root.querySelector('#'+id),pk=id==='dna-op'?'op':sec&&sec.dataset.part||'',phone=matchMedia('(max-width:860px)').matches;
+    const sub=$('.dna-sub');
+    if(sub&&pk!==markedPart){const li=root.querySelector(`.dna-parts>li[data-pt="${pk}"]>ol`);sub.innerHTML=li?[...li.querySelectorAll('button')].map(b=>`<button type="button" data-go="${b.dataset.go}"${b.parentElement.hidden?' hidden':''}>${esc(b.textContent)}</button>`).join(''):'';sub.hidden=!li;markedPart=pk;redraw()}
+    root.querySelectorAll('.dna-idx button').forEach(b=>{const on=b.dataset.pt?b.dataset.pt===pk:b.dataset.go===id;b.setAttribute('aria-current',on?'true':'false');
+      if(on&&phone){const row=b.closest('.dna-sub')||b.closest('.dna-parts');if(row&&row.scrollWidth>row.clientWidth){const x=b.offsetLeft-row.clientWidth/2+b.offsetWidth/2;row.scrollTo({left:x,behavior:calm()?'auto':'smooth'})}}})}
+  /* scroll the atlas itself, never the page behind it */
+  function into(n,center){const pad=parseFloat(getComputedStyle(root).scrollPaddingTop)||0,r=n.getBoundingClientRect(),rr=root.getBoundingClientRect();
+    const y=root.scrollTop+r.top-rr.top-(center?(root.clientHeight-r.height)/2:pad);root.scrollTo({top:Math.max(0,y),behavior:calm()||center||Math.abs(y-root.scrollTop)>root.clientHeight*3?'auto':'smooth'})}
+  function go(id){const s=root.querySelector('#'+id);if(!s||s.hidden)return;s.classList.add('in');const h=s.querySelector('h1,h2');into(s);if(h)h.focus({preventScroll:true});mark(id)}
 
   /* ---------- search and the confidence filter ---------- */
   function unfold(id){const L=lazy[id],box=root.querySelector('#'+id);if(L==null||!box)return;box.insertAdjacentHTML(L.pre?'afterbegin':'beforeend',L.h||L);delete lazy[id];
@@ -1103,8 +1433,10 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
         it._m=!q||head||(up&&up._m)||textOf(it).includes(q);
         const ok=it._m&&!(c&&off.has(c));it.hidden=!ok;if(ok&&!up)vis++});
       n+=vis;g.hidden=items.length?!vis:!!q&&!head});
-    const idx=root.querySelectorAll('.dna-idx li');
-    root.querySelectorAll('.dna-sec').forEach((s,i)=>{const gs=s.querySelectorAll('.dna-grp');s.hidden=on&&(!gs.length?!!q:![...gs].some(g=>!g.hidden));if(!s.hidden)s.classList.add('in');if(idx[i])idx[i].hidden=s.hidden});
+    root.querySelectorAll('.dna-fb').forEach(f=>{if(on&&f.hidden){f.hidden=false;f._auto=1}else if(!on&&f._auto){f.hidden=true;f._auto=0}});
+    root.querySelectorAll('.dna-sec').forEach(s=>{const gs=s.querySelectorAll('.dna-grp');s.hidden=on&&(!gs.length?!!q:![...gs].some(g=>!g.hidden));if(!s.hidden)s.classList.add('in');
+      root.querySelectorAll(`.dna-idx [data-go="${s.id}"]`).forEach(b=>{if(b.parentElement.tagName==='LI')b.parentElement.hidden=s.hidden;else b.hidden=s.hidden})});
+    root.querySelectorAll('.dna-part').forEach(p=>{const live=[...root.querySelectorAll(`.dna-sec[data-part="${p.dataset.part}"]`)].some(x=>!x.hidden);p.hidden=!live;const li=root.querySelector(`.dna-parts>li[data-pt="${p.dataset.part}"]`);if(li)li.hidden=!live});
     const cnt=$('.dna-count');cnt.hidden=!on;
     if(on)cnt.innerHTML=(q?`<b>${esc(n===1?T('1 finding','1 résultat'):T(`${fmt(n)} findings`,`${fmt(n)} résultats`))}</b><span>${esc(T('for ','pour ')+'“'+query.trim()+'”')}</span>`:'')+
       (off.size?`<span>${esc(T('Hidden: ','Masqué : ')+CONF.filter(k=>off.has(k)).reverse().map(confWord).join(', ')+T(' confidence',''))}</span>`:'')+`<button type="button" class="dna-link" data-clear>${esc(T('Show everything','Tout afficher'))}</button>`;
@@ -1130,13 +1462,27 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   function onMove(e){if(e.pointerType==='touch')return;const t=tipTarget(e);if(t&&!(pinned&&t===tipFrom))showTip(+t.dataset.t,e.clientX,e.clientY,t)}
   function onOut(e){if(e.pointerType==='touch'||pinned)return;const t=tipTarget(e);if(t&&!(e.relatedTarget&&t.contains(e.relatedTarget)))hideTip()}
 
+  /* one chromosome, enlarged under the figure, with a scale; the same number closes it */
+  function enlarge(b){
+    if(b.closest('.dna-zoomc'))return;const[r,i]=b.dataset.zc.split(':').map(Number),z=zreg[r],it=z&&z.items[i];if(!it)return;hideTip();
+    const paint=b.closest('.dna-paint'),nx=paint.nextElementSibling,open=nx&&nx.classList.contains('dna-zoomc')?nx:null;
+    paint.querySelectorAll('.n[aria-expanded]').forEach(x=>x.setAttribute('aria-expanded','false'));
+    if(open){open.remove();if(open.dataset.zc===b.dataset.zc)return}
+    paint.insertAdjacentHTML('afterend',`<div class="dna-zoomc" data-zc="${b.dataset.zc}"><div class="dna-zh"><b>${esc(cap1(chrName(it.k)))}</b><span>${esc(T('enlarged; point at a stretch to read it','agrandi ; pointez une portion pour la lire'))}</span><button type="button" class="dna-link" data-zclose>${esc(T('Close','Fermer'))}</button></div><div class="dna-paint big" role="group" aria-label="${esc(cap1(chrName(it.k)))}">${chromBars([it],z.unit)}</div><div class="dna-ticks" aria-hidden="true">${[0,.25,.5,.75,1].map(f=>`<span style="left:${f*100}%">${esc(fmt(it.L*f,0))}${f===1?' '+esc(z.unit):''}</span>`).join('')}</div></div>`);
+    b.setAttribute('aria-expanded','true');
+  }
   function setOpen(b,open){const p=root.querySelector('#'+b.dataset.show);if(!p)return;p.hidden=!open;b.setAttribute('aria-expanded',String(open));
     if(b.dataset.lbl!=='keep')b.textContent=open?T('Hide','Masquer'):T('Show','Afficher')}
   function onClick(e){
     const b=e.target.closest('button');
     if(b){
       if(b.classList.contains('dna-close'))return close();
-      if(b.classList.contains('dna-print')){hideTip();return print()}
+      if(b.classList.contains('dna-print')){hideTip();return printPage()}
+      if(b.dataset.who!=null)return pick(+b.dataset.who);
+      if(b.dataset.z){const box=b.closest('[data-pca]'),pc=box&&pcas[+box.dataset.pca];if(!pc)return;hideTip();
+        if(b.dataset.z==='home')pc.v=null;else if(b.dataset.z==='all')pc.v=pcaFull(pc);else return pcaZoom(box,b.dataset.z==='in'?.6:1/.6);return drawPCA(box,pc)}
+      if(b.dataset.zc)return enlarge(b);
+      if('zclose'in b.dataset){const z=b.closest('.dna-zoomc'),pv=z&&z.previousElementSibling;if(pv)pv.querySelectorAll('.n[aria-expanded]').forEach(x=>{x.setAttribute('aria-expanded','false');if(x.dataset.zc===z.dataset.zc)x.focus()});if(z)z.remove();return}
       if(b.dataset.go)return go(b.dataset.go);
       if(b.dataset.cf){const k=b.dataset.cf,was=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',String(!was));if(was)off.add(k);else off.delete(k);return applyFilter()}
       if('clear'in b.dataset)return clearFilter();
@@ -1145,7 +1491,7 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
         b.closest('.dna-grp').querySelectorAll('.dna-show').forEach(x=>setOpen(x,open));return}
       if(b.dataset.show)return setOpen(b,b.getAttribute('aria-expanded')!=='true');
       if(b.dataset.seg){const s=root.querySelector(`rect[data-rare="${b.dataset.seg}"]`);if(!s)return;hideTip();
-        const r=s.getBoundingClientRect();if(r.top<160||r.bottom>innerHeight-60)s.closest('.dna-body').scrollIntoView({behavior:'auto',block:'center'});
+        const r=s.getBoundingClientRect();if(r.top<160||r.bottom>innerHeight-60)into(s.closest('.dna-body'),1);
         const q=s.getBoundingClientRect();s.classList.add('hi');showTip(+s.dataset.t,q.left+q.width/2,q.bottom,s,true);return}
     }
     const t=tipTarget(e);
@@ -1154,28 +1500,92 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   }
 
   /* ---------- keys and focus ---------- */
+  const shown=()=>!!root&&root.getClientRects().length>0&&!root.closest('[hidden]');
   function onKey(e){
     if(!root)return;
-    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(hideTip())return;if(query.trim()||off.size)return clearFilter();close();return}
-    if(e.key==='/'&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')){e.preventDefault();$('.dna-q input').focus();return}
-    if(e.key==='Tab'){
+    if(inline&&(!shown()||document.querySelector('.fp-dlg')))return;   /* the tab is hidden, or a dialog sits over it */
+    if(e.key==='Escape'){if(hideTip()){e.preventDefault();return}if(query.trim()||off.size){e.preventDefault();return clearFilter()}
+      if(!inline){e.preventDefault();e.stopPropagation();close()}return}
+    if(e.key==='/'&&$('.dna-q input')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){e.preventDefault();$('.dna-q input').focus();return}
+    if(e.key==='Tab'&&!inline){
       const f=[...root.querySelectorAll('button:not([disabled]),input,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>x.getClientRects().length&&!x.closest('[hidden]'));
       if(!f.length)return;const i=f.indexOf(document.activeElement);
       if(!root.contains(document.activeElement)||(e.shiftKey?i<=0:i===f.length-1)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}
     }
   }
-  function close(){
-    if(!root)return;document.removeEventListener('keydown',onKey,true);
+  /* the print layout is the overlay's: inside the page, the atlas steps out to the body while it prints */
+  function printPage(){
+    if(!inline)return print();
+    const par=root.parentNode,nx=root.nextSibling,r=root;document.body.appendChild(r);
+    const back=()=>{removeEventListener('afterprint',back);if(par&&r.isConnected)par.insertBefore(r,nx)};
+    addEventListener('afterprint',back);print();setTimeout(()=>{if(r.parentNode===document.body&&!matchMedia('print').matches)back()},1500)}
+  function teardown(){
+    document.removeEventListener('keydown',onKey,true);
     if(io)io.disconnect();if(ro)ro.disconnect();io=ro=null;
-    root.remove();root=null;tipEl=null;tips=[];lazy={};pcas=[];data=null;query='';off=new Set();redraw=()=>{};document.documentElement.style.overflow=prevOverflow;
+    if(root)root.remove();root=null;tipEl=null;tips=[];lazy={};pcas=[];data=null;query='';off=new Set();redraw=()=>{};
+  }
+  function close(){
+    if(!root||inline)return;teardown();document.documentElement.style.overflow=prevOverflow;
     const o=opener;opener=null;if(o&&o.isConnected&&o.focus)o.focus();
   }
+  const viewer=()=>(typeof POV!=='undefined'&&POV.person)||ownerName();
+  /* the full-screen page, for a decrypted file handed in directly */
   function open(d){
     if(!obj(d))return;
-    if(root){const o=opener;close();opener=o}else opener=document.activeElement;
+    if(root&&!inline){const o=opener;close();opener=o}else opener=document.activeElement;
+    if(root&&inline)teardown();
+    inline=false;const m=obj(d.meta)||{};whose=str(m.name)||viewer();other=whose&&whose!==viewer()?first(whose):'';whoAhn=ahnOf(whose);
     data=d;build(d);
     const st=typeof FPStore!=='undefined'?FPStore:null;if(st)try{st.set('fp.dna.seen',String(Date.now()))}catch(e){}
     $('.dna-close').focus();
   }
-  return{open,close};
+
+  /* ---------- the DNA tab ---------- */
+  /* the viewer's own page first (it may have no key yet), then the others this sign-in may open */
+  function roster(){
+    const S=typeof FPStore!=='undefined'?FPStore:{get:()=>null};let o=[];try{o=JSON.parse(S.get('fp.pkeys')||'[]')}catch(e){}
+    const me=viewer(),list=[{person:me,own:true,key:S.get('fp.pkey'),file:S.get('fp.pfile')}];
+    (Array.isArray(o)?o:[]).filter(x=>x&&x.person&&x.key&&x.file&&x.person!==me).sort((a,b)=>String(a.person).localeCompare(String(b.person))).forEach(x=>list.push({person:x.person,key:x.key,file:x.file}));
+    return list}
+  /* a private page: fetched, then opened with the key only its owner's sign-in (and those they allow) receive */
+  async function unlock(w){
+    if(cache[w.file])return cache[w.file];
+    const r=await fetch(w.file,{cache:'no-cache'});if(!r.ok)throw new Error('missing');
+    const b=new Uint8Array(await r.arrayBuffer());
+    const k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(w.key),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+    const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(3,15)},k,b.slice(15));
+    const txt=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return cache[w.file]=JSON.parse(txt)}
+  async function pick(i){
+    if(!host)return;people=roster();cur=Math.max(0,Math.min(i|0,people.length-1));const w=people[cur],my=++seq;
+    if(root&&!inline)close();
+    teardown();inline=true;css();
+    whose=w.person||viewer();other=w.own?'':first(whose);whoAhn=ahnOf(whose);
+    if(w.key&&w.file&&!cache[w.file])host.innerHTML=`<div id="fp-dna" class="dna-in"><p class="dna-wait" role="status">${esc(PT('Opening…','Ouverture…'))}</p></div>`;
+    let d=null,failed=false;
+    if(w.key&&w.file){try{d=await unlock(w)}catch(e){failed=true}}
+    if(my!==seq)return;
+    host.innerHTML='';
+    if(d){const m=obj(d.meta)||{};if(!w.person&&str(m.name))whose=m.name;data=d;build(d);
+      if(w.own){const st=typeof FPStore!=='undefined'?FPStore:null;if(st)try{st.set('fp.dna.seen',String(Date.now()))}catch(e){}}}
+    else invite(w,failed);
+    const fb=root&&root.querySelector(`[data-who="${cur}"]`);if(fb&&document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.who!=null)fb.focus();
+  }
+  /* the area below the header; on a phone it stays clear of the bottom tab bar */
+  function fit(){if(!host)return;const hb=document.querySelector('header.bar'),tb=document.querySelector('header.bar .tabs'),on=!host.hidden&&innerWidth<=940;
+    document.documentElement.classList.toggle('fdna-on',on);if(on)still();
+    host.style.setProperty('--fdna-top',(hb?Math.round(hb.offsetTop+hb.offsetHeight):0)+'px');
+    host.style.setProperty('--fdna-bot',(tb&&getComputedStyle(tb).position==='fixed'?tb.offsetHeight:0)+'px')}
+  /* while the atlas covers the page on a phone, the page behind it (and the header above it) stays put */
+  function still(){if(scrollY)scrollTo(0,0);if(document.body.scrollTop)document.body.scrollTop=0}
+  function mount(n){host=n;fit();addEventListener('resize',fit);
+    document.addEventListener('scroll',e=>{if(document.documentElement.classList.contains('fdna-on')&&(e.target===document||e.target===document.body))still()},true);
+    new MutationObserver(()=>{fit();if(!n.hidden)redraw()}).observe(n,{attributes:true,attributeFilter:['hidden']});
+    pick(cur)}
+  /* the tab registers with tabs.js, which places #fdna over the page below the header */
+  if(typeof FPViews!=='undefined')FPViews.dna=()=>{const n=el('div',{id:'fdna'});document.body.appendChild(n);mount(n)};
+  /* open the DNA tab at one person's page (by file), or at the viewer's own */
+  function show(file){const list=roster(),i=Math.max(0,list.findIndex(w=>file?w.file===file:w.own)),fresh=!host;cur=i;
+    if(typeof FPViews!=='undefined'&&FPViews.open){FPViews.open('dna');if(!fresh)pick(i)}}
+  return{open,close,show};
 })();

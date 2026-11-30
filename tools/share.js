@@ -242,5 +242,17 @@ const FPShare=(()=>{
       <div class="row"><button class="main" data-fix="">${T('Add or correct something','Ajouter ou corriger quelque chose')}</button></div>`;
   }
   document.addEventListener('click',e=>{if(e.target.closest('[data-sh-map]')&&fam)FPLiveMap.open(fam.profiles||[]);if(e.target.closest('[data-sh-mine]'))mine()});
-  return{profile,edit,contribute,today,photos,mine};
+  /* ---- 6. a raw DNA file, sent from the DNA tab: the same family server and private bucket, kept under dna/ ----
+     The server records it as a submission of kind 'dna' and returns one upload link; progress(0..1) follows the upload. */
+  async function dna(file,progress){
+    const r=await fn({action:'dna',about:String(file.name||'').slice(0,160),file:meta(file)});
+    if(!r.upload)throw new Error('storage');
+    await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',r.upload);x.setRequestHeader('Content-Type',file.type||'application/octet-stream');
+      if(progress&&x.upload)x.upload.onprogress=e=>{if(e.lengthComputable)progress(e.loaded/e.total)};
+      x.onload=()=>x.status>=200&&x.status<300?ok():no(new Error('storage'));x.onerror=()=>no(new Error('network'));x.send(file)});
+    return r;
+  }
+  /* the DNA files you have sent, newest first, with where each one stands */
+  const dnaSent=async()=>{const r=await rpc('my_submissions',{});return((r&&r.items)||[]).filter(i=>i&&i.kind==='dna')};
+  return{profile,edit,contribute,today,photos,mine,dna,dnaSent,say};
 })();

@@ -7,7 +7,7 @@ const FPViews={};
 ;(()=>{
   const GROUPS={net:[['net','Map'],['tree','Family tree'],['all','Whole family']],globe:[['globe','Voyages'],['places','Places']],
     stories:[['stories','Stories'],['people','Characters'],['origins','Origins'],['timeline','Timeline'],['read','One at a time']]};
-  const EXTRA={tree:{head:'net',el:'ftree'},all:{head:'net',el:'fall'},timeline:{head:'stories',el:'ftime'},chart:{head:'globe',el:'chart'}}; /* views this file adds */
+  const EXTRA={tree:{head:'net',el:'ftree'},all:{head:'net',el:'fall'},timeline:{head:'stories',el:'ftime'},chart:{head:'globe',el:'chart'},dna:{head:'dna',el:'fdna'}}; /* views this file adds; the DNA tab is dna.js */
   const FR={'Map':'Carte','Family tree':'Arbre','Whole family':'Toute la famille','Voyages':'Voyages','Places':'Lieux','Stories':'Histoires','Characters':'Personnages','Origins':'Origines','Timeline':'Chronologie','One at a time':'Une à une'};
   const headOf={};Object.keys(GROUPS).forEach(h=>GROUPS[h].forEach(([v])=>headOf[v]=h));
   Object.keys(headOf).forEach(v=>{if(!GROUPS[v]){const t=$('t-'+v);if(t)t.hidden=true}});
@@ -27,6 +27,8 @@ const FPViews={};
 .subtabs button[aria-pressed=true]{color:var(--fg);border-color:var(--line2);background:var(--panel)}
 .subtabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(pointer:coarse){.subtabs button{min-height:40px}}
+/* on a phone the views and the map-style switch do not fit one line: the switch takes its own line instead of hiding off the edge */
+@media(max-width:600px){.subtabs{flex-wrap:wrap;overflow-x:visible}.subtabs .sw{margin-left:0}}
 /* the theme belongs to the whole site: header, tabs, the person panel and every page */
 html[data-theme] :is(header.bar,.subtabs,.dossier,.view:not(#v-net)){color-scheme:dark;
 --ink:#060913;--deep:#0a1020;--panel:#0d1526;--glass:rgba(11,17,32,.82);--line:#1a2640;--line2:#2b3c60;--fg:#eef1f8;--mut:#9ba7c0;--dim:#66738f;--gold:#e9bd5b;--cy:#7fd8f0;
@@ -44,7 +46,7 @@ html[data-theme="day"] .fp-acct .fp-av{color:#14233B}
 .subtabs .sw button{border:0;border-radius:0;padding:5px 12px}.subtabs .sw button[aria-pressed=true]{background:var(--fg);color:var(--ink);border:0}
 /* the added views sit inside the page, under the same header, not over it */
 .main{position:relative}
-.main>#ftree,.main>#fall,.main>#ftime,.main>#chart{position:absolute!important;inset:0!important;z-index:15!important}
+.main>#ftree,.main>#fall,.main>#ftime,.main>#chart,.main>#fdna{position:absolute!important;inset:0!important;z-index:15!important}
 #ftree header h1,#ftree .ft-menu,#ftime header h1,#ftime .tl-menu,#chart .ch-menu,#ch-title,#ftree .fp-acct,#ftime .fp-acct,#chart .fp-acct{display:none!important}`;
   document.head.appendChild(st);
   const bar=document.querySelector('header.bar'),main=document.querySelector('.main');bar.parentNode.insertBefore(sub,bar.nextSibling);
