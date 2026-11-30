@@ -69,6 +69,10 @@ lines[di] = "const D=" + txt + ";"
 h = "\n".join(lines)
 
 # ---------- page ----------
+if os.path.exists(HERE + "/starmap.py"):  # how the star map draws the living, the unknown and the distant
+    scope = {}
+    exec(open(HERE + "/starmap.py", encoding="utf-8").read(), scope)
+    h = scope["apply"](h)
 a = h.index("const relName=a=>{")
 b = h.index("\n", a)
 h = h[:a] + open(HERE + "/pov.js", encoding="utf-8").read() + h[b:]
@@ -77,7 +81,7 @@ sub("""<div class="rank">${esc(k.rel||'')}</div>""", """<div class="rank">${esc(
 sub("<br><span>${esc(k.rel||'')}${k.sp?", "<br><span>${esc(POV.kinLine(k))}${k.sp?")
 sub("\nshow(location.hash.slice(1)||'net',false);", "\nshow(location.hash.slice(1)||'net',false);POV.start();")
 i = h.rindex("</script>")  # the other styles load after the main page script
-h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "classic.js", "oldmap.js", "tree.js", "timeline.js", "welcome.js")) + h[i:]
+h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "livemap.js", "story.js", "classic.js", "oldmap.js", "tree.js", "timeline.js", "welcome.js")) + h[i:]
 sub("const LAND=", "const LAND=window.FP_LAND=")  # the Old Map style draws the same coastlines
 sub("<title>Bax Finney Lineage</title>", "<title>Family: Explained</title>")
 sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<i class="fp-colon"></i> Explained</div>')

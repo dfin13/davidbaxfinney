@@ -26,14 +26,37 @@ const POV=(()=>{
   const ownDNA=!person||person===(P.get(1)||{}).name; /* the DNA pages are David's own */
   const W={par:{m:'father',f:'mother',u:'parent'},ch:{m:'son',f:'daughter',u:'child'},sib:{m:'brother',f:'sister',u:'brother or sister'},unc:{m:'uncle',f:'aunt',u:'uncle or aunt'},nep:{m:'nephew',f:'niece',u:'nephew or niece'}};
   const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth'],REM=['','once','twice','three times','four times'];
+  /* the same words in French; chosen inside the small helpers below */
+  const fr=()=>FPStore.get('fp.lang')==='fr';
+  const WF={par:{m:'père',f:'mère',u:'parent'},ch:{m:'fils',f:'fille',u:'enfant'},sib:{m:'frère',f:'sœur',u:'frère ou sœur'},unc:{m:'oncle',f:'tante'},nep:{m:'neveu',f:'nièce'}};
+  const arr=n=>'arrière-'.repeat(Math.max(0,n));
+  const duo=(f,s)=>s==='u'?f('m')+' ou '+f('f'):f(s); /* unknown sex: both forms */
+  const ancF=(up,s)=>up===1?WF.par[s]:up<=4?arr(up-2)+'grand-'+WF.par[s]:(s==='m'?'aïeul':s==='f'?'aïeule':'ancêtre')+' à la '+up+'e génération';
+  const descF=(y,s)=>y===1?WF.ch[s]:y<=4?arr(y-2)+(s==='f'?'petite-':'petit-')+WF.ch[s]:(s==='m'?'descendant':s==='f'?'descendante':'descendant ou descendante')+' à la '+y+'e génération';
+  const uncF=(x,s)=>duo(g=>arr(x-3)+(x>2?'grand-':'')+WF.unc[g],s);
+  const nepF=(y,s)=>duo(g=>arr(y-3)+(y>2?(g==='f'?'petite-':'petit-'):'')+WF.nep[g],s);
+  function cousinF(d,r,s){
+    const f=s==='f',e=f?'e':'',c=f?'cousine':s==='m'?'cousin':'cousin ou cousine';
+    const far=r===1?' éloigné'+e+" d'une génération":r?' éloigné'+e+' de '+r+' générations':'';
+    if(d===1)return c+' germain'+e+far;
+    if(d===2&&!r)return c+' issu'+e+' de germains';
+    return c+' au '+d+'e degré'+far;
+  }
+  const halfF=w=>w.split(' ou ').map(p=>'demi-'+p).join(' ou ');
+  const de=n=>/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(n)?"d'"+n:'de '+n; /* elision before a vowel or mute h */
+  const your=()=>fr()?'Votre ':'Your ',you=()=>fr()?'Vous':'You';
+  const RELF={son:'fils',daughter:'fille',brother:'frère',sister:'sœur',husband:'mari',wife:'femme','half-brother':'demi-frère','half-sister':'demi-sœur'};
+  /* the stored English description, put into French where its shape is known */
+  const relF=t=>{const m=/^(son|daughter|brother|sister|husband|wife|half-brother|half-sister) of (.+)$/.exec(t);return m?RELF[m[1]]+' '+de(m[2].replace(/ and /g,' et ')):t};
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
   const sexOf=a=>a===1||a%2===0?'m':'f';
-  const anc=(up,s)=>up===1?W.par[s]:up===2?'grand'+W.par[s]:up===3?'great-grand'+W.par[s]:(up-2)+'× great-grand'+W.par[s];
+  const anc=(up,s)=>fr()?ancF(up,s):up===1?W.par[s]:up===2?'grand'+W.par[s]:up===3?'great-grand'+W.par[s]:(up-2)+'× great-grand'+W.par[s];
   const greats=(n,w)=>n<=0?w:n===1?'great-'+w:n===2?'great-great-'+w:n+'× great-'+w;
   const isAnc=(u,l)=>gen(u)>gen(l)&&Math.floor(u/2**(gen(u)-gen(l)))===l;
   /* x: the viewer's generations below the shared ancestors; y: the other person's */
   function word(x,y,s){
     if(x===0&&y===0)return'';
+    if(fr())return x===0?descF(y,s):y===0?ancF(x,s):x===1&&y===1?WF.sib[s]:y===1?uncF(x,s):x===1?nepF(y,s):cousinF(Math.min(x,y)-1,Math.abs(x-y),s);
     if(x===0)return y===1?W.ch[s]:greats(y-2,'grand'+W.ch[s]);
     if(y===0)return anc(x,s);
     if(x===1&&y===1)return W.sib[s];
@@ -42,36 +65,38 @@ const POV=(()=>{
     const d=Math.min(x,y)-1,r=Math.abs(x-y);
     return(ORD[d]||d+'th')+' cousin'+(r?' '+(REM[r]||r+' times')+' removed':'');
   }
-  const davids=a=>a===1?'David':"David's "+anc(gen(a),sexOf(a));
+  const davids=a=>a===1?'David':fr()?cap(anc(gen(a),sexOf(a)))+' de David':"David's "+anc(gen(a),sexOf(a));
   /* a person on the main line */
   function rel(a){
     const s=sexOf(a);
     if(V.t==='guest')return davids(a);
     if(V.t==='line'){const n=V.n;
-      if(a===n)return'You';
+      if(a===n)return you();
       if(isAnc(a,n))return cap(anc(gen(a)-gen(n),s));
-      if(isAnc(n,a))return'Your '+word(0,gen(n)-gen(a),s);
+      if(isAnc(n,a))return your()+word(0,gen(n)-gen(a),s);
       if(n>3)return'';                      /* two ancestors on different branches */
-      if(a<=3)return'Your '+(s==='m'?'husband':'wife');
+      if(a<=3)return fr()?'Votre '+(s==='m'?'mari':'femme'):'Your '+(s==='m'?'husband':'wife');
+      if(fr())return cap(anc(gen(a)-1,s))+' de votre '+(n===2?'femme':'mari');
       return'Your '+(n===2?"wife's ":"husband's ")+anc(gen(a)-1,s)}
     const c=V.c,g=V.g;
     if(isAnc(a,c))return cap(anc(g+gen(a)-gen(c)-1,s));
-    if(a===c||isAnc(c,a))return'Your '+word(g,gen(c)-gen(a)+1,s);
+    if(a===c||isAnc(c,a))return your()+word(g,gen(c)-gen(a)+1,s);
     return davids(a);
   }
   /* a relative off the main line; '' when there is no blood tie to state */
   function kin(k){
     if(V.t==='guest'||!k.pos)return'';
-    if(V.t==='col'&&V.name&&V.name===k.name)return'You';
+    if(V.t==='col'&&V.name&&V.name===k.name)return you();
     const s=k.sx||'u',kc=k.pos[0],kg=k.pos[1],id=V.t==='line',mc=id?V.n:V.c,mg=id?1:V.g;
     let x,y;
-    if(id&&isAnc(mc,kc))return'Your '+word(0,kg+gen(mc)-gen(kc)-1,s);
+    if(id&&isAnc(mc,kc))return your()+word(0,kg+gen(mc)-gen(kc)-1,s);
     if(mc===kc){x=mg;y=kg;if(!id&&V.ln&&k.ln){let n=0;while(n<V.ln.length&&n<k.ln.length&&V.ln[n]===k.ln[n])n++;x-=n;y-=n}}
     else if(isAnc(kc,mc)){x=mg+gen(kc)-gen(mc);y=kg}
     else if(isAnc(mc,kc)){x=mg;y=kg+gen(mc)-gen(kc)}
     else return'';
     const w=word(x,y,s);
-    return w?'Your '+(k.half&&x===1&&y===1?'half-':'')+w:'You';
+    const half=k.half&&x===1&&y===1;
+    return w?(fr()?'Votre '+(half?halfF(w):w):'Your '+(half?'half-':'')+w):you();
   }
   /* ---------- any two people ---------- */
   const specOf=r=>r.a?{t:'line',n:r.a}:(k=>({t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}))(D.kin[r.k]);
@@ -80,20 +105,20 @@ const POV=(()=>{
   function climb(r,t){const out=[],up=(from,to)=>{for(let i=gen(to)-gen(from)-1;i>=0;i--)out.push(P.get(Math.floor(to/2**i)).name)};
     if(r.a){out.push(P.get(r.a).name);up(r.a,t)}
     else{const k=D.kin[r.k];(k.ln&&k.ln.length===k.pos[1]?k.ln.slice().reverse():[k.name]).forEach((n,i,all)=>out.push(i===all.length-1&&!D.kin.some(x=>x.name===n)&&k.pos[1]>1?(D.kin.find(x=>x.pos&&x.pos[0]===k.pos[0]&&x.pos[1]===1&&x.ln&&x.ln[0]===n)||{name:n}).name:n));up(k.pos[0],t)}
-    const f=P.get(2*t),m=P.get(2*t+1);out.push([f,m].filter(x=>x&&!x.ph).map(x=>x.name).join(' and ')||'their parents');return out}
+    const f=P.get(2*t),m=P.get(2*t+1);out.push([f,m].filter(x=>x&&!x.ph).map(x=>x.name).join(T(' and ',' et '))||T('their parents','leurs parents'));return out}
   function between(A,B){
     if((A.a&&A.a===B.a)||(A.k!=null&&A.k===B.k))return{same:true};
     if((A.k!=null&&!D.kin[A.k].pos)||(B.k!=null&&!D.kin[B.k].pos))return{none:true};
     const keep=V;let label='';V=specOf(A);try{label=B.a?rel(B.a):kin(D.kin[B.k])}finally{V=keep}
-    if(!label||/^David/.test(label))return{none:true};
+    if(!label||/^David|(^| de )David$/.test(label))return{none:true};
     const ca=A.a||D.kin[A.k].pos[0],cb=B.a||D.kin[B.k].pos[0],t=ca===cb||isAnc(ca,cb)?ca:isAnc(cb,ca)?cb:0;
     let left=[],right=[],top='';
     if(t){left=climb(A,t);right=climb(B,t);const i=left.findIndex(n=>right.includes(n));
       if(i>=0){top=left[i];right=right.slice(0,right.indexOf(top));left=left.slice(0,i)}}
-    return{label:label.replace(/^Your /,'').replace(/^./,c=>c.toLowerCase()),top,left,right}}
-  const kinLine=k=>{const r=kin(k);return r?(k.rel?r+', '+k.rel:r):(k.rel||'')};
-  const meName=()=>V.t==='guest'?'a guest':V.t==='line'?(P.get(V.n)||{}).name:V.name||'a family member';
-  const one=()=>isDavid?'You':'David';
+    return{label:label.replace(/^(Your|Votre) /,'').replace(/^./,c=>c.toLowerCase()),top,left,right}}
+  const kinLine=k=>{const r=kin(k);const d=k.rel&&fr()?relF(k.rel):k.rel;return r?(d?r+', '+d:r):(d||'')};
+  const meName=()=>V.t==='guest'?T('a guest','un invité'):V.t==='line'?(P.get(V.n)||{}).name:V.name||T('a family member','un membre de la famille');
+  const one=()=>isDavid?you():'David';
   const home=()=>V.t==='col'?V.c:V.t==='line'?V.n:1;
   const meRef=()=>V.t==='line'?{a:V.n}:V.t==='col'&&self()>=0?{k:self()}:null;
   const self=()=>V.t==='col'&&V.name?D.kin.findIndex(k=>k.name===V.name):-1; /* the viewer's own entry, when they are a relative */
@@ -121,7 +146,7 @@ const POV=(()=>{
   function dialog(id,label,html,canClose=true){
     const old=document.getElementById(id);if(old)old.remove();
     const back=document.activeElement,ov=el('div',{id,class:'fp-dlg',role:'dialog','aria-modal':'true','aria-label':label});
-    ov.innerHTML=`<div class="box">${canClose?'<button class="x" aria-label="Close">×</button>':''}${html}</div>`;
+    ov.innerHTML=`<div class="box">${canClose?'<button class="x" aria-label="'+T('Close','Fermer')+'">×</button>':''}${html}</div>`;
     const close=()=>{ov.remove();if(back&&back.focus)back.focus()};
     if(canClose){ov.querySelector('.x').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
       ov.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
@@ -134,13 +159,13 @@ const POV=(()=>{
     const named=D.kin.filter(k=>k.liv&&k.pos).map(k=>({label:k.name,v:{t:'col',c:k.pos[0],g:k.pos[1],ln:k.ln,name:k.name}})).sort((a,b)=>a.label.localeCompare(b.label));
     const couples=[6,7,14,15,12,13,4,5].filter(c=>P.has(2*c)&&P.has(2*c+1)&&!P.get(2*c).ph&&!P.get(2*c+1).ph);
     const all=[...line,...named];
-    const ov=dialog('fp-who','Who are you?',`<h2>Who are you?</h2><p>Choose your name and the whole family is shown from where you stand.</p>
-      <input class="find" type="search" placeholder="Type your name" aria-label="Find your name">
+    const ov=dialog('fp-who',T('Who are you?','Qui êtes-vous ?'),`<h2>${T('Who are you?','Qui êtes-vous ?')}</h2><p>${T('Choose your name and the whole family is shown from where you stand.',"Choisissez votre nom et toute la famille s'affiche de votre point de vue.")}</p>
+      <input class="find" type="search" placeholder="${T('Type your name','Tapez votre nom')}" aria-label="${T('Find your name','Trouvez votre nom')}">
       <div class="opts">${all.map((o,i)=>`<button data-i="${i}">${esc(o.label)}</button>`).join('')}</div>
-      <h3>Not on the list?</h3>
-      <label>I descend from<select class="c">${couples.map(c=>`<option value="${c}">${esc(P.get(2*c).name)} and ${esc(P.get(2*c+1).name)}</option>`).join('')}</select></label>
-      <label>as their<select class="g"><option value="1">child</option><option value="2" selected>grandchild</option><option value="3">great-grandchild</option><option value="4">great-great-grandchild</option></select></label>
-      <div class="row"><button class="main go">Show my view</button><button class="guest">I am visiting</button></div>`,chosen);
+      <h3>${T('Not on the list?',"Vous n'êtes pas dans la liste ?")}</h3>
+      <label>${T('I descend from','Je descends de')}<select class="c">${couples.map(c=>`<option value="${c}">${esc(P.get(2*c).name)}${T(' and ',' et ')}${esc(P.get(2*c+1).name)}</option>`).join('')}</select></label>
+      <label>${T('as their','et je suis leur')}<select class="g"><option value="1">${T('child','enfant')}</option><option value="2" selected>${T('grandchild','petit-enfant')}</option><option value="3">${T('great-grandchild','arrière-petit-enfant')}</option><option value="4">${T('great-great-grandchild','arrière-arrière-petit-enfant')}</option></select></label>
+      <div class="row"><button class="main go">${T('Show my view','Afficher ma vue')}</button><button class="guest">${T('I am visiting','Je suis en visite')}</button></div>`,chosen);
     ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>set(all[+b.dataset.i].v));
     ov.querySelector('.go').onclick=()=>set({t:'col',c:+ov.querySelector('.c').value,g:+ov.querySelector('.g').value});
     ov.querySelector('.guest').onclick=()=>set({t:'guest'});
@@ -161,7 +186,7 @@ html[data-size="2"] :is(#classic,#ftree,#ftime,#ch-reg,#dossier,.fp-dlg .box){zo
 /* portraits are all alike: a circle, the initial on a flat tint until there is a photo */
 .fp-av{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:center/cover rgba(125,140,155,.28);margin:0 0 10px;font:500 22px Fraunces,Georgia,serif}.fp-av.on{color:transparent;filter:saturate(.8)}
 /* the wordmark's colon is two of the dots the family is drawn with */
-.fp-colon{display:inline-flex;flex-direction:column;justify-content:space-between;height:.5em;margin:0 .1em 0 .06em;vertical-align:.02em}.fp-colon::before,.fp-colon::after{content:'';width:.15em;height:.15em;border-radius:50%;background:var(--colon,#E9BD5B)}
+.fp-colon{display:inline-block;width:.15em;height:.5em;margin:0 .1em 0 .06em;vertical-align:.02em;background:radial-gradient(circle closest-side,var(--colon,#E9BD5B) 96%,transparent) top/100% .15em no-repeat,radial-gradient(circle closest-side,var(--colon,#E9BD5B) 96%,transparent) bottom/100% .15em no-repeat}
 /* the living carry one small steady dot before their name; the dead are shown by their years */
 .fp-liv::before{content:'';display:inline-block;width:.36em;height:.36em;border-radius:50%;background:var(--liv,#7CC2B0);margin-right:.45em;vertical-align:.14em}
 .fp-fam{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}

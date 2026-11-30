@@ -14,9 +14,10 @@ The private family site served at davidbaxfinney.com: everyone in the family, an
 - `tools/styles.js`: the list of styles, the one menu every style carries, and the shared person cards.
 - `tools/share.js`: profile pages, "add or correct something" with file uploads, and "the family today".
 - `tools/sharecard.js`: a share card, an image of how two people are related, in three formats and three looks.
+- `tools/story.js`: story mode, one story at a time with the map moving behind it. `tools/livemap.js`: a map of where relatives say they live now.
 - `tools/welcome.js`: one short welcome a day: upcoming birthdays, how complete your branch is, and an invitation to add your own side.
 - Styles, each a different way to see the same archive:
-  - Constellation: the explorer's own futuristic star map (the default). `tools/tabs.js` groups its seven views under four tabs.
+  - Constellation: the explorer's own futuristic star map (the default). `tools/tabs.js` groups its seven views under four tabs. `tools/starmap.py` changes how it draws: every relative has a star, the living breathe, older generations recede, and surnames run along the lines they were carried down, appearing as you zoom in.
   - Old chart (`tools/oldmap.js`): an antique sea chart of places and voyages, with a replay.
   - Family tree (`tools/tree.js`): one couple and everyone descended from them.
   - Timeline (`tools/timeline.js`): births, voyages and stories on one line of years.

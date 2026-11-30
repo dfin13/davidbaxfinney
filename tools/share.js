@@ -153,7 +153,7 @@ const FPShare=(()=>{
   const okType=f=>/^(image|audio|video|text)\/|^application\/(pdf|msword|zip|x-zip-compressed|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/.test(f.type||'')||(!f.type&&/\.(jpe?g|png|gif|heic|webp|mp3|m4a|wav|mp4|mov|pdf|txt|docx?|zip)$/i.test(f.name));
   function contribute(about){
     const title=T('Add or correct something','Ajouter ou corriger quelque chose');let files=[],busy=false;
-    const ov=dlg(title,`<h2>${title}</h2><p>${T('A correction, a story, a photo, a recording. You can add your own side of the family too, even people David is not related to: every name helps the next cousin find theirs.','Une correction, une histoire, une photo, un enregistrement. Ajoutez aussi votre côté de la famille, même sans lien avec David : chaque nom aide le prochain cousin à trouver les siens.')}</p>
+    const ov=dlg(title,`<h2>${title}</h2><p>${T('A correction, a story, a photo, a recording. You can add your own side of the family too, even people David is not related to: every name helps the next cousin find theirs.','Une correction, une histoire, une photo, un enregistrement. Ajoutez aussi votre côté de la famille, même sans lien avec David : chaque nom aide le prochain cousin à trouver les siens.')} <button type="button" class="sh-lk" data-sh-mine>${T('What I have sent','Ce que j\'ai envoyé')}</button></p>
       <form><div class="sh-f"><label for="sh-about">${T('About whom or what','À propos de qui ou de quoi')}</label><input id="sh-about" type="text" list="sh-names" autocomplete="off" maxlength="160" value="${q(typeof about==='string'?about:'')}"><datalist id="sh-names">${allNames().map(n=>`<option value="${q(n)}">`).join('')}</datalist></div>
       <div class="sh-f"><label for="sh-kind">${T('What it is','De quoi il s\'agit')}</label><select id="sh-kind">${KINDS.map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('')}</select></div>
       <div class="sh-f"><label for="sh-msg">${T('Your message','Votre message')}</label><textarea id="sh-msg" class="sh-ta"></textarea></div>
@@ -216,7 +216,7 @@ const FPShare=(()=>{
     const places=sorted(by).map(([c,m])=>`<h3>${esc(c||none)}</h3><ul class="sh-ul">${sorted(m).map(([t,ns])=>`<li>${t?`<span>${esc(t)}</span>`:''}${ns.sort((a,b)=>a.localeCompare(b)).map(who).join('')}</li>`).join('')}</ul>`).join('');
     const invite=`<p>${T('Nothing here yet. Fill in your profile and you will be the first.','Rien ici pour le moment. Remplissez votre profil et vous serez la première personne.')}</p>${me()?`<div class="row"><button class="main" data-sh-edit>${T('Fill in my profile','Remplir mon profil')}</button></div>`:''}`;
     ov.b.innerHTML=`<h2>${title}</h2><p>${T('Visible only to family members who sign in.','Visible uniquement par les membres de la famille qui se connectent.')}</p>
-      <h3>${T('Where the family lives now','Où vit la famille aujourd\'hui')}</h3>${places||invite}
+      <h3>${T('Where the family lives now','Où vit la famille aujourd\'hui')}</h3>${places&&typeof FPLiveMap!=='undefined'?`<div class="row" style="margin:0 0 10px"><button data-sh-map>${T('See it on a map','Voir sur une carte')}</button></div>`:''}${places||invite}
       <h3>${T('Who has visited','Qui est venu')}</h3>${vis.length?`<ul class="sh-ul">${vis.map(v=>`<li>${who(v.person)}<span>${esc(month(v.last))}</span></li>`).join('')}</ul>`:`<p>${T('No one yet.','Personne pour le moment.')}</p>`}`;
   }
 
@@ -229,5 +229,18 @@ const FPShare=(()=>{
     else if(t.hasAttribute('data-prof'))profile(t.getAttribute('data-prof'));
     else contribute(t.getAttribute('data-fix'));
   });
-  return{profile,edit,contribute,today,photos};
+  /* what you yourself have sent in, and whether it is in the archive yet */
+  async function mine(){
+    const title=T('What I have sent','Ce que j\'ai envoyé'),ov=dlg(title,loading(title));let r;
+    try{r=await rpc('my_submissions',{})}catch(e){return oops(ov,e)}
+    if(!ov.isConnected)return;
+    const loc=T('en-GB','fr-FR'),when=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString(loc,{day:'numeric',month:'long',year:'numeric'})};
+    const state=s=>s==='added'?T('In the archive','Dans les archives'):s==='set aside'?T('Set aside','Mis de côté'):T('Waiting to be added','En attente');
+    const items=(r&&r.items)||[];
+    ov.b.innerHTML=`<h2>${title}</h2>${items.length?`<ul class="sh-ul">${items.map(i=>`<li><span>${esc(when(i.created))} · ${esc(state(i.status))}</span><b style="font-weight:500">${esc(i.about||T('The family','La famille'))}</b>${i.message?`<span>${esc(i.message)}</span>`:''}${i.files?`<span>${i.files} ${T(i.files===1?'file':'files',i.files===1?'fichier':'fichiers')}</span>`:''}</li>`).join('')}</ul>`
+      :`<p>${T('Nothing yet. Anything you add shows up here while it waits to join the archive.','Rien pour le moment. Tout ce que vous ajoutez apparaît ici en attendant de rejoindre les archives.')}</p>`}
+      <div class="row"><button class="main" data-fix="">${T('Add or correct something','Ajouter ou corriger quelque chose')}</button></div>`;
+  }
+  document.addEventListener('click',e=>{if(e.target.closest('[data-sh-map]')&&fam)FPLiveMap.open(fam.profiles||[]);if(e.target.closest('[data-sh-mine]'))mine()});
+  return{profile,edit,contribute,today,photos,mine};
 })();

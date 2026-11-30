@@ -6,11 +6,11 @@
 const FPStyle=(()=>{
   const KEY='fp.style';
   const list=[
-    {id:'stars',name:'Constellation',blurb:'A star map of the family. Every light is a person.',sw:['#060913','#e9bd5b','#5b93ff']},
-    {id:'oldmap',name:'Old chart',blurb:'An antique sea chart of where the family lived and sailed.',sw:['#EFE3C8','#3B2A1A','#9C3B24']},
-    {id:'tree',name:'Family tree',blurb:'One couple and everyone descended from them.',sw:['#F7F5EF','#1F3A2D','#B0562B']},
-    {id:'timeline',name:'Timeline',blurb:'Every birth, voyage and story on one line of years.',sw:['#1E1B18','#EDE8DF','#7FA6D9']},
-    {id:'classic',name:'Classic',blurb:'Plain lists to read: ancestors, relatives, stories.',sw:['#E9EEF0','#14233B','#2F6B4F']},
+    {id:'stars',name:'Constellation',blurb:'A star map of the family. Every light is a person.',bg:'#0A1020',fg:'#EEF2F6',art:'<path d="M8 26L20 14 34 20 46 8" stroke-opacity=".5"/><circle cx="8" cy="26" r="2.2" fill="#E9BD5B" stroke="none"/><circle cx="20" cy="14" r="2" fill="currentColor"/><circle cx="34" cy="20" r="2" fill="currentColor"/><circle cx="46" cy="8" r="2" fill="currentColor"/><circle cx="30" cy="30" r="1.2" fill="currentColor"/><circle cx="42" cy="26" r="1.2" fill="currentColor"/>'},
+    {id:'oldmap',name:'Old chart',blurb:'An antique sea chart of where the family lived and sailed.',bg:'#EFE3C8',fg:'#3B2A1A',art:'<path d="M6 10c6-4 12 0 14 5s-3 9-9 8-9-9-5-13zM34 18c5-2 11 1 12 6s-6 7-10 4-4-8-2-10z" fill="#F7EFD9"/><path d="M16 18Q28 4 40 22" stroke="#9C3B24" stroke-dasharray="3 2"/>'},
+    {id:'tree',name:'Family tree',blurb:'One couple and everyone descended from them.',bg:'#F7F5EF',fg:'#1F3A2D',art:'<rect x="14" y="5" width="11" height="7"/><rect x="29" y="5" width="11" height="7"/><path d="M25 8.5h4M27 8.5v8M10 16.5h34M10 16.5v5M27 16.5v5M44 16.5v5"/><rect x="5" y="21.5" width="10" height="7"/><rect x="22" y="21.5" width="10" height="7"/><rect x="39" y="21.5" width="10" height="7"/>'},
+    {id:'timeline',name:'Timeline',blurb:'Every birth, voyage and story on one line of years.',bg:'#1E1B18',fg:'#EDE8DF',art:'<path d="M14 4v28"/><circle cx="14" cy="9" r="2" fill="currentColor"/><circle cx="14" cy="18" r="2" fill="currentColor"/><circle cx="14" cy="27" r="2" fill="currentColor"/><path d="M21 9h22M21 18h16M21 27h20" stroke-opacity=".6"/>'},
+    {id:'classic',name:'Classic',blurb:'Plain lists to read: ancestors, relatives, stories.',bg:'#E9EEF0',fg:'#14233B',art:'<path d="M7 9h16M7 15h13M7 21h16M7 27h11" stroke-opacity=".7"/><rect x="29" y="7" width="19" height="22" fill="#FBFCFC" stroke="none"/><path d="M32 12h10M32 17h13M32 21h12"/>'},
   ];
   let current=FPStore.get(KEY)||'stars';
   document.documentElement.dataset.size=FPStore.get('fp.size')||'1';   /* text size, chosen in the menu */
@@ -21,13 +21,13 @@ const FPStyle=(()=>{
     const ov=POV.dialog('fp-menu-dlg','Menu',`<h2>Viewing as ${esc(POV.meName())}</h2>
       <p>Every relationship is described from this person's place in the family.</p>
       <div class="row" style="margin-top:0"><button class="who">${T('View as someone else','Voir comme quelqu\u2019un d\u2019autre')}</button><button class="mine">${T('My profile','Mon profil')}</button></div>
-      <div class="row"><button class="how">${T('How are we related?','Quel est notre lien ?')}</button><button class="add">${T('Add or correct something','Ajouter ou corriger')}</button><button class="now">${T('The family today','La famille aujourd\u2019hui')}</button></div>
+      <div class="row"><button class="how">${T('How are we related?','Quel est notre lien ?')}</button><button class="add">${T('Add or correct something','Ajouter ou corriger')}</button><button class="now">${T('The family today','La famille aujourd\u2019hui')}</button>${typeof FPStory!=='undefined'?`<button class="tale">${T('Stories, one at a time','Les histoires, une à une')}</button>`:''}</div>
       <h3>Style</h3>
       <style>#fp-menu-dlg .sty{display:grid;grid-template-columns:54px 1fr;gap:14px;align-items:center;width:100%;text-align:left;margin-top:8px}
 #fp-menu-dlg .sty[aria-pressed=true]{border:2px solid #14233B}
-#fp-menu-dlg i{display:flex;height:36px;border-radius:5px;overflow:hidden;border:1px solid #cfd6dc}#fp-menu-dlg i b{flex:1}
+#fp-menu-dlg i{display:block;height:36px;border-radius:5px;overflow:hidden;border:1px solid #cfd6dc}#fp-menu-dlg i svg{display:block;width:54px;height:36px}
 #fp-menu-dlg strong{display:block;font-weight:500}#fp-menu-dlg small{color:#55677A;font-size:14px}</style>
-      ${list.map(s=>`<button class="sty" data-id="${s.id}" aria-pressed="${s.id===current}"><i>${s.sw.map(c=>`<b style="background:${c}"></b>`).join('')}</i><span><strong>${s.name}</strong><small>${s.blurb}</small></span></button>`).join('')}
+      ${list.map(s=>`<button class="sty" data-id="${s.id}" aria-pressed="${s.id===current}"><i style="background:${s.bg};color:${s.fg}"><svg viewBox="0 0 54 36" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${s.art}</svg></i><span><strong>${s.name}</strong><small>${s.blurb}</small></span></button>`).join('')}
       <h3>${T('Text size','Taille du texte')}</h3>
       <div class="row" style="margin-top:0">${[['1',T('Normal','Normale')],['2',T('Large','Grande')],['3',T('Larger','Très grande')]].map(z=>`<button class="size" data-z="${z[0]}" aria-pressed="${(FPStore.get('fp.size')||'1')===z[0]}">${z[1]}</button>`).join('')}</div>
       <div class="row"><button class="out">${T('Sign out','Se déconnecter')}</button></div>`);
@@ -36,6 +36,7 @@ const FPStyle=(()=>{
     const share=(sel,fn)=>ov.querySelector(sel).onclick=()=>{ov.remove();if(window.FPShare||typeof FPShare!=='undefined')fn()};
     share('.mine',()=>FPShare.profile(POV.person||POV.meName()));share('.add',()=>FPShare.contribute(''));share('.now',()=>FPShare.today());
     ov.querySelector('.how').onclick=()=>{ov.remove();related()};
+    const tale=ov.querySelector('.tale');if(tale)tale.onclick=()=>{ov.remove();FPStory.open()};
     ov.querySelector('.out').onclick=signOut;
     ov.querySelectorAll('.sty').forEach(b=>b.onclick=()=>b.dataset.id===current?ov.close():set(b.dataset.id));
     ov.querySelector('.who').focus();
@@ -70,6 +71,8 @@ const FPStyle=(()=>{
   const yrs=x=>alive(x)?(x.b?T('Born ','Naissance ')+x.b:''):x.b||x.d?`${x.b||'?'}\u2013${x.d||'?'}`:'';   /* the living have no end year */
   const FAM={4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},quarter=a=>{while(a>7)a=Math.floor(a/2);return a>=4?a:0};
   const fam=a=>FAM[quarter(a)]?`<i class="fp-fam" style="background:${FAM[quarter(a)]}"></i>`:'';
+  const edge=a=>FAM[quarter(a)]?`<i class="fp-edge" style="background:${FAM[quarter(a)]}"></i>`:'';   /* which side of the family you are on */
+  {const st=el('style',{});st.textContent=`.fp-ring{display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%;opacity:.5;margin-right:8px;vertical-align:-1px}.fp-edge{display:block;width:28px;height:3px;border-radius:2px;margin:0 0 12px;opacity:.85}`;document.head.appendChild(st)}
   const people=[...P.values()].filter(p=>!p.ph).sort((a,b)=>a.ahn-b.ahn);
   const go=(a,label)=>P.has(a)&&!P.get(a).ph?`<button data-a="${a}">${label?label+': ':''}${esc(P.get(a).name)}</button>`:'';
   /* what you can do with anyone: see how you are related, add to them, copy a link; the living also have a profile */
@@ -86,18 +89,18 @@ const FPStyle=(()=>{
     if(!r||r.same||r.none||!r.top)return'';const way=r.left.concat([r.top],r.right.slice().reverse());if(way.length<3||way.length>8)return'';
     return`<span class="fp-trail">${way.map((n,i)=>esc(i?short(n):T('You','Vous'))).join(' › ')}</span>`}
   /* a gap is an invitation, said once and quietly */
-  const ask=(name,gap)=>`<p class="fp-ask">${gap} <button data-fix="${esc(name)}">${T('Do you know?','Le savez-vous ?')}</button></p>`;
+  const ask=(name,gap)=>`<p class="fp-ask"><i class="fp-ring"></i>${gap} <button data-fix="${esc(name)}">${T('Do you know?','Le savez-vous ?')}</button></p>`;
   /* a living relative's own photo, when they have added one */
   let pics=null;const fill=n=>{const set=()=>{const u=pics&&pics[n.dataset.avatar];if(u){n.style.backgroundImage=`url("${u}")`;n.classList.add('on')}};
     if(pics)return set();if(typeof FPShare==='undefined'||!FPStore.get('fp.token'))return;FPShare.photos().then(p=>{pics=p||{};set()}).catch(()=>{pics={}})};
   new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1)(n.matches('[data-avatar]')?[n]:[...n.querySelectorAll('[data-avatar]')]).forEach(fill)}))).observe(document.body,{childList:true,subtree:true});
   function personCard(a){const p=P.get(a);if(!p)return'';const pr=((D.profiles||[]).find(x=>x.ahn===a)||{}).text;
-    return`${trail({a})}<span class="rel">${fam(a)}${esc(POV.rel(a))}</span><h3${alive(p)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?', born at '+esc(p.bp):''}</div>
+    return`${edge(a)}${trail({a})}<span class="rel">${fam(a)}${esc(POV.rel(a))}</span><h3${alive(p)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(p.full||p.name)}</h3><div class="yrs">${yrs(p)}${p.bp?', born at '+esc(p.bp):''}</div>
       ${p.occ?`<p><i>${esc(p.occ)}</i></p>`:''}<p>${esc(pr||p.note||'')}</p>
       ${!p.b?ask(p.name,T('We do not know when '+esc(p.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(p.name.split(' ')[0])+'.')):''}
       <div class="go">${go(a*2,'Father')}${go(a*2+1,'Mother')}${a>1?go(Math.floor(a/2),'Child'):''}</div>${tools(p.name,'p='+a)}`}
   function kinCard(i){const k=D.kin[i];if(!k)return'';
-    return`${alive(k)?`<span class="fp-av" data-avatar="${esc(k.name)}">${esc(k.name.charAt(0))}</span>`:''}${k.pos?trail({k:i}):''}<span class="rel">${fam(k.near)}${esc(POV.kinLine(k))}</span><h3${alive(k)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(k.name)}</h3><div class="yrs">${yrs(k)}</div>
+    return`${alive(k)?`<span class="fp-av" data-avatar="${esc(k.name)}">${esc(k.name.charAt(0))}</span>`:''}${edge(k.near)}${k.pos?trail({k:i}):''}<span class="rel">${fam(k.near)}${esc(POV.kinLine(k))}</span><h3${alive(k)?' class="fp-liv" title="'+T('Living','En vie')+'"':''}>${esc(k.name)}</h3><div class="yrs">${yrs(k)}</div>
       ${k.sp?`<p>Married ${esc(k.sp)}.</p>`:''}<p>${esc(k.note||'')}</p>${!k.b?ask(k.name,T('We do not know when '+esc(k.name.split(' ')[0])+' was born.','Nous ignorons la date de naissance de '+esc(k.name.split(' ')[0])+'.')):''}<div class="go">${go(k.near,'Nearest ancestor')}</div>${tools(k.name,'k='+encodeURIComponent(k.name),k.liv)}`}
   return{current,set,menu,button,takeOver,list,yrs,alive,people,go,personCard,kinCard,signOut,related};
 })();

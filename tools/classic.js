@@ -50,7 +50,7 @@
   const stories=()=>D.stories.filter(s=>hit(s.title+' '+s.text+' '+(s.place||''))).sort((a,b)=>(a.year||0)-(b.year||0)).map(s=>`<div class="story"><b>${esc(s.title)}</b><span class="rel">${s.year||''}${s.place?', '+esc(s.place):''}</span>${esc(s.text)}</div>`).join('');
   /* a search looks everywhere at once; without one, the chosen section shows */
   function list(){const h=q?ancestors()+relatives()+stories():tab==='line'?ancestors():tab==='kin'?relatives():stories();
-    $c('#c-list').innerHTML=h||'<p>No one by that name.</p>'}
+    $c('#c-list').innerHTML=h||`<p><i class="fp-ring"></i>${T('No one by that name.','Personne à ce nom.')}</p>`}
   function open(html,from){$c('#c-card').innerHTML=html;$c('#c-card').scrollTop=0;
     root.querySelectorAll('#c-list .on').forEach(b=>b.classList.remove('on'));if(from&&from.closest('#c-list'))from.classList.add('on');
     if(from&&matchMedia('(max-width:760px)').matches)$c('#c-card').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}

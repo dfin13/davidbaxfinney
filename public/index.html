@@ -25,7 +25,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Geist,syste
 h1{font:400 clamp(64px,10.4vw,176px)/.9 Fraunces,Georgia,serif;letter-spacing:-.035em;margin:0}
 h1 span{display:block}
 /* the colon is two of the gold dots the family is drawn with */
-.colon{display:inline-flex;flex-direction:column;justify-content:space-between;height:.47em;margin-left:.07em;vertical-align:.03em}.colon::before,.colon::after{content:'';width:.13em;height:.13em;border-radius:50%;background:var(--gold)}
+.colon{display:inline-block;width:.13em;height:.47em;margin-left:.07em;vertical-align:.03em;background:radial-gradient(circle closest-side,var(--gold) 96%,transparent) top/100% .13em no-repeat,radial-gradient(circle closest-side,var(--gold) 96%,transparent) bottom/100% .13em no-repeat}
 .demo{max-width:520px}
 .demo svg{display:block;width:100%;height:auto;overflow:visible}
 .demo .e{stroke:var(--chalk);stroke-opacity:.22;stroke-width:1.2;fill:none}

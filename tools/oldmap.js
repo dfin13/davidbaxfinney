@@ -113,7 +113,16 @@
   $c('#ch-play').onclick=()=>{if(playing)return stop();$c('#ch-play').textContent='❚❚';$c('#ch-play').setAttribute('aria-label','Pause');play(0)};
   svg.addEventListener('pointerdown',()=>{if(playing)stop()});
   svg.addEventListener('pointercancel',()=>{drag=null});
-  let drag=null;svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,v:view.slice(),moved:false};svg.setPointerCapture(e.pointerId)});
+  /* two fingers pinch to draw nearer or back; one finger moves the chart */
+  const touch=new Map();let pinch=0;
+  const spread=()=>{const [a,b]=[...touch.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+  let drag=null;svg.addEventListener('pointerdown',e=>{touch.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touch.size===2){drag=null;pinch=spread();return}
+    drag={x:e.clientX,y:e.clientY,v:view.slice(),moved:false};svg.setPointerCapture(e.pointerId)});
+  const lift=e=>{touch.delete(e.pointerId);if(touch.size<2)pinch=0};svg.addEventListener('pointerup',lift);svg.addEventListener('pointercancel',lift);
+  svg.addEventListener('pointermove',e=>{if(!touch.has(e.pointerId))return;touch.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touch.size===2&&pinch){const d=spread(),r=svg.getBoundingClientRect(),[a,b]=[...touch.values()];
+      if(Math.abs(d-pinch)>2){zoom(pinch/d,((a.x+b.x)/2-r.left)/r.width,((a.y+b.y)/2-r.top)/r.height);pinch=d}}});
   svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width*view[2],dy=(e.clientY-drag.y)/r.height*view[3];
     if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;if(drag.moved)setView([drag.v[0]-dx,drag.v[1]-dy,view[2],view[3]])});
   svg.addEventListener('pointerup',e=>{const d=drag;drag=null;if(d&&d.moved)return;const t=document.elementFromPoint(e.clientX,e.clientY);if(!t)return;
