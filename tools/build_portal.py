@@ -132,6 +132,36 @@ for x in extras:
             if o.get("name", "").lower() == name.lower():
                 o["fun"] = facts
     PEDS.extend(x.get("parents", []))
+    # corrections from the proof work: move a misplaced branch, remove wrong parents and everyone above them, fix single values
+    def _above(a, root):
+        while a > root:
+            a //= 2
+        return a == root
+    for mv in x.get("move", []):
+        f, to = mv["from"], mv["to"]
+        moving = [p for p in D["people"] if _above(p["ahn"], f)]
+        for p in moving:
+            seen.pop(p["ahn"], None)
+        for p in moving:
+            d = p["ahn"].bit_length() - f.bit_length()
+            p["ahn"] = to * 2 ** d + (p["ahn"] - f * 2 ** d)
+            old = seen.get(p["ahn"])
+            if old and old is not p:
+                D["people"].remove(old)
+            seen[p["ahn"]] = p
+    for r in x.get("remove", []):
+        gone = [p for p in D["people"] if _above(p["ahn"], r)]
+        for p in gone:
+            D["people"].remove(p)
+            seen.pop(p["ahn"], None)
+    for c in x.get("correct", []):
+        p = seen.get(c.get("ahn"))
+        if p is None or not c.get("field"):
+            continue
+        if c.get("new") in (None, ""):
+            p.pop(c["field"], None)
+        else:
+            p[c["field"]] = c["new"]
     PROOFS.extend(x.get("links", []) if x.get("kind") == "proof" else [])
     for t in x.get("ties", []):  # how a character is tied to the family: anchor ancestor, steps up and down, the named chain
         keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why", "weak") if t.get(k) is not None}
