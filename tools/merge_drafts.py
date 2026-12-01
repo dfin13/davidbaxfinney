@@ -31,6 +31,8 @@ for p in sorted(glob.glob(os.path.join(E, "drafts/lines/ties_*.json")) + glob.gl
     for t in load(p).get("ties", []):
         if not t.get("name") or t.get("grade") not in RANK or t["name"].lower() in base:
             continue
+        if p.endswith("ties_gateway.json") and not t.get("fun_checked"):
+            t = dict(t, fun=None)  # facts written from memory wait for a check against their source
         k = t["name"].lower()
         score = (RANK[t["grade"]], len(t.get("path") or []) > 0, len(json.dumps(t)))
         if k not in ties or score > ties[k][0]:
@@ -46,6 +48,10 @@ peds = []
 for p in sorted(glob.glob(os.path.join(E, "drafts/peds/*.json"))):
     peds.extend(load(p).get("parents", []))
 json.dump({"made": "auto", "parents": peds}, open(os.path.join(E, "kin_peds.json"), "w"), ensure_ascii=False, indent=1)
+chk = load(os.path.join(E, "drafts/characters/fun_checked.json")).get("fun", {})
+for _, t in ties.values():
+    if t["name"] in chk:
+        t["fun"] = chk[t["name"]]
 out = [t for _, t in ties.values()]
 json.dump({"made": "auto", "note": "Chains from the line, hub and gateway researchers", "ties": out}, open(os.path.join(E, "kin_ties_more.json"), "w"), ensure_ascii=False, indent=1)
 json.dump({"made": "auto", "kind": "proof", "links": list(proofs.values())}, open(os.path.join(E, "kin_proofs.json"), "w"), ensure_ascii=False, indent=1)
