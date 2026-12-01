@@ -1,0 +1,44 @@
+"""Fold the researchers' drafts into two layers the build reads.
+
+  python3 tools/merge_drafts.py <explorer folder>
+
+Reads drafts/lines/ties_*.json, drafts/hubs/ties_*.json and drafts/characters/ties_gateway.json (chains to notable people
+and climbed ancestors) and every proof_*.json (verdicts on single parent-child links). Writes kin_ties_more.json and
+kin_proofs.json next to the other layers. When two drafts trace the same person, the better graded, longer-sourced one wins.
+"""
+import glob, json, os, sys
+
+E = sys.argv[1]
+RANK = {"documented": 3, "likely": 2, "possible": 1}
+
+
+def load(p):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except Exception as e:  # a draft still being written
+        print("skip", os.path.basename(p), e)
+        return {}
+
+
+base = {t["name"].lower() for t in load(os.path.join(E, "kin_ties.json")).get("ties", [])}
+ties, proofs = {}, {}
+for p in sorted(glob.glob(os.path.join(E, "drafts/lines/ties_*.json")) + glob.glob(os.path.join(E, "drafts/hubs/ties_*.json"))
+                + glob.glob(os.path.join(E, "drafts/characters/ties_gateway.json"))):
+    for t in load(p).get("ties", []):
+        if not t.get("name") or t.get("grade") not in RANK or t["name"].lower() in base:
+            continue
+        k = t["name"].lower()
+        score = (RANK[t["grade"]], len(t.get("path") or []) > 0, len(json.dumps(t)))
+        if k not in ties or score > ties[k][0]:
+            ties[k] = (score, t)
+for p in sorted(glob.glob(os.path.join(E, "drafts/**/proof_*.json"), recursive=True)):
+    for l in load(p).get("links", []):
+        if l.get("from") and l.get("to") and l.get("verdict"):
+            k = frozenset((l["from"].lower(), l["to"].lower()))
+            order = {"proven": 4, "contradicted": 3, "strengthened": 2, "unchanged": 1}
+            if k not in proofs or order.get(l["verdict"], 0) > order.get(proofs[k]["verdict"], 0):
+                proofs[k] = l
+out = [t for _, t in ties.values()]
+json.dump({"made": "auto", "note": "Chains from the line, hub and gateway researchers", "ties": out}, open(os.path.join(E, "kin_ties_more.json"), "w"), ensure_ascii=False, indent=1)
+json.dump({"made": "auto", "kind": "proof", "links": list(proofs.values())}, open(os.path.join(E, "kin_proofs.json"), "w"), ensure_ascii=False, indent=1)
+print("ties", len(out), "proofs", len(proofs), {v: sum(1 for l in proofs.values() if l["verdict"] == v) for v in ("proven", "strengthened", "unchanged", "contradicted")})

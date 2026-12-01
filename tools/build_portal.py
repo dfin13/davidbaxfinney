@@ -38,6 +38,7 @@ for k in D["kin"]:
 seen = {p["ahn"]: p for p in D["people"]}
 
 UNPLACED = []
+PROOFS = []
 LIMIT = 2 ** 31 - 1  # the page counts generations with 32-bit numbers: chains reaching further back stay on the characters page only
 def same_person(a, b):
     ta, tb = set(re.findall(r"[a-z]+", unicodedata.normalize("NFKD", a).encode("ascii", "ignore").decode().lower())), set(re.findall(r"[a-z]+", unicodedata.normalize("NFKD", b).encode("ascii", "ignore").decode().lower()))
@@ -129,11 +130,14 @@ for x in extras:
         for o in D.get("figures", []) + D.get("profiles", []):
             if o.get("name", "").lower() == name.lower():
                 o["fun"] = facts
+    PROOFS.extend(x.get("links", []) if x.get("kind") == "proof" else [])
     for t in x.get("ties", []):  # how a character is tied to the family: anchor ancestor, steps up and down, the named chain
         keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why", "weak") if t.get(k) is not None}
         hit = [o for o in D.get("figures", []) + D.get("profiles", []) if o.get("name", "").lower() == t["name"].lower()]
         for o in hit:
             o["tie"] = keep
+            if t.get("fun") and not o.get("fun"):
+                o["fun"] = t["fun"]
             if t.get("sx"):
                 o["sx"] = t["sx"]
             if not o.get("ahn") and not o.get("near") and t.get("anchor"):
@@ -141,12 +145,40 @@ for x in extras:
         place_chain(t, hit)
         if not hit and t.get("text") and t.get("grade") in ("documented", "likely", "possible"):
             D.setdefault("figures", []).append({"name": t["name"], "b": t.get("b"), "d": t.get("d"), "link": "kin" if t.get("kind") != "ancestor" else "line",
-                                                "quarter": t.get("quarter"), "text": t["text"], "rank": t.get("rank"), "tie": keep, "near": t.get("anchor")})
+                                                "quarter": t.get("quarter"), "text": t["text"], "rank": t.get("rank"), "tie": keep, "near": t.get("anchor"), "fun": t.get("fun"), "sx": t.get("sx")})
     for k in x.get("add", []) + x.get("kin", []):
         same = [o for o in D["kin"] if o["name"].lower() == k["name"].lower()]  # one person reached by two routes
         if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
             continue
         D["kin"].append(k)
+
+# proof verdicts: a proven link stops being "likely"; a contradicted one makes the chain only "possible"
+def _k(a, b):
+    return frozenset((a.strip().lower(), b.strip().lower()))
+VERD = {}
+for l in PROOFS:
+    if l.get("from") and l.get("to"):
+        VERD[_k(l["from"], l["to"])] = l
+for o in D.get("figures", []) + D.get("profiles", []):
+    t = o.get("tie")
+    if not t or not t.get("weak"):
+        continue
+    left, bad = [], False
+    for w in t["weak"]:
+        v = VERD.get(_k(w.get("from", ""), w.get("to", "")))
+        if v and v.get("verdict") == "proven":
+            continue
+        if v and v.get("verdict") == "contradicted":
+            bad = True
+            w = dict(w, why=(v.get("evidence") or w.get("why", "")))
+        elif v and v.get("verdict") == "strengthened":
+            w = dict(w, why=(w.get("why", "") + " " + (v.get("evidence") or "")).strip())
+        left.append(w)
+    t["weak"] = left
+    if bad:
+        t["grade"] = "possible"
+    elif not left and t.get("grade") == "likely":
+        t["grade"] = "documented"
 
 # "brother of X": X is the line person the record names. Some records set near to X's parent (where the star
 # hangs on the map), so the name decides, and near is used only when the name cannot be matched.
