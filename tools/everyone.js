@@ -248,6 +248,8 @@ html[data-size="2"] #fall{zoom:1.15}html[data-size="3"] #fall{zoom:1.3}
   if(L[0]==='p'&&E.has('a'+L[1]))first='a'+L[1];
   else if(L[0]==='k'){let n='';try{n=decodeURIComponent(L[1])}catch(e){}const i=D.kin.findIndex(k=>k.name===n);if(i>=0)first='k'+i}
   if(first)setTimeout(()=>land(first),0);
+  /* on a wide screen the right-hand side holds a person, as on the other pages: the viewer, until someone else is chosen */
+  else if(matchMedia('(min-width:761px)').matches){const me=POV.meRef(),id=me?(me.a?'a'+me.a:'k'+me.k):'a1';if(E.has(id))open(id)}
   if(typeof showKin==='function'){const was=showKin;showKin=function(k){const r=was.apply(this,arguments);try{if(shown()){const i=D.kin.indexOf(k);if(i>=0)land('k'+i)}}catch(e){}return r}}
   if(typeof focusPerson==='function'){const was=focusPerson;focusPerson=function(a){const r=was.apply(this,arguments);try{if(shown()&&E.has('a'+a))land('a'+a)}catch(e){}return r}}
 };

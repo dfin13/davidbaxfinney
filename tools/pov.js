@@ -32,8 +32,9 @@ const POV=(()=>{
   const duo=(f,s)=>s==='u'?f('m')+' ou '+f('f'):f(s); /* unknown sex: both forms */
   const ancF=(up,s)=>up===1?WF.par[s]:up<=4?arr(up-2)+'grand-'+WF.par[s]:(s==='m'?'aïeul':s==='f'?'aïeule':'ancêtre')+' à la '+up+'e génération';
   const descF=(y,s)=>y===1?WF.ch[s]:y<=4?arr(y-2)+(s==='f'?'petite-':'petit-')+WF.ch[s]:(s==='m'?'descendant':s==='f'?'descendante':'descendant ou descendante')+' à la '+y+'e génération';
-  const uncF=(x,s)=>duo(g=>arr(x-3)+(x>2?'grand-':'')+WF.unc[g],s);
-  const nepF=(y,s)=>duo(g=>arr(y-3)+(y>2?(g==='f'?'petite-':'petit-'):'')+WF.nep[g],s);
+  /* past three arrières the word gets too long: 'grand-oncle à la 8e génération', counted as ancF counts the ancestor beside them */
+  const uncF=(x,s)=>duo(g=>x>=6?(g==='f'?'grand-tante':'grand-oncle')+' à la '+(x-1)+'e génération':arr(x-3)+(x>2?'grand-':'')+WF.unc[g],s);
+  const nepF=(y,s)=>duo(g=>y>=6?(g==='f'?'petite-nièce':'petit-neveu')+' à la '+(y-1)+'e génération':arr(y-3)+(y>2?(g==='f'?'petite-':'petit-'):'')+WF.nep[g],s);
   function cousinF(d,r,s){
     const f=s==='f',e=f?'e':'',c=f?'cousine':s==='m'?'cousin':'cousin ou cousine';
     const far=r===1?' éloigné'+e+" d'une génération":r?' éloigné'+e+' de '+r+' générations':'';
@@ -44,9 +45,56 @@ const POV=(()=>{
   const halfF=w=>w.split(' ou ').map(p=>'demi-'+p).join(' ou ');
   const de=n=>/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(n)?"d'"+n:'de '+n; /* elision before a vowel or mute h */
   const your=()=>fr()?'Votre ':'Your ',you=()=>fr()?'Vous':'You';
-  const RELF={son:'fils',daughter:'fille',brother:'frère',sister:'sœur',husband:'mari',wife:'femme','half-brother':'demi-frère','half-sister':'demi-sœur'};
-  /* the stored English description, put into French where its shape is known */
-  const relF=t=>{const m=/^(son|daughter|brother|sister|husband|wife|half-brother|half-sister) of (.+)$/.exec(t);return m?RELF[m[1]]+' '+de(m[2].replace(/ and /g,' et ')):t};
+  /* the stored English description, put into French piece by piece: '<shape> of <someone>', then the few other shapes the archive uses */
+  const RELF={son:'fils',daughter:'fille',child:'enfant','infant daughter':'fille morte en bas âge','infant son':'fils mort en bas âge',brother:'frère',sister:'sœur','elder brother':'frère aîné',
+    husband:'mari',wife:'femme','first wife':'première femme','second wife':'seconde femme','first husband':'premier mari','second husband':'second mari','third husband':'troisième mari',
+    'half-brother':'demi-frère','half-sister':'demi-sœur','son-in-law':'gendre','daughter-in-law':'belle-fille','brother-in-law':'beau-frère','sister-in-law':'belle-sœur',
+    stepfather:'beau-père',stepmother:'belle-mère',stepdaughter:'belle-fille',stepson:'beau-fils',father:'père',mother:'mère',grandfather:'grand-père',grandmother:'grand-mère',
+    grandson:'petit-fils',granddaughter:'petite-fille',nephew:'neveu',niece:'nièce','great-nephew':'petit-neveu','great-niece':'petite-nièce',
+    'great-great-grandson':'arrière-petit-fils',uncle:'oncle',aunt:'tante',cousin:'cousin','first cousin':'cousin germain','half first cousin':'demi-cousin germain',
+    'double first cousin':'double cousin germain','second cousin':'cousin issu de germains','second cousin once removed':"cousin issu de germains, éloigné d'une génération",
+    'cousin and son-in-law':'cousin et gendre',kinswoman:'parente',kinsman:'parent',kin:'parent',forebear:'ancêtre',founder:'fondateur','uncle in the line':'oncle dans la lignée',
+    'godfather to a daughter':"parrain d'une fille",descendant:'descendant','distant cousin':'cousin éloigné'};
+  const SHAPES=Object.keys(RELF).sort((a,b)=>b.length-a.length).map(x=>x.replace(/-/g,'\\-')).join('|');
+  const OF=new RegExp('^('+SHAPES+') of (.+)$','i');
+  /* bits of description that are not names */
+  const BITS=[[/\bhis sister\b/g,'sa sœur'],[/\bhis brother\b/g,'son frère'],[/\bher brother\b/g,'son frère'],[/\bher sister\b/g,'sa sœur'],[/\bthe entomologist\b/g,"l'entomologiste"],
+    [/\bthe (\w+) founder\b/g,'fondateur des $1'],[/\bthe judge\b/g,'le juge'],[/ the wine merchant\b/g,', le négociant en vins'],[/ of the Rum Warehouse\b/g," de l'entrepôt de rhum"],[/\bMother Marie-Augustine\b/g,'Mère Marie-Augustine'],[/\bof Burgundy\b/g,'de Bourgogne'],
+    [/\bthe uncle\b/g,"l'oncle"],[/\buncle Josef\b/g,'oncle Josef'],[/ of Anton's 1905 manifest/g,' du manifeste de 1905 d\u2019Anton'],[/\bthe Lalouette sisters' husbands\b/g,'des maris des sœurs Lalouette'],
+    [/\(born ([^)]+)\)/g,'(née $1)'],[/\((\d{4}) to (\d{4})\)/g,'($1 à $2)'],[/\(the elder\)/g,"(l'aîné)"],[/\bthe younger\b/g,'le jeune'],[/ dit /g,' dit '],
+    [/\(not (\w+)'s son\)/g,'(pas le fils de $1)'],[/^(.+?)'s (first|second) (wife|husband)$/,(m,n,o,w)=>({first:{wife:'la première femme',husband:'le premier mari'},second:{wife:'la seconde femme',husband:'le second mari'}}[o][w])+' '+de(n)],[/\b(his|her) father\b/g,'son père'],[/\b(his|her) mother\b/g,'sa mère'],[/ of Port Louis/g,' de Port-Louis'],[/ of (?=[A-Z])/g,' de ']];
+  const bits=t=>BITS.reduce((s,[a,b])=>s.replace(a,b),t);
+  const ofName=t=>{t=bits(t).replace(/ and /g,' et ');return /^l'|^le |^la |^les /.test(t)?(t.startsWith('le ')?'du '+t.slice(3):t.startsWith('les ')?'des '+t.slice(4):'de '+t):/^fondateur/.test(t)?'du '+t:/^des /.test(t)?t:de(t)};
+  const SEGF=[
+    [/^(.+?)'s (brother|sister) in law$/,(m,n,w)=>(w==='brother'?'beau-frère':'belle-sœur')+' '+de(n)],
+    [/^([A-Z][\w' ]*?|de Chazal) (cousin|kinsman|forebear|relative)( by marriage)?( in the United States)?$/,(m,f,w,b,u)=>({cousin:'cousin',kinsman:'parent',forebear:'ancêtre',relative:'parent'}[w])+' '+f+(b?' par alliance':'')+(u?' aux États-Unis':'')],
+    [/^([A-Z][\w' ]*?|de Chazal) (cousin|kinsman|forebear|relative)( by marriage)? of (.+)$/,(m,f,w,b,n)=>({cousin:'cousin',kinsman:'parent',forebear:'ancêtre',relative:'parent'}[w])+' '+f+(b?' par alliance':'')+' '+ofName(n)],
+    [/^(\w+) by marriage$/,(m,f)=>f+' par alliance'],
+    [/^cousin in the (.+) family$/,(m,f)=>'cousin de la famille '+f],
+    [/^of the same (.+) family$/,(m,f)=>'de la même famille '+f],
+    [/^of the (.+) family of (.+)$/,(m,f,p)=>'de la famille '+f+' '+de(p)],
+    [/^of the (.+) family into which (.+) married$/,(m,f,n)=>'de la famille '+f+', où se sont mariées '+n.replace(/^two (.+) daughters$/,'deux filles $1')],
+    [/^of the (.+) family$/,(m,f)=>'de la famille '+f],
+    [/^of the family into which (.+) married$/,(m,n)=>'de la famille où '+n+" s'est marié"],
+    [/^of (.+)'s family$/,(m,n)=>'de la famille '+de(n)],
+    [/^earlier (.+) of (.+)$/,(m,f,p)=>'un '+f+' plus ancien, '+de(p==='Port Louis'?'Port-Louis':p)],
+    [/^came on the (.+) with (.+)$/,(m,s,n)=>'arrivé sur le '+s+' avec '+n],
+    [/^cousin of (.+?) through the (.+) sisters$/,(m,n,f)=>'cousin '+de(n)+' par les sœurs '+f],
+    [/^founder of (.+)'s family$/,(m,n)=>'fondateur de la famille '+de(n)],
+    [/^founder of the (.+) family (on|in) (.+)$/,(m,f,x,p)=>'fondateur de la famille '+f+(p==='Bourbon'?' à Bourbon':p==='Mauritius'?' à Maurice':' '+p)],
+    [/^in the tree as (her|his) father$/,()=>"dans l'arbre comme son père"],
+    [/^himself a (.+)$/,(m,f)=>'lui-même un '+f],
+    [/^father of a (.+) cousin$/,(m,f)=>"père d'un cousin "+f],
+    [/^of the (.+) branch$/,(m,f)=>'de la branche '+f],
+    [/^(already|baptism found)/,()=>''],
+    [/^into which two (.+) daughters married$/,(m,f)=>'où deux filles '+f+' se sont mariées'],
+    [/^child of a daughter of (.+) and a (\w+)$/,(m,n,f)=>"enfant d'une fille "+de(n)+" et d'un "+f],
+    [/^priest$/,()=>'prêtre'],[/^of Madrid$/,()=>'de Madrid'],[/^Solitude$/,()=>'Solitude'],[/^Curepipe$/,()=>'Curepipe'],[/^Cap Malheureux$/,()=>'Cap Malheureux'],
+    [/^first cousin of (Marion)$/,(m,n)=>'cousin germain de '+n]];
+  const segF=t=>{for(const[a,b]of SEGF){const m=a.exec(t);if(m)return b(...m)}
+    const m=OF.exec(t);if(m)return RELF[m[1].toLowerCase()]+' '+ofName(m[2]);
+    const r=RELF[t.toLowerCase()];return r!=null?r:bits(t)};
+  const relF=t=>t.split(/(, |; )/).map((x,i)=>i%2?x:segF(x)).filter((x,i,a)=>x!==''&&!(i%2&&(a[i+1]===''||i===a.length-1))).join('');
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
   const sexOf=a=>a===1||a%2===0?'m':'f';
   const anc=(up,s)=>fr()?ancF(up,s):up===1?W.par[s]:up===2?'grand'+W.par[s]:up===3?'great-grand'+W.par[s]:(up-2)+'× great-grand'+W.par[s];
@@ -131,7 +179,54 @@ const POV=(()=>{
     if(t){left=climb(A,t);right=climb(B,t);const i=left.findIndex(n=>right.includes(n));
       if(i>=0){top=left[i];right=right.slice(0,right.indexOf(top));left=left.slice(0,i)}}
     return{label:label.replace(/^(Your|Votre) /,'').replace(/^./,c=>c.toLowerCase()),top,left,right}}
-  const kinLine=k=>{const r=kin(k);const d=k.rel&&fr()?relF(k.rel):k.rel,mr=meRef(),me=mr?(nameOf(mr)||'').split(' ')[0]:'';return r?(d&&!(me&&new RegExp('\\b(of|de) '+me+'\\b').test(d))?r+', '+d:r):(d||'')};
+  /* a relative described only by their tie to someone else ("nephew of Francis Swanson") is placed through that person:
+     blood ties by the steps up from them (u) and down again (d); marriages and other ties name that person's place */
+  const BLOOD={son:[0,1],daughter:[0,1],child:[0,1],'infant daughter':[0,1],'infant son':[0,1],grandson:[0,2],granddaughter:[0,2],
+    nephew:[1,2],niece:[1,2],'great-nephew':[1,3],'great-niece':[1,3],brother:[1,1],sister:[1,1],'elder brother':[1,1],'first cousin':[2,2]};
+  const SEXOF=w=>/^(son|grandson|nephew|great-nephew|brother|elder brother|husband|first husband|second husband|son-in-law|brother-in-law|stepfather|father|grandfather|uncle|kinsman|infant son|stepson)$/.test(w)?'m':
+    /^(daughter|granddaughter|niece|great-niece|sister|wife|first wife|second wife|daughter-in-law|sister-in-law|stepmother|mother|grandmother|aunt|kinswoman|infant daughter|stepdaughter)$/.test(w)?'f':'u';
+  const SPOUSE=/^(wife|husband|first wife|second wife|first husband|second husband) of /i;
+  const toks=s=>new Set(String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\([^)]*\)/g,' ').match(/[a-z]+/g)||[]);
+  const STOP=new Set(['the','of','de','du','la','le','d']);
+  const tied=new Map();
+  function target(k){ /* the person a description is tied to: {ref, shape, rest} or null */
+    if(tied.has(k))return tied.get(k);let out=null;
+    const m=OF.exec(k.rel||'');
+    if(m){const shape=m[1].toLowerCase(),rest=m[2],who=rest.split(/,|;| \(| and /)[0].trim().replace(/^the \w+ /,'').replace(/ the [\w ]+$/,''),want=[...toks(who)].filter(t=>!STOP.has(t));
+      const line=[...P.values()].filter(p=>!p.ph),kins=D.kin.map((x,i)=>[x,i]).filter(([x])=>x!==k);
+      let ref=null;if(k.pos&&/^(half-)?(brother|sister|elder brother)$/.test(shape))ref={a:k.pos[0]}; /* a brother or sister already placed on the line */
+      const exact=line.find(p=>p.name===who)||null,ek=exact?null:kins.find(([x])=>x.name===who);
+      if(ref);else if(exact)ref={a:exact.ahn};else if(ek)ref={k:ek[1]};
+      else if(want.length&&!ref){const fit=n=>{const t=toks(n);return want.every(w=>t.has(w))};
+        const ps=line.filter(p=>fit(p.name)),ks=kins.filter(([x])=>x.pos&&fit(x.name));
+        const near=ps.find(p=>p.ahn===k.near)||(ps.length===1?ps[0]:null);
+        if(near)ref={a:near.ahn};else if(!ps.length&&ks.length===1)ref={k:ks[0][1]};else if(!ps.length&&ks.length>1){const n2=ks.find(([x])=>x.near===k.near);if(n2)ref={k:n2[1]}}}
+      if(ref)out={ref,shape,rest}}
+    tied.set(k,out);return out}
+  /* the two counts for anyone, following a chain of described ties when there is no place on the tree */
+  function xyOf(r,depth=0){
+    if(r.a)return xyLine(r.a);const k=D.kin[r.k];if(!k)return null;if(k.pos)return xyKin(k);
+    const t=target(k),b=t&&BLOOD[t.shape];if(!b||SPOUSE.test(k.rel)||depth>4||V.t==='guest')return null;
+    const xy=xyOf(t.ref,depth+1);if(!xy)return null;const[x,y]=xy,[u,dn]=b;return u<=y?[x,y-u+dn]:[x+u-y,dn]}
+  const lower=s=>s.replace(/^(Your|Votre|You|Vous)\b/,w=>w.toLowerCase());
+  const sexK=k=>k.sx||SEXOF((OF.exec(k.rel||'')||[])[1]||'');
+  /* how the viewer would name someone, as a phrase after 'of' / 'de' */
+  function whoOf(r){
+    if(r.a){const w=rel(r.a);if(!w)return'';if(/^(Your|Votre|You|Vous)\b/.test(w))return lower(w);
+      if(fr()&&/ de David$/.test(w))return(/^[aeiouyhàâéèêî]/i.test(w)?"l'":sexOf(r.a)==='f'?'la ':'le ')+w.charAt(0).toLowerCase()+w.slice(1);
+      return fr()?(/^David/.test(w)?w:/ de votre /.test(w)?(sexOf(r.a)==='f'?'la ':'le ')+w.charAt(0).toLowerCase()+w.slice(1):'votre '+w.charAt(0).toLowerCase()+w.slice(1)):(/^David/.test(w)?w:'your '+w.charAt(0).toLowerCase()+w.slice(1))}
+    const xy=xyOf(r);if(!xy)return'';if(!xy[0]&&!xy[1])return fr()?'vous':'you';const w=word(xy[0],xy[1],sexK(D.kin[r.k]));return w?(fr()?'votre ':'your ')+w:''}
+  function tieLine(k,d){
+    const t=target(k);if(!t||V.t==='guest')return'';
+    if(BLOOD[t.shape]&&!SPOUSE.test(k.rel)){const xy=xyOf({k:D.kin.indexOf(k)});if(xy){const w=word(xy[0],xy[1],k.sx||SEXOF(t.shape));return w?your()+w+', '+d:you()}}
+    const who=whoOf(t.ref);if(!who)return'';
+    const sh=fr()?RELF[t.shape]:t.shape,rest=fr()?relF(t.rest):t.rest;
+    if(!fr())return cap(sh)+' of '+who+', '+rest;
+    return cap(sh)+(/^le /.test(who)?' du '+who.slice(3):' de '+(/^(votre|vous|David|la |l')/.test(who)?who:"l'"+who))+', '+rest}
+  const kinLine=k=>{if(!k)return'';const d=k.rel&&fr()?relF(k.rel):k.rel,mr=meRef(),me=mr?(nameOf(mr)||'').split(' ')[0]:'';
+    const r=k.rel&&SPOUSE.test(k.rel)?'':kin(k);
+    if(r)return d&&!(me&&new RegExp('\\b(of|de) '+me+'\\b').test(d))?r+', '+d:r;
+    return k.rel&&tieLine(k,d)||d||''};
   const meName=()=>V.t==='guest'?T('a guest','un invité'):V.t==='line'?(P.get(V.n)||{}).name:V.name||T('a family member','un membre de la famille');
   const one=()=>isDavid?you():'David';
   const home=()=>V.t==='col'?V.c:V.t==='line'?V.n:1;
@@ -160,17 +255,26 @@ html[data-theme="night"] .fp-dlg .box{color-scheme:dark}
 .fp-dlg label{display:grid;gap:5px;font-size:14px;color:var(--d-mut);margin-top:10px}
 .fp-dlg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .fp-dlg .row button{flex:0 1 auto;white-space:nowrap}@media(max-width:420px){.fp-dlg .row button{flex:1 1 100%;white-space:normal}}`;
-  /* opens a dialog; closes on the close button, Escape or a click outside */
+  /* opens a dialog; closes on the close button, Escape or a click outside. It takes the focus (its first control,
+     without scrolling the page under it) and keeps it: Tab cycles inside, and focus that wanders behind comes back. */
+  const FOCUSABLE='button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])';
+  const top=()=>{const all=[...document.querySelectorAll('.fp-dlg')];return all[all.length-1]||null};
+  document.addEventListener('keydown',e=>{const ov=top();if(!ov)return;
+    if(e.key==='Escape'&&ov.close&&ov.canClose){e.preventDefault();ov.close();return}
+    if(e.key!=='Tab')return;const f=[...ov.querySelectorAll(FOCUSABLE)].filter(x=>!x.hidden&&!x.disabled&&x.offsetParent!==null);if(!f.length)return;
+    const i=f.indexOf(document.activeElement);
+    if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===f.length-1)){e.preventDefault();f[e.shiftKey?(i<0?f.length-1:f.length-1):0].focus({preventScroll:true})}},true);
+  document.addEventListener('focusin',e=>{const ov=top();if(ov&&!ov.contains(e.target)){const f=ov.querySelector(FOCUSABLE);if(f)f.focus({preventScroll:true})}});
   function dialog(id,label,html,canClose=true){
     const old=document.getElementById(id);if(old)old.remove();
     const back=document.activeElement,ov=el('div',{id,class:'fp-dlg',role:'dialog','aria-modal':'true','aria-label':label});
     ov.innerHTML=`<div class="box">${canClose?'<button class="x" aria-label="'+T('Close','Fermer')+'">×</button>':''}${html}</div>`;
-    const close=()=>{ov.remove();if(back&&back.focus)back.focus()};
-    if(canClose){ov.querySelector('.x').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
-      ov.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
-    ov.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...ov.querySelectorAll('button,input,select')].filter(x=>!x.hidden);if(!f.length)return;
-      if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
-    document.body.appendChild(ov);ov.close=close;return ov;
+    const close=()=>{ov.remove();if(back&&back.focus&&back.isConnected)back.focus({preventScroll:true})};
+    if(canClose){ov.querySelector('.x').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()})}
+    document.body.appendChild(ov);ov.close=close;ov.canClose=canClose;
+    const first=[...ov.querySelectorAll('.box '+FOCUSABLE.split(',').join(',.box '))].find(x=>!x.classList.contains('x')&&!x.hidden&&x.offsetParent!==null)||ov.querySelector('.x');
+    if(first)first.focus({preventScroll:true});
+    return ov;
   }
   function picker(){
     const line=[1,3,2].filter(n=>P.has(n)).map(n=>({label:P.get(n).name,v:{t:'line',n}}));
@@ -188,7 +292,7 @@ html[data-theme="night"] .fp-dlg .box{color-scheme:dark}
     ov.querySelector('.go').onclick=()=>set({t:'col',c:+ov.querySelector('.c').value,g:+ov.querySelector('.g').value});
     ov.querySelector('.guest').onclick=()=>set({t:'guest'});
     ov.querySelector('.find').oninput=e=>{const q=e.target.value.toLowerCase();ov.querySelectorAll('[data-i]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))};
-    ov.querySelector('.find').focus();
+    ov.querySelector('.find').focus({preventScroll:true});
   }
   function start(){
     const st=el('style',{});st.textContent=DLG+`
@@ -220,6 +324,6 @@ header.bar .tabs button[aria-selected=true]{border-bottom-color:var(--fg)}#askgo
     /* "Me" on the star map means whoever is viewing */
     document.querySelectorAll('.ctl button').forEach(b=>{if(b.textContent.trim()==='Me')b.addEventListener('click',e=>{if(isDavid)return;e.stopImmediatePropagation();try{focusPerson(home());if(self()>=0)showKin(D.kin[self()])}catch(_){}},true)});
   }
-  return{rel,kin,kinLine,one,start,isDavid,picker,meName,dialog,person,between,nameOf,home,self,link,meRef,steps,shown};
+  return{relF,rel,kin,kinLine,one,start,isDavid,picker,meName,dialog,person,between,nameOf,home,self,link,meRef,steps,shown};
 })();
 const relName=a=>POV.rel(a);

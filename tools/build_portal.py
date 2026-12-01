@@ -4,12 +4,12 @@
 
 EXPLORER.html is the single-file explorer kept outside this repository.
 Each EXTRA.json layers more family onto it, in order. Any of these keys:
-  "add" or "kin": [relatives]        "patch": {relative's name: fields}
+  "add" or "kin": [relatives]        "patch": {relative's name: fields}   "drop": [names of duplicate relatives]
   "people": [direct ancestors by ahnentafel number]   "fill": [{ahn, missing fields}]
 No family data lives in this repository: only build/portal.html (ignored by git)
 and its encrypted form, public/portal.bin, ever hold it.
 """
-import json, os, re, sys
+import json, os, re, sys, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = sys.argv[1]
@@ -28,9 +28,10 @@ lines = h.split("\n")
 di = next(i for i, l in enumerate(lines) if l.startswith("const D="))
 D = json.loads(lines[di][len("const D="):].rstrip(";").replace("<\\/", "</"))
 
+SIB = re.compile(r"(half-)?(brother|sister) of (.+?)(?:\s*[,;(]|$)", re.I)
 for k in D["kin"]:
-    m = re.match(r"(half-)?(brother|sister) of ", k.get("rel") or "", re.I)
-    if m:  # a sibling of someone on the main line
+    m = SIB.match(k.get("rel") or "")
+    if m:  # a sibling of someone on the main line; which one is settled below, once every layer is in
         k["pos"], k["sx"] = [k["near"], 1], "m" if m.group(2).lower() == "brother" else "f"
         if m.group(1):
             k["half"] = True
@@ -46,6 +47,9 @@ for x in extras:
         for key, v in f.items():
             if f["ahn"] in seen and key != "ahn":
                 seen[f["ahn"]].setdefault(key, v)
+    drop = set(x.get("drop", []))  # one person entered twice: the layer names the copy to leave out
+    if drop:
+        D["kin"] = [k for k in D["kin"] if k["name"] not in drop]
     for k in D["kin"]:
         f = dict(x.get("patch", {}).get(k["name"], {}))
         if "note_add" in f:  # a sentence added to what is already known
@@ -59,6 +63,63 @@ for x in extras:
         if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
             continue
         D["kin"].append(k)
+
+# "brother of X": X is the line person the record names. Some records set near to X's parent (where the star
+# hangs on the map), so the name decides, and near is used only when the name cannot be matched.
+def toks(s):
+    s = unicodedata.normalize("NFKD", re.sub(r"\([^)]*\)", " ", s)).encode("ascii", "ignore").decode().lower()
+    return {t for t in re.findall(r"[a-z]+", s) if t not in ("the", "of", "de", "du", "la", "le", "d")}
+def named(rel, near):
+    want = toks(SIB.match(rel).group(3))
+    for c in (near, near // 2, 2 * near, 2 * near + 1):  # the record's own person, then the child and parents
+        p = seen.get(c)
+        if want and p and not p.get("ph") and want <= toks(p["name"].replace("'", " ")):
+            return c
+    return None
+moved, disagree, unmatched = {}, [], []
+for k in D["kin"]:
+    m = SIB.match(k.get("rel") or "")
+    if not m or k["near"] not in seen:
+        continue
+    a = named(k["rel"], k["near"])
+    if a is None:
+        other = SIB.match(k["rel"]).group(3).strip()
+        if any(o["name"] == other for o in D["kin"]):  # a brother of a relative, not of a line person: no place on the line
+            unmatched.append(k["name"] + " (sibling of the relative " + other + ")")
+            k.pop("pos", None)
+            k.pop("ln", None)
+            continue
+        unmatched.append(k["name"])
+        a = k["pos"][0] if k.get("pos") and k["pos"][1] == 1 else k["near"]
+    elif a != k["near"]:
+        disagree.append(f'{k["name"]} ({k["rel"]}): near {k["near"]}, line person {a}')
+    old = k.get("pos")
+    k["pos"] = [a, 1]
+    k.setdefault("sx", "m" if m.group(2).lower() == "brother" else "f")
+    if m.group(1):
+        k["half"] = True
+    if old and old[0] != a:
+        moved[k["name"]] = (old[0], a)
+for k in D["kin"]:  # their descendants move with them
+    ln = k.get("ln") or []
+    if k.get("pos") and k["pos"][1] > 1 and ln and ln[0] in moved and k["pos"][0] == moved[ln[0]][0]:
+        k["pos"][0] = moved[ln[0]][1]
+if disagree:
+    print("sibling records whose near is not the named line person (placed by the name):\n  " + "\n  ".join(disagree))
+if unmatched:
+    print("sibling records placed by near (name not matched):", ", ".join(unmatched))
+for x in D["people"] + D["kin"]:  # doubts and grades stay in the vault; the page shows findings
+    x.pop("caveat", None)
+AHN = re.compile(r"\bahn \d", re.I)
+names = {p["ahn"]: p["name"] for p in D["people"]}
+def unahn(t):  # the evidence lines name the person already; drop the number, or put the name in its place
+    t = re.sub(r"\s*\(ahn [\d, and]+\)?", "", t)
+    t = re.sub(r",\s*ahn \d+", "", t)
+    return re.sub(r"\bahn (\d+)\b", lambda m: names.get(int(m.group(1)), "a direct ancestor"), t)
+for e in D.get("evidence", []):
+    for f in ("t", "s"):
+        if isinstance(e.get(f), str):
+            e[f] = unahn(e[f])
 for k in D["kin"]:  # a line of descent starts at the brother or sister it descends from
     if k.get("pos") and k["pos"][1] == 1 and not k.get("ln"):
         k["ln"] = [k["name"]]
@@ -69,10 +130,14 @@ for a in sorted(seen):  # keep every line unbroken down to the family
         D["people"].append(seen[c])
         c //= 2
 
+for pr in D.get("profiles", []):  # headlines read as English
+    if pr.get("rank") == "Slovak immigrant of refinery Bayonne":
+        pr["rank"] = "Slovak immigrant to Bayonne, the refinery city"
 for k in ("cousins", "cousinTotal"):  # the old DNA page's match list: not carried into the archive
     D.pop(k, None)
 txt = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 assert not re.search(r'"rel":"your ', txt), "a relationship is still written from one person's side"
+assert not AHN.search(txt), "an internal ahnentafel number is on screen: " + AHN.search(txt).string[AHN.search(txt).start() - 80:AHN.search(txt).start() + 20]
 lines[di] = "const D=" + txt + ";"
 h = "\n".join(lines)
 
@@ -104,6 +169,7 @@ if os.path.exists(SRCP):
     keep = lambda L: [{k: s[k] for k in ("t", "k", "y", "pl", "r", "u", "si") if k in s} for s in L]
     s_ = json.dumps({"p": {a: keep(L) for a, L in S["people"].items()}, "k": {n: keep(L) for n, L in S["kin"].items()}},
                     ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    assert not AHN.search(s_), "an internal ahnentafel number is in the sources"
     sub("const evLink=", "const SRCS=" + s_ + ";\n" + open(HERE + "/sources.js", encoding="utf-8").read() + "\nconst evLink=")
     sub("const ev=evFor(p);if(ev.length||p.src)L+=", "const ev=evFor(p),SX=FPSrc.html({a});if(SX)L+=SX;else if(ev.length||p.src)L+=")
 if os.path.exists(HERE + "/starmap.py"):  # how the star map draws the living, the unknown and the distant
@@ -116,9 +182,28 @@ h = h[:a] + open(HERE + "/pov.js", encoding="utf-8").read() + h[b:]
 sub("esc(x===1?'You':((P.get(x)||{}).name||'?').split(' ')[0])", "esc(x===1?POV.one():((P.get(x)||{}).name||'?').split(' ')[0])")
 sub("""<div class="rank">${esc(k.rel||'')}</div>""", """<div class="rank">${esc(POV.kinLine(k))}</div>""")
 sub("<br><span>${esc(k.rel||'')}${k.sp?", "<br><span>${esc(POV.kinLine(k))}${k.sp?")
+sub("hits.push([k.name,k.rel||'',", "hits.push([k.name,POV.kinLine(k)||'',")  # search results say how the relative is related to the viewer
+# a short name never cuts a bracket in half ("Mother: Maria Palicay)"): the bracketed part goes first
+sub("const short=(n,max)=>{if(!n)return'';if(n.length<=max)return n;",
+    "const short=(n,max)=>{if(!n)return'';n=n.replace(/\\s*\\([^)]*\\)/g,'').replace(/\\s+/g,' ').trim();if(n.length<=max)return n;")
+# the place of death is said once: not as a fact when the life's bullets already say it
+sub("if(p.dp)f.push(['Died at',p.dp]);", "if(p.dp&&!((pr&&pr.facts)||[]).some(x=>x.includes(p.dp)))f.push(['Died at',p.dp]);")
+# the fourth family is called by its whole name everywhere
+# a character's card shows whole sentences and a "Read more"; the full text opens with the card
+sub("<p>${esc((o.text||'').slice(0,210))}${(o.text||'').length>210?'…':''}</p>",
+    "<p>${(t=>{if(t.length<=230)return esc(t);let c='';for(const x of t.match(/[^.!?]+[.!?]+[\\])'\"]*\\s*/g)||[t]){if(c&&(c+x).length>230)break;c+=x}if(!c||c.length>320)c=t.slice(0,220).replace(/\\s+\\S*$/,'')+'\u2026';return esc(c.trim())+' <span class=\"more\">Read more</span>'})(o.text||'')}</p>")
+# the generation rings on the star map are drawn on the canvas, where the page's French cannot reach: they say it themselves
+sub("const lb=g===1?'Parents':g===2?'Grandparents':g===3?'Great-grandparents':(g-2)+' greats';",
+    "const lb=g===1?'Parents':g===2?T('Grandparents','Grands-parents'):g===3?T('Great-grandparents','Arrière-grands-parents'):T((g-2)+' greats',g+'e génération');")
+# the view's name goes in the address only once the page has loaded: #net and #globe are also the ids of the two canvases, and a
+# browser that sees the address name an element while the page is loading scrolls to it (on a phone, under the header)
+sub("if(push){try{history.replaceState(null,'','#'+v)}catch(e){}",
+    "if(push){const w=()=>{try{history.replaceState(null,'','#'+v)}catch(e){}};if(document.readyState==='complete')w();else addEventListener('load',()=>setTimeout(w,0),{once:true})")
+sub("[7,'Fondaumière']", "[7,'Juppin de Fondaumière']", 2)
+sub("7:'Fondaumière'}", "7:'Juppin de Fondaumière'}")
 sub("\nshow(location.hash.slice(1)||'net',false);", "\nshow(location.hash.slice(1)||'net',false);POV.start();")
 i = h.rindex("</script>")  # the other styles load after the main page script
-h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "livemap.js", "story.js", "oldmap.js", "tree.js", "everyone.js", "timeline.js", "welcome.js", "dna.js")) + h[i:]
+h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "livemap.js", "story.js", "oldmap.js", "tree.js", "everyone.js", "timeline.js", "welcome.js", "dna.js", "i18n.js")) + h[i:]
 sub("const LAND=", "const LAND=window.FP_LAND=")  # the Old Map style draws the same coastlines
 sub("<title>Bax Finney Lineage</title>", "<title>Family: Explained</title>")
 sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<i class="fp-colon"></i> Explained</div>')
@@ -128,7 +213,8 @@ sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div 
 RENAMES = {"Isabelle Bax de Savignac": "Isabelle Bax", "Jean-Pierre Bax de Savignac": "Jean-Pierre Bax",
            "Caroline Bax de Savignac": "Caroline Bax", "Catherine Bax de Savignac": "Catherine Bax",
            "Timothy Bax de Savignac": "Timothy Bax", "Nicole Bax de Savignac": "Nicole",
-           "Mélissa": "Melissa"}  # her own spelling, per David
+           "Mélissa": "Melissa",  # her own spelling, per David
+           "Mother Marie-Augustine (Caroline Lenferna de Laresle)": "Caroline Lenferna de Laresle"}  # her name; the note gives her name in religion
 for old, new in RENAMES.items():
     h = h.replace(old, new)
 assert "—" not in h

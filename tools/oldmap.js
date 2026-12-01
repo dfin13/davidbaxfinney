@@ -41,7 +41,10 @@ FPViews.chart=()=>{
 #chart[data-look=night]{--ink:#eef1f8;--paper:#0d1526;--landfill:#18243F;--edge:#2b3c60;--ground:#060913;--hot:#e9bd5b;--mut:#9ba7c0;--hair:#1a2640;--field:#0a1020;--soft:#16223A;--sea:#0a1020;--coast:#3a4d73;--serif:Fraunces,Georgia,serif;--caps:Geist,system-ui,sans-serif;color-scheme:dark}
 #chart[data-look=day]{--ink:#14233B;--paper:#FFFFFF;--landfill:#FFFFFF;--edge:#9AA7A6;--ground:#F6F7F4;--hot:#B8862B;--mut:#55677A;--hair:#D5DBD8;--field:#FFFFFF;--soft:#EEF1EE;--sea:#E3EAEC;--coast:#9AA7A6;--serif:Fraunces,Georgia,serif;--caps:Geist,system-ui,sans-serif}
 #chart:not([data-look=chart]) button{border-radius:6px;font-size:13px}#chart:not([data-look=chart]) #ch-map svg{outline:0}
-#ch-map svg{flex:none!important;aspect-ratio:2/1;max-height:calc(100% - 96px)}
+/* the map takes the height of the page; zooming fills the frame. The register shows voyages (a search falls through to people);
+   Voyages and Places are already the page's own sub-tabs, so the register does not repeat them */
+#ch-map svg{flex:1 1 auto!important;min-height:0}
+#ch-reg header>nav[role=tablist]{display:none}
 #chart{position:fixed;inset:0;z-index:80;display:grid;grid-template-columns:minmax(0,1fr) 380px;background:var(--ground);color:var(--ink);font:17px/1.5 var(--serif);color-scheme:light}
 #chart *{box-sizing:border-box}
 #ch-map{position:relative;min-height:0;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -86,8 +89,8 @@ FPViews.chart=()=>{
   const root=el('div',{id:'chart','data-look':look});
   root.innerHTML=`<section id="ch-map">
     <svg viewBox="${FULL.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A chart of the family's places and voyages">
-      <clipPath id="ch-clip"><rect width="${FULL[2]}" height="${FULL[3]}"/></clipPath><rect x="-2000" y="-2000" width="6000" height="5000" style="fill:var(--ground)"/><rect width="${FULL[2]}" height="${FULL[3]}" style="fill:var(--sea)"/>
-      <g clip-path="url(#ch-clip)"><path class="grat" d="${grat.join('')}"/><path class="land" d="${landPath()}${ISLES}"/></g><rect class="grat" style="stroke-opacity:.8" width="${FULL[2]}" height="${FULL[3]}"/>
+      <clipPath id="ch-clip"><rect class="fit" width="${FULL[2]}" height="${FULL[3]}"/></clipPath><rect x="-2000" y="-2000" width="6000" height="5000" style="fill:var(--ground)"/><rect class="fit" width="${FULL[2]}" height="${FULL[3]}" style="fill:var(--sea)"/>
+      <g clip-path="url(#ch-clip)"><path class="grat" d="${grat.join('')}"/><path class="land" d="${landPath()}${ISLES}"/></g><rect class="grat fit" style="stroke-opacity:.8" width="${FULL[2]}" height="${FULL[3]}"/>
       <g id="ch-labs">${LABELS.map(l=>`<text class="lab" x="${X(l[1])}" y="${Y(l[2])}" text-anchor="middle">${l[0]}</text>`).join('')}</g>
       <g id="ch-rts">${journeys.map((j,i)=>`<path class="rt" data-j="${i}" d="${route(j)}"><title>${esc(j.label)}${j.year?', '+j.year:''}</title></path>`).join('')}</g>
       <defs>${Object.keys(ICON).map(k=>`<symbol id="ic-${k}" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g style="stroke:var(--landfill)" stroke-width="5">${ICON[k]}</g><g stroke="currentColor" stroke-width="1.7">${ICON[k]}</g></g></symbol>`).join('')}</defs>
@@ -109,7 +112,7 @@ FPViews.chart=()=>{
   /* ---------- the chart: move, zoom, mark ---------- */
   let run=0;
   /* the chart never leaves its frame: no drawing back past the whole chart, no sliding it out of view */
-  const keepIn=v=>{const w=Math.min(v[2],FULL[2]),h=Math.min(v[3],FULL[3]);return[Math.max(0,Math.min(v[0],FULL[2]-w)),Math.max(0,Math.min(v[1],FULL[3]-h)),w,h]};
+  const keepIn=v=>{const w=Math.min(v[2],FULL[2]),h=Math.min(v[3],FULL[3]);return[Math.max(0,Math.min(v[0],FULL[2]-w)),Math.max(FULL[1],Math.min(v[1],FULL[1]+FULL[3]-h)),w,h]};
   function setView(v,smooth){v=keepIn(v);const me=++run,from=view.slice(),t0=performance.now(),dur=smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?650:0;
     const step=now=>{if(me!==run)return;const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;view=from.map((a,i)=>a+(v[i]-a)*e);
       svg.setAttribute('viewBox',view.map(n=>n.toFixed(2)).join(' '));const u=Math.max(view[2]/(svg.clientWidth||900),view[3]/(svg.clientHeight||500)); /* chart units per screen pixel */
@@ -191,10 +194,18 @@ FPViews.chart=()=>{
     if(d.j)voyage(+d.j);else if(d.p)place(+d.p);else if(d.a)person(+d.a);else relative(+d.k);
     if(t.closest('#ch-list')){root.querySelectorAll('#ch-list .on').forEach(b=>b.classList.remove('on'));t.classList.add('on')}
     if(matchMedia('(max-width:860px)').matches)$c('#ch-reg').scrollIntoView({block:'start'})});
-  $c('#ch-q').oninput=e=>{q=e.target.value.trim().toLowerCase();if(q&&tab==='voy'&&!journeys.some(j=>hit(j.label+' '+(j.from||'')+' '+(j.to||'')))){tab='peo';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='peo'))}list()};
+  $c('#ch-q').oninput=e=>{q=e.target.value.trim().toLowerCase();if(!q&&tab==='peo'){tab='voy';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='voy'))}if(q&&tab==='voy'&&!journeys.some(j=>hit(j.label+' '+(j.from||'')+' '+(j.to||'')))){tab='peo';root.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='peo'))}list()};
   const uses=[...svg.querySelectorAll('.pl')],order=places.map((p,i)=>i).sort((a,b)=>table[b].length-table[a].length);
   list();card(`<span class="rel">${journeys.length} voyages and ${places.length} places</span><h3>Where the family lived and sailed</h3><p>Choose a voyage or a place, or touch a mark on the chart. Scroll to draw nearer; drag to move.</p>`);
+  /* the whole chart fills its frame: when the frame is taller than the chart's 2:1, more latitude is shown above and below
+     (more to the north, where the family's countries are) instead of an empty band */
+  const BASE=FULL.slice();
+  function fit(){const r=svg.clientHeight/svg.clientWidth;if(!r)return false;const was=view.every((n,i)=>Math.abs(n-FULL[i])<.5);
+    const h=Math.max(BASE[3],Math.min(BASE[2]*r,BASE[3]*1.9)),e=h-BASE[3];FULL[1]=-e*.6;FULL[3]=h;
+    svg.querySelectorAll('.fit').forEach(x=>{x.setAttribute('y',FULL[1]);x.setAttribute('height',FULL[3])});
+    if(was)setView(FULL);return true}
   setView(FULL);
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>fit()).observe(svg);
   const L=POV.link;if(L[0]==='p'&&P.has(+L[1])){tab='peo';list();person(+L[1])}
   else if(L[0]==='k'){const i=D.kin.findIndex(k=>k.name===decodeURIComponent(L[1]));if(i>=0)relative(i)}
 };

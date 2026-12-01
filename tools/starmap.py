@@ -86,24 +86,41 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   const kinOk=k=>Array.isArray(k.pos)&&N.has(k.pos[0])&&k.pos[1]>=1;
   const kinSelf=()=>{try{return typeof POV!=='undefined'&&POV.self?POV.self():-1}catch(e){return -1}};
   const kinHomeA=()=>{try{const a=typeof POV!=='undefined'&&POV.home?POV.home():1;return N.has(a)?a:1}catch(e){return 1}};
-  const KSP=11,NSP=15;let KT=new Map(),NM=new Map(),SEAM=Math.PI/2,SC=1;
-  function kinTrees(){KT=new Map();NM=new Map();const SEP='\u0001',get=c=>{let t=KT.get(c);if(!t)KT.set(c,t={items:[],ex:[],roots:[],tot:0,need:0,step:26});return t};
+  // KD is the least distance between any two stars, in map units: about eleven pixels when the map opens, twenty-five by the zoom
+  // at which relatives are drawn full size. Relatives sit on a grid of rows KD apart, counted outward from their ancestor's ring.
+  const KD=14,NSP=15;let KT=new Map(),NM=new Map(),SEAM=Math.PI/2,SC=1,RK=1;
+  function kinTrees(){KT=new Map();NM=new Map();const SEP='\u0001',get=c=>{let t=KT.get(c);if(!t)KT.set(c,t={items:[],ex:[],roots:[],tot:0,need:0,step:26,deep:1,J:0});return t};
     D.kin.forEach(k=>{if(Array.isArray(k.pos)&&P.has(k.pos[0])&&k.pos[1]>=1)get(k.pos[0]).items.push({k,g:k.pos[1],ln:Array.isArray(k.ln)?k.ln:[],ch:[],w:1});
-      else if(k.near>1&&P.has(k.near))get(k.near).ex.push(k)});  // known only by their link to this person (a wife, a son-in-law): beside them, on their ring
+      else if(k.near>1&&P.has(k.near))get(k.near).ex.push({k,ch:[],w:1,ex:1})});  // known only by their link to this person (a wife, a son-in-law): beside them, on their ring
     const yr=a=>a.k.b||9999,wt=it=>{it.ch.sort((a,b)=>yr(a)-yr(b));let s=0;it.ch.forEach(q=>{s+=wt(q)});return it.w=Math.max(1,s)};
     KT.forEach((t,c)=>{const idx=new Map();
       t.items.forEach(it=>{const q=it.ln.length===it.g?it.ln.join(SEP):it.g===1?it.k.name:null;if(q!==null&&!idx.has(q))idx.set(q,it)});
       t.items.forEach(it=>{let par=null;if(it.g>1&&it.ln.length===it.g)for(let j=it.g-1;j>=1&&!par;j--){const q=idx.get(it.ln.slice(0,j).join(SEP));if(q&&q!==it&&q.g<it.g)par=q}
         if(par)par.ch.push(it);else t.roots.push(it)});
       t.roots.sort((a,b)=>(a.g-b.g)||(yr(a)-yr(b)));t.tot=t.ex.length;t.roots.forEach(q=>{t.tot+=wt(q)});
-      // at each step out: the people there, plus the branches that have already ended (they keep their room)
-      let deep=1;t.items.forEach(it=>{if(it.g>deep)deep=it.g});const lev=new Array(deep+1).fill(0);
-      const walk=(it,L)=>{lev[L]++;if(!it.ch.length)for(let j=L+1;j<=deep;j++)lev[j]++;it.ch.forEach(q=>walk(q,L+1))};
-      t.roots.forEach(q=>walk(q,q.g));lev[1]+=t.ex.length+.6;
-      const g=gen(c),r=c===1?64:RAD(g),gap=RAD(g+1)-RAD(g);let mx=0;lev.forEach(v=>{if(v>mx)mx=v});
-      // every generation of relatives fits in the inner half of the band
-      t.step=c===1?Math.max(26,gap*.42):Math.max(11,Math.min(gap*.22,gap*.5/Math.max(1,deep-1)));
-      const sp=c<=3?KSP*1.8:KSP;let need=0;lev.forEach((v,L)=>{if(L&&v)need=Math.max(need,v*sp/(r+(L-1)*t.step))});t.need=c>1?need+sp*.8/r:0})}
+      // how many steps out the family runs: a child is always at least one row beyond its parent
+      const dp=(it,L)=>{if(L>t.deep)t.deep=L;it.ch.forEach(q=>dp(q,L+1))};t.roots.forEach(q=>dp(q,1))});
+    ringPlan();
+    KT.forEach((t,c)=>{if(c===1){const gap=RAD(1);t.step=Math.max(26,gap*.42);t.need=0;return}
+      const r=RAD(gen(c)),gap=RAD(gen(c)+1)-r;t.step=KD;t.J=Math.max(t.deep-1,Math.floor((gap-KD)/KD+1e-6));
+      // the narrowest slice in which the whole family keeps every star KD from the next with only a little staggering:
+      // one row more than its generations, up to three more for the largest families
+      const jn=Math.min(t.J,t.deep+kinXtra(t));let hi=t.tot*KD/r,lo=0;for(let i=0;i<11;i++){const m=(lo+hi)/2;if(kinLay(t,r,m,KD)<=jn)hi=m;else lo=m}
+      t.need=hi+KD/r})}
+  // the rings: each generation's band is as deep as its deepest family of relatives needs (a row for every generation of them, and one clear
+  // row before the next ring), never less than the page's own spacing; RK widens every ring alike when the circle is still too full
+  let RT=null;const kinXtra=t=>Math.min(2,Math.floor(t.tot/20));
+  function ringPlan(){const dm=[];KT.forEach((t,c)=>{if(c<2)return;const g=gen(c);dm[g]=Math.max(dm[g]||0,t.deep+kinXtra(t))});
+    RT=[0,RAD0(1)*RK];for(let g=1;g<40;g++)RT.push(RT[g]+Math.max((RAD0(g+1)-RAD0(g))*RK,dm[g]?(dm[g]+.25)*KD:0))}
+  // one family laid out in a slice A wide at radius r0: each person in the middle of the share of the slice their descendants need, on the
+  // first row beyond their parent's where no star already placed is nearer than KD. Crowded brothers and sisters so fall into staggered rows.
+  // Sets _u (angle from the start of the slice) and _j (row) on everyone, and returns the furthest row used.
+  function kinLay(t,r0,A,rp,obs){const done=obs?obs.slice():[],sp=A/(t.tot||1),D2=KD*KD*.98;let mx=0,lev=[],B=0;
+    t.roots.forEach(q=>{const d=sp*q.w;lev.push([q,B,B+d,-1]);B+=d});t.ex.forEach(q=>{lev.push([q,B,B+sp,-1]);B+=sp});
+    while(lev.length){const nx=[];for(const e of lev){const it=e[0],a=(e[1]+e[2])/2;let j=e[3]+1,r=0;
+        for(;j<400;j++){r=r0+j*rp;let ok=true;for(let i=done.length-1;i>=0;i--){const q=done[i],dr=r-q[1],da=(a-q[0])*(r+q[1])/2;if(dr*dr+da*da<D2){ok=false;break}}if(ok)break}
+        it._u=a;it._j=j;done.push([a,r]);if(j>mx)mx=j;let C=e[1];it.ch.forEach(q=>{const d=(e[2]-e[1])*q.w/it.w;nx.push([q,C,C+d,j]);C+=d})}lev=nx}
+    return mx}
   // the share of the circle each ancestor's wedge needs: the wider of their parents' wedges and themselves with their relatives
   function NEED(a){if(NM.has(a))return NM.get(a);const r=RAD(gen(a))||1,t=KT.get(a);let par=0;if(P.has(a*2))par+=NEED(a*2);if(P.has(a*2+1))par+=NEED(a*2+1);
     const v=Math.max(NSP/r+(t?t.need:0),par);NM.set(a,v);return v}
@@ -119,19 +136,25 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     if(hi-lo<2*gap){const c=(lo+hi)/2;return[c-gap,c-gap,c+gap,c+gap]}return[lo,Math.max(lo,m-gap/2),Math.min(hi,m+gap/2),hi]}
   // within that range, never so near the edge of their own wedge that they touch the neighbour on the far side of it
   function clampIn(w,lo,hi,a0,a1,r){const e=Math.min((a1-a0)/2,NSP*SC/(r||1)/2);lo=Math.max(lo,a0+e);hi=Math.min(hi,a1-e);return lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,w))}
-  function kinPlace(){ST=null;const exS=new Map();sats.forEach(s=>{if(!s.pl)exS.set(s.k,s)});
-    KT.forEach((t,c)=>{const n=N.get(c);if(!n||!t.tot)return;const step=t.step,r0=c===1?64:n.r;let k0,k1,tip=0;
+  function ringSpread(){const by=[];nodes.forEach(n=>{if(n.g>1)(by[n.g]=by[n.g]||[]).push(n)});
+    by.forEach(L=>{if(!L||L.length<2)return;L.sort((a,b)=>a.ang-b.ang);const m=(KD+1.5)/L[0].r,c=L.length;if(c*m>6.2)return;
+      for(let it=0;it<60;it++){let mv=false;for(let i=0;i<c;i++){const a=L[i],b=L[(i+1)%c],d=b.ang-a.ang+(i===c-1?6.2832:0);if(d<m){const h=(m-d)/2+1e-5;a.ang-=h;b.ang+=h;mv=true}}if(!mv)break}
+      L.forEach(n=>{n.x=n.r*Math.cos(n.ang);n.y=n.r*Math.sin(n.ang)})})}
+  function kinPlace(){ST=null;ringSpread();const exS=new Map();sats.forEach(s=>{if(!s.pl)exS.set(s.k,s)});
+    KT.forEach((t,c)=>{const n=N.get(c);if(!n||!t.tot)return;const r0=c===1?64:n.r;let k0,k1;
       if(c===1){const span=Math.min(t.tot*17/r0,2.2);k0=SEAM-span/2;k1=SEAM+span/2}else{k0=n.k0;k1=n.k1}
       if(!(k1>k0))return;
+      // half of KD is kept clear at each end of the slice, so the next family's stars are a full KD away
       // the chain starts at the end that touches the person and runs outward
-      const fromHi=c>1&&Math.abs(n.ang-k1)<Math.abs(n.ang-k0),pn=N.get(c*2)||N.get(c*2+1)||n;let prev=n;
-      const put=(it,a0,a1,par)=>{const a=(a0+a1)/2,rr=r0+(it.g-1)*step+(par&&!it.ch.length&&Math.abs(a1-a0)*r0<15&&tip++%2?step*.45:0),x=rr*Math.cos(a),y=rr*Math.sin(a);
+      const ins=c>1?Math.min((k1-k0)*.2,KD/2/r0):0,A=k1-k0-2*ins,fromHi=c>1&&Math.abs(n.ang-k1)<Math.abs(n.ang-k0),pn=N.get(c*2)||N.get(c*2+1)||n,at=it=>fromHi?k1-ins-it._u:k0+ins+it._u;let prev=n;
+      // the ancestors already standing on this ring and the next are kept clear of, whichever family they belong to
+      const obs=[];nodes.forEach(m=>{if(m.a<2||(m.g!==n.g&&m.g!==n.g+1))return;let u=fromHi?k1-ins-m.ang:m.ang-k0-ins;u-=Math.round(u/6.2832)*6.2832;if(u>-.6&&u<A+.6)obs.push([u,m.r])});
+      const mj=kinLay(t,r0,A,t.step,obs),room=c>1?RAD(n.g+1)-r0-KD:1e9,rp=mj*t.step>room?room/mj:t.step;
+      const put=(it,par)=>{const a=at(it),rr=r0+it._j*rp,x=rr*Math.cos(a),y=rr*Math.sin(a);
         const ring=!par&&it.g===1,s={k:it.k,n:N.get(it.k.near)||n,x,y,ang:a,r:rr,pl:1,c:n,par,pn:par?null:pn,G:n.g-(it.g-1),ch:[],c0:n,lk:par||(ring&&c>1?prev:n),lt:ring&&c>1?1:0};
-        if(ring)prev=s;if(par)par.ch.push(s);sats.push(s);
-        let A=a0;it.ch.forEach(q=>{const d=(a1-a0)*q.w/it.w;put(q,A,A+d,s);A+=d})};
-      const sp=(k1-k0)/t.tot,dir=fromHi?-1:1;let A=fromHi?k1:k0;
-      t.roots.forEach(q=>{const d=dir*sp*q.w;put(q,A,A+d,null);A+=d});
-      t.ex.forEach(k=>{const s=exS.get(k);if(!s)return;const a=A+dir*sp/2;A+=dir*sp;Object.assign(s,{x:r0*Math.cos(a),y:r0*Math.sin(a),ang:a,r:r0,c0:n,lk:prev,lt:1});prev=s})})}
+        if(ring)prev=s;if(par)par.ch.push(s);sats.push(s);it.ch.forEach(q=>put(q,s))};
+      t.roots.forEach(q=>put(q,null));
+      t.ex.forEach(it=>{const s=exS.get(it.k);if(!s)return;const a=at(it),rr=r0+it._j*rp;Object.assign(s,{x:rr*Math.cos(a),y:rr*Math.sin(a),ang:a,r:rr,c0:n,lk:prev,lt:1});prev=s})})}
   // ---- depth: generations are distance. ONE projection serves drawing, labels, surname runs, beads, hover, clicks and flights ----
   // z runs from 0 (the viewer's own generation) to 1 (the furthest); far stars sit a little nearer the centre of view, move less when
   // you pan, and shift with the tilt. toScr() calls this, and everything on the map calls toScr().
@@ -235,11 +258,14 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   function kinE(s,q){const zs=s._z||0,zq=q._z||0,zm=(zs+zq)/2,mr=(s.r+q.r)/2,a=toScr(q.x,q.y,zq),b=toScr(mr*Math.cos(q.ang),mr*Math.sin(q.ang),zm),c=toScr(mr*Math.cos(s.ang),mr*Math.sin(s.ang),zm),d=toScr(s.x,s.y,zs);
     return[a[0],a[1],b[0],b[1],c[0],c[1],d[0],d[1]]}
   function kinLine(s,q,x,y,px,py){cx.moveTo(px,py);if(!(q.r>1)){cx.lineTo(x,y);return}
-    if(s.lt===1){const o=toScr(0,0,s._z),R=(Math.hypot(x-o[0],y-o[1])+Math.hypot(px-o[0],py-o[1]))/2,a1=Math.atan2(py-o[1],px-o[0]);let d=Math.atan2(y-o[1],x-o[0])-a1;d-=Math.round(d/6.2832)*6.2832;cx.arc(o[0],o[1],R,a1,a1+d,d<0);return}
+    if(s.lt===1){const R=s.c0?s.c0.r:q.r,z=s._z||0;let d=s.ang-q.ang;d-=Math.round(d/6.2832)*6.2832;const m=Math.max(1,Math.min(16,Math.ceil(Math.abs(d)*R*cam.s/14)));
+      for(let i=0;i<=m;i++){const a=q.ang+d*i/m,p=toScr(R*Math.cos(a),R*Math.sin(a),z);if(i)cx.lineTo(p[0],p[1]);else cx.moveTo(p[0],p[1])}cx.lineTo(x,y);return}
     const e=kinE(s,q);cx.bezierCurveTo(e[2],e[3],e[4],e[5],x,y)}
   // a point on that link, u from q (0) to s (1)
   function kinAt(s,q,u){if(!(q.r>1))return toScr(q.x+(s.x-q.x)*u,q.y+(s.y-q.y)*u,(q._z||0)+((s._z||0)-(q._z||0))*u);
-    if(s.lt===1){let d=s.ang-q.ang;d-=Math.round(d/6.2832)*6.2832;const a=q.ang+d*u,r=q.r+(s.r-q.r)*u;return toScr(r*Math.cos(a),r*Math.sin(a),s._z||0)}
+    if(s.lt===1){const R=s.c0?s.c0.r:q.r;let d=s.ang-q.ang;d-=Math.round(d/6.2832)*6.2832;const l1=Math.abs(q.r-R),l2=R*Math.abs(d),l3=Math.abs(s.r-R),t=u*(l1+l2+l3);let a=s.ang,r=s.r;
+      if(t<l1){a=q.ang;r=q.r+(R-q.r)*t/l1}else if(t<l1+l2){a=q.ang+d*(t-l1)/l2;r=R}else if(l3)r=R+(s.r-R)*(t-l1-l2)/l3;
+      return toScr(r*Math.cos(a),r*Math.sin(a),s._z||0)}
     return bez(kinE(s,q),u)}
   // relatives' stars carry their family's colour, softened toward the plain relative colour
   const KC={},rgbOf=c=>{let m=/^#([0-9a-f]{6})$/i.exec(c||'');if(m){const n=parseInt(m[1],16);return[n>>16,n>>8&255,n&255,1]}m=String(c||'').match(/[\d.]+/g);return m&&m.length>=3?[+m[0],+m[1],+m[2],m.length>3?+m[3]:1]:null};
@@ -350,7 +376,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     // relatives: along the link that is drawn between them
     if(a.k&&a.lk===b)p=kinAt(a,b,1-f);else if(b.k&&b.lk===a)p=kinAt(b,a,f);
     // a brother or sister and the person they sit beside, or that person's parent: along the ring, then up that person's line
-    else{const rk=a.k&&a.lt===1?a:b.k&&b.lt===1?b:null;if(rk&&rk.c0){const o=rk===a?b:a,c=rk.c0,u=rk===a?f:1-f,ring=w=>{let d=c.ang-rk.ang;d-=Math.round(d/6.2832)*6.2832;const ag=rk.ang+d*w;return toScr(rk.r*Math.cos(ag),rk.r*Math.sin(ag),rk._z||0)};
+    else{const rk=a.k&&a.lt===1?a:b.k&&b.lt===1?b:null;if(rk&&rk.c0){const o=rk===a?b:a,c=rk.c0,u=rk===a?f:1-f,ring=w=>kinAt(rk,c,1-w);
         if(o===c)p=ring(u);else if(o.a&&o.a>>1===c.a)p=u<.5?ring(u*2):bez(edgePath(c,o),u*2-1)}}
     if(!p)p=toScr(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a._z+(b._z-a._z)*f);PTO[0]=p[0];PTO[1]=p[1];return PTO}
   // the path from the viewer to the selected person draws itself once, then stays
@@ -383,7 +409,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
   function instruments(){const mv=NOW-MOVT<1200,zm=NOW-ZMT<1200,st=DT/300;RA=still?(mv?1:0):mv?Math.min(1,RA+st):Math.max(0,RA-st);ZA=still?(zm?1:0):zm?Math.min(1,ZA+st):Math.max(0,ZA-st);
     if(RA>0){if(mv){GC.fill(0);for(const c of LB){const v=c[0];if(v.k||v._g<1||v._g>39||!v.p.b)continue;const g=v._g,y=v.p.b;if(!GC[g]){GMN[g]=y;GMX[g]=y}else{if(y<GMN[g])GMN[g]=y;if(y>GMX[g])GMX[g]=y}GC[g]++}
         let bg=0;for(let g=1;g<40;g++)if(GC[g]>=3&&GC[g]>(bg?GC[bg]:0))bg=g;
-        if(bg){const o=bg%100>10&&bg%100<14?'th':['th','st','nd','rd'][bg%10]||'th';RDT=(bg===1?'Parents':bg===2?'Grandparents':bg===3?'Great-grandparents':bg+o+' generation')+', '+GMN[bg]+' to '+GMX[bg]}else RDT=''}
+        if(bg){const o=bg%100>10&&bg%100<14?'th':['th','st','nd','rd'][bg%10]||'th';RDT=(bg===1?'Parents':bg===2?T('Grandparents','Grands-parents'):bg===3?T('Great-grandparents','Arrière-grands-parents'):T(bg+o+' generation',bg+'e génération'))+', '+GMN[bg]+T(' to ',' à ')+GMX[bg]}else RDT=''}
       if(RDT){cx.font='400 13.5px '+FPSK.serif;const w=cx.measureText(RDT).width,b=[W/2-w/2-8,H-72,W/2+w/2+8,H-50];let free=true;for(const o of LBOX)if(b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]){free=false;break}
         if(free){cx.textAlign='center';cx.textBaseline='middle';cx.globalAlpha=RA;cx.lineWidth=3.5;cx.strokeStyle=FPSK.out;cx.strokeText(RDT,W/2,H-61);cx.globalAlpha=RA*.85;cx.fillStyle=FPSK.lab2;cx.fillText(RDT,W/2,H-61);cx.textAlign='left';LBOX.push(b)}}}
     if(ZA>0&&H>260){const x=15,y0=H/2-60,t=Math.max(0,Math.min(1,Math.log(cam.s/(SNfit*.8))/Math.log(17.5))),y=y0+120*(1-t);cx.strokeStyle=FPSK.lab2;cx.lineWidth=.6;cx.globalAlpha=ZA*.4;
@@ -478,7 +504,8 @@ def apply(h):
         "else{const R=parentRoom(a,n,a0,a1,null);if(f)place(a*2,a0,a1,R[0],R[3]);else if(m)place(a*2+1,a0,a1,R[0],R[3])}}")
     sub("const wf=Math.pow(lf(a*2),.72),wm=Math.pow(lf(a*2+1),.72),mid=", "const wf=NEED(a*2),wm=NEED(a*2+1),mid=")
     sub("const wf=Math.pow(lf(2),.6),wm=Math.pow(lf(3),.6),split=2*Math.PI*wf/(wf+wm);",
-        "kinTrees();needFloor();const wf=P.has(2)?NEED(2):1,wm=P.has(3)?NEED(3):1,split=2*Math.PI*wf/(wf+wm);SEAM=up-split;SC=2*Math.PI/(wf+wm);")
+        "let wf=1,wm=1;for(RK=1;;RK*=1.04){kinTrees();needFloor();wf=P.has(2)?NEED(2):1;wm=P.has(3)?NEED(3):1;if(wf+wm<=6.2832||RK>4)break}"
+        "const split=2*Math.PI*wf/(wf+wm);SEAM=up-split;SC=2*Math.PI/(wf+wm);")
     # relatives with a place of their own leave the old spiral around their nearest ancestor
     sub("const byNear={};D.kin.forEach(k=>{if(N.has(k.near))",
         "const byNear={};D.kin.forEach(k=>{if(kinOk(k))return;if(N.has(k.near))")
@@ -500,6 +527,8 @@ def apply(h):
         "cx.fillStyle=css(QUART[qa][2]);cx.globalAlpha=.85;"
         "cx.fillText(QUART[qa][0].toUpperCase(),Math.max(70,Math.min(W-70,x)),Math.max(54,Math.min(H-34,y)))});cx.restore()}",
         "")
+    sub("const RAD=g=>g===0?0:95+ (g-1)*78*Math.pow(.985,g);",
+        "const RAD0=g=>g===0?0:95+ (g-1)*78*Math.pow(.985,g),RAD=g=>RT&&g<RT.length?RT[g]:RAD0(g)*RK;")
     sub("  function build(){N.clear();", NET_JS.replace("@LIVK@", LIVING.format("k")) + "  function build(){SN=null;N.clear();")
 
     # ---- one label system for every star (labDraw in NET_JS): the old ancestor label rules and drawing go ----
@@ -518,8 +547,8 @@ def apply(h):
     # the ring captions belong to the opening view and are gone by 1.4x
     sub("if(cam.s>.42&&cam.s<1.6&&(g<=4||g%3===0)){const lb=", "const ca=Math.max(0,Math.min(1,(1.4-ZO)/.3));if(ca>0&&cam.s>.42&&(g<=4||g%3===0)){const lb=")
     sub("cx.fillText(lb,ox,oy+rr+10);cx.textAlign='left'}", "{const X=rx+rr*CAPC,Y=ry+rr*CAPS+10*CAPS,w=cx.measureText(lb).width/2+4;"
-        # a caption gives way to any name or button already there (as of the last frame)
-        "if(!LBOX.some(o=>X-w<o[2]&&X+w>o[0]&&Y-9<o[3]&&Y+9>o[1])){cx.globalAlpha=ca;cx.fillText(lb,X,Y);cx.globalAlpha=1}}cx.textAlign='left'}")
+        # a caption gives way to any name or button already there (as of the last frame), and is left out rather than cut off at the edge
+        "if(X-w>2&&X+w<W-2&&Y>9&&Y<H-9&&!LBOX.some(o=>X-w<o[2]&&X+w>o[0]&&Y-9<o[3]&&Y+9>o[1])){cx.globalAlpha=ca;cx.fillText(lb,X,Y);cx.globalAlpha=1}}cx.textAlign='left'}")
     # the focus follows what is selected: a person on the main line, or a relative clicked on the map
     sub("function setLit(){lit=new Set();", "function setLit(){selKin=null;selN++;lit=new Set();")
     sub("if(h.k){select(h.n.a,false);showKin(h.k)}else select(h.n.a,true)", "if(h.k){select(h.n.a,false);showKin(h.k);selKin=h.k}else select(h.n.a,true)")

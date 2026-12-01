@@ -7,7 +7,10 @@ FPViews.tree=()=>{
   /* the Family page's own switch (fp.fstyle): 'chart' draws the tree as the old map, on parchment by day and dark vellum by night */
   const DAY=document.documentElement.dataset.theme==='day',OLD=typeof FPStore!=='undefined'&&FPStore.get('fp.fstyle')==='chart';
   if(OLD&&!document.querySelector('link[href*="IM+Fell+English"]'))document.head.appendChild(el('link',{rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap'}));
-  const {yrs,people,alive}=FPStyle,FAM=OLD?(DAY?{4:'#9C3B3B',5:'#A8741F',6:'#3F5E8C',7:'#2F6F68'}:{4:'#D98C82',5:'#D9A957',6:'#8FA9D0',7:'#7FB8AE'}):DAY?{4:'#D9486A',5:'#C98A1E',6:'#2F6FE0',7:'#1E9E92'}:{4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90; /* HALF: left edge of a child column to the middle of its card */
+  const {yrs,people,alive}=FPStyle,FAM=OLD?(DAY?{4:'#9C3B3B',5:'#A8741F',6:'#3F5E8C',7:'#2F6F68'}:{4:'#D98C82',5:'#D9A957',6:'#8FA9D0',7:'#7FB8AE'}):DAY?{4:'#D9486A',5:'#C98A1E',6:'#2F6FE0',7:'#1E9E92'}:{4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90;
+  /* every card wears its birth family's colour, as on the star map: an ancestor by the grandparent line they descend from (the father by
+     the Finney line, the mother by the Bax line), a relative by the ancestor they hang from; the viewer's own brothers and sisters stay plain */
+  const famOf=a=>{let f=a===2?4:a===3?6:a;while(f>7)f>>=1;return` style="--fam:${f>=4?FAM[f]:'var(--dm)'}"`}; /* HALF: left edge of a child column to the middle of its card */
   const st=el('style',{});st.textContent=`#ftree{position:fixed;inset:0;z-index:80;overflow:auto;display:flex;flex-direction:column;background:var(--g);color:var(--tx);font:14px/1.4 Geist,system-ui,sans-serif;color-scheme:dark;--g:#060913;--s:#0d1526;--b:#0a1020;--l:#1a2640;--l2:#2b3c60;--tx:#eef1f8;--mt:#9ba7c0;--dm:#66738f;--a:#e9bd5b;--at:var(--a);--on:color-mix(in srgb,var(--a) 14%,var(--s));--t2:color-mix(in srgb,var(--tx) 70%,var(--mt));--liv:#7CC2B0;--wed:1px solid var(--l2);--kid:1.5px solid var(--l2)}
 html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EEF1EE;--l:#D5DBD8;--l2:#9AA7A6;--tx:#14233B;--mt:#55677A;--dm:#7A8A94;--a:#B8862B;--at:color-mix(in srgb,var(--a) 55%,var(--tx));--liv:#2F6B4F}
 #ftree *{box-sizing:border-box}
@@ -25,7 +28,10 @@ html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EE
 #ftree .body{flex:1;min-height:0;display:flex}
 #ftree .scroll{flex:1;min-width:0;overflow:auto}
 #ftree .t{width:max-content;min-width:100%;display:flex;flex-direction:column;align-items:center;padding:22px 16px 90px}
-#ftree .cap{font:italic 17px Fraunces,Georgia,serif;margin:0 0 16px;text-align:center}
+#ftree .cap{font:italic 17px Fraunces,Georgia,serif;margin:0 0 6px;text-align:center}
+#ftree .hint{margin:0 0 16px;font-size:13px;color:var(--mt);text-align:center;max-width:52ch}
+#ftree .couple .up,#ftree .couple .up0{display:block;width:100%;min-height:38px}#ftree .couple .up0{visibility:hidden}
+#ftree .scroll.l{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px);mask-image:linear-gradient(to right,transparent,#000 44px)}#ftree .scroll.r{-webkit-mask-image:linear-gradient(to left,transparent,#000 44px);mask-image:linear-gradient(to left,transparent,#000 44px)}#ftree .scroll.l.r{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
 #ftree .p{display:block;width:168px;min-height:52px;text-align:left;padding:8px 10px;border:1px solid var(--l2);border-left:3px solid var(--fam,var(--dm));border-radius:3px;background:var(--s);scroll-margin:16px}
 #ftree .p.on{background:var(--on)}
 #ftree .p b{display:block;font:500 15px/1.2 Fraunces,Georgia,serif}
@@ -73,7 +79,7 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
 #ftree[data-look=chart] .scroll .p b{font-size:16px}
 #ftree[data-look=chart] .scroll :is(.p span,.p small,small,.un){font-size:13px}
 #ftree[data-look=chart] .scroll .row>li.main::before{border-left-width:1.5px}
-@media(max-width:760px){#ftree,#ftree .scroll{overflow-x:hidden}#ftree h1{font-size:20px;min-width:0}#ftree .find{order:3;flex-basis:100%}#ftree .t{width:auto;min-width:0;padding:22px 0 64vh}
+@media(max-width:760px){#ftree,#ftree .scroll{overflow-x:hidden}#ftree .scroll{-webkit-mask-image:none!important;mask-image:none!important}#ftree .p span,#ftree .p small{font-size:13.5px}#ftree input{min-height:44px;font-size:17px}#ftree .find{flex-basis:100%}#ftree h1{font-size:20px;min-width:0}#ftree .find{order:3;flex-basis:100%}#ftree .t{width:auto;min-width:0;padding:22px 0 64vh}
 #ftree .cap,#ftree .loose{margin-left:16px;margin-right:16px;text-wrap:balance}#ftree .couple::after{bottom:-22px;height:60px}
 #ftree .kids{align-self:stretch;overflow-x:auto;padding:0 10px 8px;scroll-snap-type:x proximity;scroll-padding-left:10px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
 #ftree .kids.end{-webkit-mask-image:none;mask-image:none}#ftree .row{width:max-content;margin:0 auto}#ftree .row::before{display:none}#ftree .row>li{scroll-snap-align:start}
@@ -111,22 +117,24 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
   const pcard=(attr,name,years,rel,cls,liv)=>`<button class="p${cls?' '+cls:''}" ${attr}><b${liv?' class="fp-liv"':''}>${esc(name)}</b>${years?`<span>${esc(years)}</span>`:''}${rel?`<small>${esc(rel)}</small>`:''}</button>`;
   /* someone we cannot name yet: an open ring, never a blank */
   const unk=cls=>`<span class="${cls||''}un"><i class="ring"></i>${T('Not yet known','Pas encore connu')}</span>`;
-  const anc=(a,cls)=>{const p=real(a);return p?pcard(`data-a="${a}"`,p.name,yrs(p),POV.rel(a),cls,alive(p)):unk()};
+  const anc=(a,cls)=>{const p=real(a);return p?pcard(`data-a="${a}"${famOf(a)}`,p.name,yrs(p),POV.rel(a),cls,alive(p)):unk()};
   /* a big branch opens as far as the grandchildren; the rest waits behind a count */
   function node(n,deep,big){const c=n.kids.length,open=n.i in exp?exp[n.i]:!(big&&deep>=2);
-    return`<li><div class="nd">${pcard(`data-k="${n.i}"`,POV.shown(n.k),yrs(n.k),POV.kinLine(n.k),n.k.hid?'hid':'',alive(n.k))}${n.k.sp?`<span class="sp">${T('and','et')} ${esc(n.k.sp)}</span>`:c?unk('sp '):''}</div>${c?`<ul class="sub"><li><button class="tg" data-x="${n.i}" aria-expanded="${open}">${open?T('Hide ','Masquer '):''}${c===1?T('1 child','1 enfant'):c+T(' children',' enfants')}</button></li>${open?n.kids.sort(byYr).map(x=>node(x,deep+1,big)).join(''):''}</ul>`:''}</li>`}
+    return`<li><div class="nd">${pcard(`data-k="${n.i}"${famOf(n.k.pos[0])}`,POV.shown(n.k),yrs(n.k),POV.kinLine(n.k),n.k.hid?'hid':'',alive(n.k))}${n.k.sp?`<span class="sp">${T('and','et')} ${esc(n.k.sp)}</span>`:c?unk('sp '):''}</div>${c?`<ul class="sub"><li><button class="tg" data-x="${n.i}" aria-expanded="${open}">${open?T('Hide ','Masquer '):''}${c===1?T('1 child','1 enfant'):c+T(' children',' enfants')}</button></li>${open?n.kids.sort(byYr).map(x=>node(x,deep+1,big)).join(''):''}</ul>`:''}</li>`}
   function mainLi(){const mate=m>1&&real(m^1);
     return`<li class="main"><div class="nd">${anc(m,'ml')}${mate?`<button class="sp" data-a="${m^1}">${T('and','et')} <span${alive(mate)?' class="fp-liv"':''}>${esc(mate.name)}</span></button>`:m>1?unk('sp '):''}</div>${m>1&&okRoot(m>>1)?`<ul class="sub"><li><button class="dn" data-m="${m>>1}">${T('Follow this line down','Descendre cette lignée')}</button></li></ul>`:''}</li>`}
   function draw(){const pair=[real(2*m),real(2*m+1)].filter(Boolean).map(p=>esc(p.name)).join(T(' and ',' et '));
-    let f=2*m;while(f<4)f*=2;while(f>7)f>>=1;root.style.setProperty('--fam',FAM[f]); /* the whole tree wears the colour of the couple's line */
     const k0=tree.querySelector('.kids'),sx=k0&&!fresh?k0.scrollLeft:0;fresh=false; /* a new couple starts at the left; opening a branch keeps your place */
-    const up=(a,label)=>okRoot(a)?`<button class="up" data-m="${a}">${label}</button>`:'';
+    const up=(a,label)=>okRoot(a)?`<button class="up" data-m="${a}">${label}</button>`:okRoot(2*m)||okRoot(2*m+1)?'<span class="up0" aria-hidden="true"></span>':''; /* both sides keep the same height */
     const kids=[{main:1,k:real(m)},...TR.top].sort(byYr).map(n=>n.main?mainLi():node(n,1,count(n)>6)).join('');
     tree.innerHTML=`<p class="cap">${pair?T('The family of ',/^[aeiouyéèêÉ]/i.test(pair)?'La famille d\u2019':'La famille de ')+pair:T('The family of this couple','La famille de ce couple')}</p>
+      <p class="hint">${T('Tap anyone to read about them. His parents and Her parents go up a generation; a count of children opens a branch.','Touchez une personne pour la découvrir. « Ses parents » remonte d\u2019une génération ; un nombre d\u2019enfants ouvre une branche.')}${''}</p>
       <div class="couple"><div>${up(2*m,T('His parents','Ses parents à lui'))}${anc(2*m)}</div><div>${up(2*m+1,T('Her parents','Ses parents à elle'))}${anc(2*m+1)}</div></div>
       <div class="kids"><ul class="row">${kids}</ul></div>
       ${TR.loose.length?`<p class="loose">${T('Also in this family:','Aussi dans cette famille :')} ${TR.loose.map(n=>`<button data-k="${n.i}">${esc(POV.shown(n.k))}</button>`).join('')}</p>`:''}`;
-    const k=tree.querySelector('.kids');k.scrollLeft=sx;k.onscroll=()=>fade(k);bar();mark()}
+    const k=tree.querySelector('.kids');k.scrollLeft=sx;k.onscroll=()=>fade(k);bar();mark();edges()}
+  /* on a wide screen the whole tree scrolls sideways: the edge that hides more cards fades, so a cut card reads as 'more this way' */
+  const sc=$t('.scroll');const edges=()=>{const w=sc.scrollWidth>sc.clientWidth+4;sc.classList.toggle('l',w&&sc.scrollLeft>4);sc.classList.toggle('r',w&&sc.scrollLeft+sc.clientWidth<sc.scrollWidth-4)};sc.addEventListener('scroll',edges,{passive:true});addEventListener('resize',edges);
   /* the fade on the right says there is more to the side; it goes once the end is reached */
   const fade=k=>k.classList.toggle('end',k.scrollLeft+k.clientWidth>=k.scrollWidth-4);
   /* the bar across the children runs from the first child to the last and always meets the stem;
@@ -149,7 +157,10 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
     let n=TR.nodes.find(n=>n.i===i);while(n&&(n=n.up))if(!(n.i in exp)||!exp[n.i]){exp[n.i]=true;moved=true}
     if(moved)draw();show(FPStyle.kinCard(i),'k'+i,moved)}
   function reroot(n){if(!okRoot(n))return;setRoot(n);draw();$t('.scroll').scrollTop=0;
-    const c=tree.querySelector('.couple'),f=tree.querySelector('.p.ml');c.scrollIntoView({block:'nearest',inline:'center'});if(f)f.focus({preventScroll:true})}
+    centre();const f=tree.querySelector('.p.ml');if(f)f.focus({preventScroll:true})}
+  /* the root couple in the middle of the screen, sideways only; scrollIntoView would also move the page under the header */
+  function centre(){const c=tree.querySelector('.couple');if(!c||!c.offsetParent)return false;const r=c.getBoundingClientRect(),sr=sc.getBoundingClientRect();
+    sc.scrollLeft+=r.left+r.width/2-(sr.left+sr.width/2);edges();return true}
   function shut(){card.hidden=true;const b=tree.querySelector('.on');sel='';mark();if(b)b.focus()}
 
   /* search: every ancestor and relative by name */
@@ -173,5 +184,5 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
   addEventListener('resize',bar);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(bar);
   const h=fromHash(),mine=POV.home(); /* open on the viewer's own family */
   setRoot(okRoot(h)?h:okRoot(mine)?mine:okRoot(3)?3:1);draw();
-  let tries=0;const mid=()=>{const c0=tree.querySelector('.couple');if(c0&&c0.offsetParent)c0.scrollIntoView({block:'nearest',inline:'center'});else if(c0&&tries++<120)requestAnimationFrame(mid)};requestAnimationFrame(mid); /* the view joins the page after it is built, so centre once it is laid out */
+  let tries=0;const mid=()=>{if(!centre()&&tries++<120)requestAnimationFrame(mid)};requestAnimationFrame(mid); /* the view joins the page after it is built, so centre once it is laid out */
 };

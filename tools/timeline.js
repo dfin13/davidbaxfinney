@@ -18,7 +18,8 @@ html[data-theme="day"] #ftime{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EE
 #ftime button{font:500 14px/1.3 Geist,system-ui,sans-serif;color:var(--tx);background:none;border:1px solid var(--l2);border-radius:6px;padding:6px 12px;cursor:pointer}
 #ftime header button:hover,#ft-card button:hover{border-color:var(--tx)}
 #ftime button[aria-pressed=true]{background:var(--s);border-color:var(--l2)}
-#ftime button[aria-pressed=false]{color:var(--mut);border-color:var(--rule);text-decoration:line-through}
+#ftime button[aria-pressed=false]{color:var(--mut);border-color:var(--rule);opacity:.72}
+#ftime button[aria-pressed=false] .sw{background:none;box-shadow:inset 0 0 0 1.5px var(--c)} /* off: a dimmed chip with a hollow dot, the label still readable */
 #ftime :focus-visible{outline:2px solid var(--a);outline-offset:2px}
 #ftime input{font:16px Geist,system-ui,sans-serif;padding:7px 12px;border:1px solid var(--l2);border-radius:6px;background:var(--s);color:inherit;width:min(240px,100%)}
 #ftime input::placeholder{color:var(--mut)}

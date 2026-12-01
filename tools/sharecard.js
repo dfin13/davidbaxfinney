@@ -105,7 +105,7 @@ const FPCard=(()=>{
       const no=POV.dialog('fp-card',T('Share card','Carte à partager'),`<h2>${T('Nothing to draw','Rien à dessiner')}</h2>
         <p>${r&&r.same?T('That is the same person, so there is no relationship to put on a card.','C’est la même personne : il n’y a pas de lien à mettre sur une carte.'):T('No blood tie is recorded between these two people, so there is no card to make yet.','Aucun lien de sang n’est connu entre ces deux personnes : pas encore de carte.')}</p>
         <div class="row"><button class="main sc-ok">${T('Close','Fermer')}</button></div>`);
-      no.querySelector('.sc-ok').onclick=()=>no.close();no.querySelector('.sc-ok').focus();return no}
+      no.querySelector('.sc-ok').onclick=()=>no.close();no.querySelector('.sc-ok').focus({preventScroll:true});return no}
     const nameA=POV.nameOf(refA),nameB=POV.nameOf(refB);
     let format='portrait',look='ink',blob=null;
     const opts=(kind,map,cur,label)=>`<div class="sc-opts" role="group" aria-label="${label}">${Object.keys(map).map(k=>`<button data-${kind}="${k}" aria-pressed="${k===cur}">${esc(kind==='format'?map[k][2]()+' '+map[k][0]+'×'+map[k][1]:map[k].name())}</button>`).join('')}</div>`;

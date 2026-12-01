@@ -27,7 +27,7 @@ const FPStyle=(()=>{
     const md=ov.querySelector('.mydna');if(md)md.onclick=()=>{ov.remove();openMine()};ov.querySelectorAll('.odna').forEach(b=>b.onclick=()=>{const o=others()[+b.dataset.i];ov.remove();openMine(o.key,o.file)});
     go('.mine',()=>FPShare.profile(me));go('.sent',()=>FPShare.mine());go('.who',()=>POV.picker());
     go('.how',()=>related());go('.now',()=>FPShare.today());go('.add',()=>FPShare.contribute(''));
-    ov.querySelector('.out').onclick=signOut;ov.querySelector('.mine').focus();
+    ov.querySelector('.out').onclick=signOut;ov.querySelector('.mine').focus({preventScroll:true});
   }
   function settingsPanel(){
     const size=FPStore.get('fp.size')||'1',lang=FPStore.get('fp.lang')==='fr'?'fr':'en';
@@ -60,7 +60,7 @@ const FPStyle=(()=>{
       if(r.same)out.innerHTML=`<b>${T('That is the same person.','C\u2019est la m\u00eame personne.')}</b>`;
       else if(r.none)out.innerHTML=`<b>${T('No blood tie is recorded between them.','Aucun lien de sang connu entre eux.')}</b><p>${T('They may be linked by marriage, or through a line the archive does not hold yet.','Ils sont peut-\u00eatre li\u00e9s par mariage, ou par une branche encore absente.')}</p>`;
       else{if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}out.innerHTML=`<b>${esc(B.label)} ${T('is','est')} ${esc(A.label)}${T("'s ",' : ')}<em class="fp-gold">${esc(r.label)}</em></b>${typeof FPCard!=='undefined'?`<div class="row" style="margin:0 0 12px"><button class="mk">${T('Make a share card','Créer une carte à partager')}</button></div>`:''}${r.top?`<div class="top">${esc(r.top)}</div><div class="legs"><ol>${r.left.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol><ol>${r.right.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol></div>`:''}`}};
-    a.oninput=b.oninput=go;b.focus();go();
+    a.oninput=b.oninput=go;b.focus({preventScroll:true});go();
     out.addEventListener('click',e=>{if(e.target.closest('.mk')){const A=find(a.value),B=find(b.value);if(A&&B)FPCard.open(A.ref,B.ref)}})}
   /* the header carries two things: your picture (your profile) and settings */
   function button(){const me=POV.person||POV.meName(),w=el('span',{class:'fp-acct'});
@@ -95,7 +95,7 @@ const FPStyle=(()=>{
     const c=e.target.closest('[data-card]');   /* a share card of how the viewer and this person are related */
     if(c&&typeof FPCard!=='undefined'){const me=POV.meRef(),m=c.dataset.card.match(/^(p|k)=(.+)$/),ref=m[1]==='p'?{a:+m[2]}:{k:D.kin.findIndex(k=>k.name===decodeURIComponent(m[2]))};
       if(me)FPCard.open(me,ref);else related(POV.nameOf(ref))}
-    if(l){const url=location.origin+location.pathname+'#'+l.dataset.link;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{l.textContent=T('Link copied','Lien copi\u00e9')},()=>{prompt(T('Copy this link','Copiez ce lien'),url)})}});
+    if(l){const url=location.origin+location.pathname+'#'+l.dataset.link;(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{l.textContent=T('Link copied','Lien copi\u00e9');clearTimeout(l._t);l._t=setTimeout(()=>{l.textContent=T('Copy link','Copier le lien')},2000)},()=>{prompt(T('Copy this link','Copiez ce lien'),url)})}});
   /* the way from the viewer to this person, by first names: You, Cécile, Joseph and Andrée, Gaetan */
   const short=n=>n.split(' and ').map(x=>x.split(' ')[0]).join(T(' and ',' et '));
   function trail(ref){const me=POV.meRef();if(!me)return'';let r;try{r=POV.between(me,ref)}catch(e){return''}

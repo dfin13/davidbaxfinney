@@ -65,7 +65,7 @@ const FPShare=(()=>{
   function dlg(label,html){
     if(!styled){styled=true;const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s)}
     const ov=POV.dialog('fp-share',label,`<div class="sh-b">${html}</div>`);ov.b=ov.querySelector('.sh-b');
-    const x=ov.querySelector('.x');if(x){x.setAttribute('aria-label',T('Close','Fermer'));x.focus()}
+    const x=ov.querySelector('.x');if(x){x.setAttribute('aria-label',T('Close','Fermer'));x.focus({preventScroll:true})}
     return ov;
   }
   const loading=title=>`<h2>${esc(title)}</h2><p class="sh-st" aria-live="polite">${T('Loading…','Chargement…')}</p>`;
@@ -153,7 +153,7 @@ const FPShare=(()=>{
   const okType=f=>/^(image|audio|video|text)\/|^application\/(pdf|msword|zip|x-zip-compressed|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/.test(f.type||'')||(!f.type&&/\.(jpe?g|png|gif|heic|webp|mp3|m4a|wav|mp4|mov|pdf|txt|docx?|zip)$/i.test(f.name));
   function contribute(about){
     const title=T('Add or correct something','Ajouter ou corriger quelque chose');let files=[],busy=false;
-    const ov=dlg(title,`<h2>${title}</h2><p>${T('A correction, a story, a photo, a recording. You can add your own side of the family too, even people David is not related to: every name helps the next cousin find theirs.','Une correction, une histoire, une photo, un enregistrement. Ajoutez aussi votre côté de la famille, même sans lien avec David : chaque nom aide le prochain cousin à trouver les siens.')} <button type="button" class="sh-lk" data-sh-mine>${T('What I have sent','Ce que j\'ai envoyé')}</button></p>
+    const ov=dlg(title,`<h2>${title}</h2><p>${T('A correction, a story, a photo, a recording. You can add your own side of the family too, even people who are not related to the rest of us: every name helps the next cousin find theirs.','Une correction, une histoire, une photo, un enregistrement. Ajoutez aussi votre côté de la famille, même des personnes sans lien avec le reste de la famille : chaque nom aide le prochain cousin à trouver les siens.')} <button type="button" class="sh-lk" data-sh-mine>${T('What I have sent','Ce que j\'ai envoyé')}</button></p>
       <form><div class="sh-f"><label for="sh-about">${T('About whom or what','À propos de qui ou de quoi')}</label><input id="sh-about" type="text" list="sh-names" autocomplete="off" maxlength="160" value="${q(typeof about==='string'?about:'')}"><datalist id="sh-names">${allNames().map(n=>`<option value="${q(n)}">`).join('')}</datalist></div>
       <div class="sh-f"><label for="sh-kind">${T('What it is','De quoi il s\'agit')}</label><select id="sh-kind">${KINDS.map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('')}</select></div>
       <div class="sh-f"><label for="sh-msg">${T('Your message','Votre message')}</label><textarea id="sh-msg" class="sh-ta"></textarea></div>
@@ -173,7 +173,7 @@ const FPShare=(()=>{
       draw();if(bad.length)status(ov,bad.join(' '),'err');
     }
     $q('#sh-files').onchange=e=>{add(e.target.files);e.target.value=''};
-    list.onclick=e=>{const b=e.target.closest('[data-rm]');if(b&&!busy){files.splice(+b.dataset.rm,1);draw();$q('#sh-files').focus()}};
+    list.onclick=e=>{const b=e.target.closest('[data-rm]');if(b&&!busy){files.splice(+b.dataset.rm,1);draw();$q('#sh-files').focus({preventScroll:true})}};
     ov.addEventListener('dragover',e=>{e.preventDefault();ov.b.classList.add('sh-drop')});
     ov.addEventListener('dragleave',e=>{if(!ov.contains(e.relatedTarget))ov.b.classList.remove('sh-drop')});
     ov.addEventListener('drop',e=>{e.preventDefault();ov.b.classList.remove('sh-drop');if(!busy&&e.dataTransfer&&e.dataTransfer.files.length)add(e.dataTransfer.files)});
@@ -191,7 +191,7 @@ const FPShare=(()=>{
         if(!ov.isConnected)return;
         ov.b.innerHTML=`<h2>${T('Thank you','Merci')}</h2><p class="sh-bio" role="status">${T('It has arrived. David will look at it and add it to the archive.','C\'est bien arrivé. David le regardera et l\'ajoutera aux archives.')}</p>
           <div class="row"><button class="main sh-done">${T('Close','Fermer')}</button><button data-fix="">${T('Add something else','Ajouter autre chose')}</button></div>`;
-        ov.querySelector('.sh-done').onclick=()=>ov.close();ov.querySelector('.sh-done').focus();
+        ov.querySelector('.sh-done').onclick=()=>ov.close();ov.querySelector('.sh-done').focus({preventScroll:true});
       }catch(err){
         busy=false;if(!ov.isConnected)return;btn.disabled=false;const up=/^upload:/.test(err.message)?err.message.slice(7):'';
         if(up)files=files.slice(done),draw();    /* the message and the earlier files did arrive */

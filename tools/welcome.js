@@ -67,7 +67,7 @@ const FPWelcome=(()=>{
     go.onclick=()=>ov.close();
     ov.querySelector('.wl-me').onclick=()=>{ov.close();FPShare.edit()};
     if(help)help.onclick=()=>{ov.close();FPShare.contribute('')};
-    go.focus(); /* so Escape works straight away */
+    go.focus({preventScroll:true}); /* so Escape works straight away, without moving the page under the panel */
     return ov;
   }
   return{open};
