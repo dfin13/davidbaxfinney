@@ -45,6 +45,35 @@ const FPStyle=(()=>{
   function openMine(k0,f0){if(typeof FPDNA!=='undefined')FPDNA.show(f0||'')}
   /* ---------- how are two people related? ---------- */
   const everyone=()=>people.map(p=>({label:p.name,ref:{a:p.ahn}})).concat(D.kin.map((k,i)=>({label:k.name,ref:{k:i}})));
+  /* ---------- ties beyond blood: married-in parents, in-laws, and people linked through a shared relative ---------- */
+  const nm=r=>r.a!=null?(P.get(r.a)||{}).name:(D.kin[r.k]||{}).name, rec=r=>r.a!=null?P.get(r.a):D.kin[r.k];
+  const fold=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').trim().split(/\s+/);
+  const refOf=n=>{for(const[a,q]of P)if(!q.ph&&q.name===n)return{a};const i=D.kin.findIndex(k=>k.name===n);if(i>=0)return{k:i};
+    const w=fold(n);if(w.length<2)return null;const fits=x=>{const v=fold(x);return v[0]===w[0]&&w.every(t=>v.includes(t))};
+    for(const[a,q]of P)if(!q.ph&&fits(q.name))return{a};const j=D.kin.findIndex(k=>fits(k.name));return j>=0?{k:j}:null};
+  const parentsOf=r=>{if(r.a!=null)return[r.a*2,r.a*2+1].filter(a=>P.has(a)&&!P.get(a).ph).map(a=>P.get(a).name);
+    const m=String((D.kin[r.k]||{}).rel||'').match(/^(?:son|daughter|child|infant son|infant daughter)\s+of\s+(.+?)(?:,|$)/i);return m?m[1].split(/\s+and\s+/).map(x=>x.trim()):[]};
+  const spousesOf=r=>{const n=nm(r),o=new Set(),x=rec(r)||{};if(x.sp)String(x.sp).split(/;|,| then /).forEach(v=>v.trim()&&o.add(v.trim()));
+    if(r.a!=null){const pa=r.a%2?r.a-1:r.a+1;if(r.a>1&&P.has(pa)&&!P.get(pa).ph)o.add(P.get(pa).name)}
+    const m=String(x.rel||'').match(/^(?:first |second |third )?(?:husband|wife|widow|widower) of (.+?)(?:,|$)/i);if(m)o.add(m[1].trim());
+    D.kin.forEach(k=>{const mm=String(k.rel||'').match(/^(?:first |second |third )?(?:husband|wife|widow|widower) of (.+?)(?:,|$)/i);{const me=refOf(n),same=x=>{const q=refOf(x);return q&&me&&q.a===me.a&&q.k===me.k};if(mm&&same(mm[1].trim()))o.add(k.name);if(k.sp&&same(k.sp))o.add(k.name)}});
+    return[...o].map(refOf).filter(Boolean)};
+  const sexOf=r=>{const x=rec(r)||{};if(x.sx)return x.sx;if(r.a!=null)return r.a%2?'f':'m';return /^(daughter|sister|wife|mother|aunt|niece|widow)/i.test(x.rel||'')?'f':/^(son|brother|husband|father|uncle|nephew|widower)/i.test(x.rel||'')?'m':''};
+  const downWord=(d,sx)=>{const base=sx==='f'?T('daughter','fille'):sx==='m'?T('son','fils'):T('child','enfant');if(d===1)return base;const g=sx==='f'?T('granddaughter','petite-fille'):sx==='m'?T('grandson','petit-fils'):T('grandchild','petit-enfant');return(d>2?T('great-','arrière-').repeat(d-2):'')+g};
+  const upWord=(d,sx)=>{const base=sx==='f'?T('mother','mère'):sx==='m'?T('father','père'):T('parent','parent');if(d===1)return base;const g=sx==='f'?T('grandmother','grand-mère'):sx==='m'?T('grandfather','grand-père'):T('grandparent','grand-parent');return(d>2?T('great-','arrière-').repeat(d-2):'')+g};
+  const depthUp=(from,toName)=>{let lvl=[nm(from)],seen=new Set();for(let d=1;d<=8;d++){const next=[];for(const n of lvl){const r=refOf(n);if(!r)continue;for(const p of parentsOf(r)){if(p===toName)return d;if(!seen.has(p)){seen.add(p);next.push(p)}}}if(!next.length)return 0;lvl=next}return 0};
+  const inLaw=r=>r.k!=null&&/^(?:first |second |third )?(?:husband|wife|widow|widower) of|in[- ]law\b/i.test((D.kin[r.k]||{}).rel||'');
+  function relAny(A,B){const r=inLaw(A)||inLaw(B)?{none:true}:POV.between(A,B);if(!r.none)return{r};
+    const an=nm(A),bn=nm(B);
+    let d=depthUp(A,bn);if(d)return{text:`${bn} ${T('is','est')} ${an}${T('’s ',' : ')}`,word:upWord(d,sexOf(B))};
+    d=depthUp(B,an);if(d)return{text:`${bn} ${T('is','est')} ${an}${T('’s ',' : ')}`,word:downWord(d,sexOf(B))};
+    const sa=spousesOf(A);if(sa.some(s=>nm(s)===bn))return{text:`${bn} ${T('is','est')} ${an}${T('’s ',' : ')}`,word:sexOf(B)==='f'?T('wife','épouse'):sexOf(B)==='m'?T('husband','mari'):T('spouse','conjoint')};
+    for(const s of sa){const q=POV.between(s,B);if(!q.none&&!q.same)return{text:`${bn} ${T('is','est')} ${an}${T('’s ',' : ')}`,word:`${sexOf(s)==='f'?T('wife’s','épouse, ')+' ':sexOf(s)==='m'?T('husband’s','mari, ')+' ':T('spouse’s','conjoint, ')+' '}${q.label}`,via:T(`By marriage, through ${nm(s)}.`,`Par alliance, par ${nm(s)}.`)}}
+    for(const s of spousesOf(B)){const q=POV.between(A,s);if(!q.none&&!q.same)return{text:`${bn} ${T('is the','est')} ${sexOf(B)==='f'?T('wife','l’épouse'):sexOf(B)==='m'?T('husband','le mari'):T('spouse','le conjoint')} ${T('of','de')} ${an}${T('’s ',' : ')}`,word:q.label,via:T(`By marriage: ${nm(s)} is ${an}’s ${q.label}.`,`Par alliance : ${nm(s)}.`)}}
+    for(const[P1,P2,flip]of[[A,B,0],[B,A,1]]){const m=String((rec(P1)||{}).rel||'').match(/^((?:brother|sister)[- ]in[- ]law) of (.+?)(?:,|$)/i);const X=m&&refOf(m[2].trim());if(X){const q=POV.between(X,P2);if(!q.none&&!q.same){const n1=nm(P1),n2=nm(P2);return{bridge:true,html:`${T('Linked by marriage:','Liés par alliance :')} ${esc(n1)} ${T('is the','est')} ${esc(m[1].toLowerCase())} ${T('of','de')} ${esc(nm(X))}, ${T('and','et')} ${esc(n2)} ${T('is','est')} ${esc(nm(X))}${T('’s ',' : ')}<span class="fp-gold">${esc(q.label)}</span>.`}}}}
+    const hub=[{a:1},{a:2},{a:3}].filter(h=>P.has(h.a));for(const h of hub){const x=POV.between(h,A),y=POV.between(h,B);if(!x.none&&!y.none&&!x.same&&!y.same)return{bridge:true,html:`${T('Not related by blood. Both are family of','Pas de lien de sang. Tous deux sont de la famille de')} <b class="fp-gold" style="display:inline;font-size:inherit">${esc(nm(h))}</b>: ${esc(an)} ${T('is','est')} ${T('their','son ou sa')} ${esc(x.label)}, ${esc(bn)} ${T('is','est')} ${T('their','son ou sa')} ${esc(y.label)}.`}}
+    return{none:true}}
+  window.FPRelated=n=>related(n);
   function related(first){const all=everyone(),find=n=>all.find(o=>o.label.toLowerCase()===n.trim().toLowerCase());
     const ov=POV.dialog('fp-rel',T('How are we related?','Quel est notre lien ?'),`<h2>${T('How are two people related?','Quel lien entre deux personnes ?')}</h2>
       <style>#fp-rel .ans{margin-top:16px;padding-top:14px;border-top:1px solid var(--d-hair)}#fp-rel .ans b{font-weight:500;font-size:19px;display:block;margin-bottom:10px}
@@ -56,9 +85,11 @@ const FPStyle=(()=>{
       <label>${T('Another person','Une autre personne')}<input class="b" list="fp-names" autocomplete="off" placeholder="${T('Type a name','Tapez un nom')}"></label>
       <div class="ans" aria-live="polite" hidden></div>`);
     const out=ov.querySelector('.ans'),a=ov.querySelector('.a'),b=ov.querySelector('.b');
-    const go=()=>{const A=find(a.value),B=find(b.value);if(!A||!B){out.hidden=true;return}const r=POV.between(A.ref,B.ref);out.hidden=false;
-      if(r.same)out.innerHTML=`<b>${T('That is the same person.','C\u2019est la m\u00eame personne.')}</b>`;
-      else if(r.none)out.innerHTML=`<b>${T('No blood tie is recorded between them.','Aucun lien de sang connu entre eux.')}</b><p>${T('They may be linked by marriage, or through a line the archive does not hold yet.','Ils sont peut-\u00eatre li\u00e9s par mariage, ou par une branche encore absente.')}</p>`;
+    const go=()=>{const A=find(a.value),B=find(b.value);if(!A||!B){out.hidden=true;return}const z=relAny(A.ref,B.ref),r=z.r||{};out.hidden=false;
+      if(!z.r&&!z.none){out.innerHTML=z.bridge?`<p style="font-size:17px;line-height:1.5">${z.html}</p>`:`<b>${esc(z.text)}<em class="fp-gold">${esc(z.word)}</em></b>${z.via?`<p>${esc(z.via)}</p>`:''}`;return}
+      if(z.none)out.innerHTML=`<b>${T('No tie is recorded between them.','Aucun lien connu entre eux.')}</b><p>${T('They may be linked through a line the archive does not hold yet.','Ils sont peut-\u00eatre li\u00e9s par une branche encore absente.')}</p>`;
+      else if(r.same)out.innerHTML=`<b>${T('That is the same person.','C\u2019est la m\u00eame personne.')}</b>`;
+      else if(r.none&&0)out.innerHTML=`<b>${T('No blood tie is recorded between them.','Aucun lien de sang connu entre eux.')}</b><p>${T('They may be linked by marriage, or through a line the archive does not hold yet.','Ils sont peut-\u00eatre li\u00e9s par mariage, ou par une branche encore absente.')}</p>`;
       else{if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}out.innerHTML=`<b>${esc(B.label)} ${T('is','est')} ${esc(A.label)}${T("'s ",' : ')}<em class="fp-gold">${esc(r.label)}</em></b>${typeof FPCard!=='undefined'?`<div class="row" style="margin:0 0 12px"><button class="mk">${T('Make a share card','Créer une carte à partager')}</button></div>`:''}${r.top?`<div class="top">${esc(r.top)}</div><div class="legs"><ol>${r.left.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol><ol>${r.right.slice().reverse().map(n=>`<li>${esc(n)}</li>`).join('')}</ol></div>`:''}`}};
     a.oninput=b.oninput=go;b.focus({preventScroll:true});go();
     out.addEventListener('click',e=>{if(e.target.closest('.mk')){const A=find(a.value),B=find(b.value);if(A&&B)FPCard.open(A.ref,B.ref)}})}

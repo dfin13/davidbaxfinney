@@ -92,8 +92,9 @@ html[data-theme="day"] .fp-acct .fp-av{color:#14233B}
       /* the same choice (fp.fstyle) on both Family pages, named for what it does on each: the map is drawn as stars or as an old map, the tree on a clean page or on old-map parchment */
       /* each label has a short form for a phone, so the views and the switch share one line */
       const sw=v==='net'||v==='tree'?['fp.fstyle',[['stars',v==='tree'?L('Clean','Épuré'):L('Star map','Carte du ciel'),v==='tree'?L('Clean','Épuré'):L('Stars','Ciel')],['chart',L('Old map','Carte ancienne'),L('Old map','Ancienne')]],fstyle]:v==='globe'?['fp.jstyle',[['globe',L('Map','Carte'),L('Map','Carte')],['chart',L('Old map','Carte ancienne'),L('Old map','Ancienne')]],jstyle]:null;
+      if(h==='net')sub.insertAdjacentHTML('beforeend',`<button data-rel="1" title="${L('Choose two people and see how they are related','Choisir deux personnes et voir leur lien')}">${L('Are they related?','Quel lien ?')}</button>`);
       if(sw)sub.insertAdjacentHTML('beforeend',`<span class="sw" role="group" aria-label="${L('How the map is drawn','Style de la carte')}">${sw[1].map(o=>`<button data-sw="${sw[0]}" data-val="${o[0]}" aria-pressed="${o[0]===sw[2]}" aria-label="${o[1]}"><span class="lg">${o[1]}</span><span class="sh" aria-hidden="true">${o[2]}</span></button>`).join('')}</span>`)}}
-  sub.onclick=e=>{const w=e.target.closest('[data-sw]');if(w){if(w.getAttribute('aria-pressed')!=='true')choose(w.dataset.sw,w.dataset.val);return}
+  sub.onclick=e=>{if(e.target.closest('[data-rel]')){if(window.FPRelated)FPRelated('');return}const w=e.target.closest('[data-sw]');if(w){if(w.getAttribute('aria-pressed')!=='true')choose(w.dataset.sw,w.dataset.val);return}
     const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;
     if(headOf[v]==='net'){chosen=v;if(typeof FPStore!=='undefined')FPStore.set('fp.family',v)}open(v)};
   /* the page's own calls land here: the Family tab reopens whichever family view was last chosen */

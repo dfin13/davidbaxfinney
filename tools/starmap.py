@@ -643,20 +643,11 @@ def apply(h):
         "const gz=GZ(g),pz=1-PK*gz*DZ,rr=RAD(g)*cam.s*pz,rx=W/2+(ox-W/2)*pz+TX*gz,ry=H/2+(oy-H/2)*pz+TY*gz;if(rr<12)continue;cx.beginPath();cx.arc(rx,ry,rr,0,7);")
 
     # ---- side panel: the living get the small dot and "Born 1962" ----
-    sub("</div><h2>${esc(p.name)}</h2>`;\n  if(yrs(p)||p.bp)h+=`<div class=\"years\">${esc(yrs(p))}${p.bp?`<span style=\"color:var(--mut)\">${yrs(p)?', ':''}${esc(p.bp)}</span>`:''}</div>`;",
-        "</div><h2${" + LIVING.format("p") + "?' class=\"fp-liv\"':''}>${esc(p.name)}</h2>`;\n"
-        "  const YR=" + LIVING.format("p") + "?(p.b?'Born '+p.b:''):yrs(p);\n"
-        "  if(YR||p.bp)h+=`<div class=\"years\">${esc(YR)}${p.bp?`<span style=\"color:var(--mut)\">${YR?', ':''}${esc(p.bp)}</span>`:''}</div>`;")
+    sub("</div><h2>${esc(p.name)}</h2>`;\n  {const ll=lifeLine(p);",
+        "</div><h2${" + LIVING.format("p") + "?' class=\"fp-liv\"':''}>${esc(p.name)}</h2>`;\n  {const ll=lifeLine(p);")
     # the hover label says how they are related to whoever is looking
     sub("tip.innerHTML=esc(who.name)+`<small>${esc(h.k?(h.k.rel||''):yrs(who))}</small>`;","tip.innerHTML=esc(who.name)+`<small>${esc(h.k?(POV.kinLine(h.k)||''):yrs(who))}</small>`;")
     # the way from you sits under the relationship, where the eye already is
-    sub("<div class=\"chips\">${n?`<button class=\"chip go\" data-go=\"${k.near}\">Go to ${esc(short(n.name,26))}</button>`:''}</div>`;box.scrollTop=0;bind(box)}",
-        "${FPHOOK('kinMore',k)}`;box.scrollTop=0;bind(box)}")
-    sub("function showKin(k){const box=$('dossier'),n=P.get(k.near);",
-        "function showKin(k){const box=$('dossier'),n=P.get(k.near),LV=" + LIVING.format("k") + ";")
-    sub("<h2>${esc(k.name)}</h2>${k.b||k.d?`<div class=\"years\">${k.b||'?'}${k.d?' to '+k.d:''}</div>`:''}",
-        "<h2${LV?' class=\"fp-liv\"':''}>${esc(k.name)}</h2>${k.b||k.d?`<div class=\"years\">${LV?'Born '+k.b:(k.b||'?')+(k.d?' to '+k.d:'')}</div>`:''}")
-    sub("<div class=\"rank\">${esc(k.rel||'')}</div>","<div class=\"rank\">${esc(k.rel||'')}</div>${FPHOOK('kinTrail',k)}")
     # a long hover label stays inside the map
     sub("tip.style.left=Math.min(W-220,e.offsetX+14)+'px'","tip.style.left=Math.max(4,Math.min(W-tip.offsetWidth-8,e.offsetX+14))+'px'")
     # direct ancestors carry the same links as everyone else: profile, how we are related, add or correct, share card, copy link
