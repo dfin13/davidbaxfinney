@@ -122,7 +122,7 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
         it._u=a;it._j=j;done.push([a,r]);if(j>mx)mx=j;let C=e[1];it.ch.forEach(q=>{const d=(e[2]-e[1])*q.w/it.w;nx.push([q,C,C+d,j]);C+=d})}lev=nx}
     return mx}
   // the share of the circle each ancestor's wedge needs: the wider of their parents' wedges and themselves with their relatives
-  function NEED(a){if(NM.has(a))return NM.get(a);const r=RAD(gen(a))||1,t=KT.get(a);let par=0;if(P.has(a*2))par+=NEED(a*2);if(P.has(a*2+1))par+=NEED(a*2+1);
+  function NEED(a){if(NM.has(a))return NM.get(a);const r=RAD(gen(a))||1,t=KT.get(a);let par=0;if(VIS(a*2))par+=NEED(a*2);if(VIS(a*2+1))par+=NEED(a*2+1);
     const v=Math.max(NSP/r+(t?t.need:0),par);NM.set(a,v);return v}
   // each grandparent's family keeps a clear sector of its own, however few of its people are known yet
   function needFloor(){const q=[4,5,6,7].filter(a=>P.has(a));let s=0;q.forEach(a=>{s+=NEED(a)});q.forEach(a=>{NM.set(a,Math.max(NM.get(a),.12*s))});NM.delete(2);NM.delete(3)}

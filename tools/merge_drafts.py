@@ -29,7 +29,7 @@ ties, proofs = {}, {}
 for p in sorted(glob.glob(os.path.join(E, "drafts/lines/ties_*.json")) + glob.glob(os.path.join(E, "drafts/hubs/ties_*.json"))
                 + glob.glob(os.path.join(E, "drafts/characters/ties_gateway.json"))):
     for t in load(p).get("ties", []):
-        if not t.get("name") or t.get("grade") not in RANK or t["name"].lower() in base:
+        if not isinstance(t, dict) or not isinstance(t.get("name"), str) or t.get("grade") not in RANK or t["name"].lower() in base:
             continue
         if p.endswith("ties_gateway.json") and not t.get("fun_checked"):
             t = dict(t, fun=None)  # facts written from memory wait for a check against their source
@@ -39,7 +39,7 @@ for p in sorted(glob.glob(os.path.join(E, "drafts/lines/ties_*.json")) + glob.gl
             ties[k] = (score, t)
 for p in sorted(glob.glob(os.path.join(E, "drafts/**/proof_*.json"), recursive=True)):
     for l in load(p).get("links", []):
-        if l.get("from") and l.get("to") and l.get("verdict"):
+        if isinstance(l, dict) and isinstance(l.get("from"), str) and isinstance(l.get("to"), str) and l.get("verdict"):
             k = frozenset((l["from"].lower(), l["to"].lower()))
             order = {"proven": 4, "contradicted": 3, "strengthened": 2, "unchanged": 1}
             if k not in proofs or order.get(l["verdict"], 0) > order.get(proofs[k]["verdict"], 0):
