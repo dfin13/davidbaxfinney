@@ -79,12 +79,20 @@ def place_chain(t, hit):
                 o["ahn"] = cur
         return
     if top < 1:
-        return
-    line = ahns.get(top - 1)  # the child of the shared ancestor on the viewer's side
-    ln, prev = [], path[top - 1]["name"]
+        if a // 2 not in seen:
+            return
+        line = a // 2  # the chain starts at the shared ancestor: the viewer's side runs through the anchor's own child
+        prev = seen[line]["name"]
+    else:
+        line = ahns.get(top - 1)  # the child of the shared ancestor on the viewer's side
+        prev = path[top - 1]["name"]
+    ln = []
     for j in range(top + 1, len(path)):
         x = path[j]
         if "not yet named" in x.get("name", ""):
+            return
+        if j == top + 1 and x["name"].strip().lower() == prev.strip().lower():
+            UNPLACED.append((t["name"], "chain does not branch at the shared ancestor", x["name"]))
             return
         ln.append(x["name"])
         word = ("brother" if x.get("sx") == "m" else "sister" if x.get("sx") == "f" else "sibling") if j == top + 1 else ("son" if x.get("sx") == "m" else "daughter" if x.get("sx") == "f" else "child")
