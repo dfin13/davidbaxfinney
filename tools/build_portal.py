@@ -58,6 +58,18 @@ for x in extras:
     for f in x.get("annot", []):  # sentences added to direct ancestors
         if f["ahn"] in seen:
             seen[f["ahn"]]["note"] = (seen[f["ahn"]].get("note", "") + " " + f["note_add"]).strip()
+    for t in x.get("ties", []):  # how a character is tied to the family: anchor ancestor, steps up and down, the named chain
+        keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why") if t.get(k) is not None}
+        hit = [o for o in D.get("figures", []) + D.get("profiles", []) if o.get("name", "").lower() == t["name"].lower()]
+        for o in hit:
+            o["tie"] = keep
+            if t.get("sx"):
+                o["sx"] = t["sx"]
+            if not o.get("ahn") and not o.get("near") and t.get("anchor"):
+                o["near"] = t["anchor"]  # the ancestor's card lists them under Notable kin
+        if not hit and t.get("text") and t.get("grade") in ("documented", "likely", "possible"):
+            D.setdefault("figures", []).append({"name": t["name"], "b": t.get("b"), "d": t.get("d"), "link": "kin" if t.get("kind") != "ancestor" else "line",
+                                                "quarter": t.get("quarter"), "text": t["text"], "rank": t.get("rank"), "tie": keep, "near": t.get("anchor")})
     for k in x.get("add", []) + x.get("kin", []):
         same = [o for o in D["kin"] if o["name"].lower() == k["name"].lower()]  # one person reached by two routes
         if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
