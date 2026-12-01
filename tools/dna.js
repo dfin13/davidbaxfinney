@@ -1449,8 +1449,10 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   }
 
   /* ---------- reconstructed ancestors (FamilyDNA/reconstruct, reconstructed.json) ---------- */
+  /* reconstruction numbers count from the family root (David); re-count them from the person whose page this is */
+  function ahnRel(n){if(!num(n))return n;const w=num(whoAhn)&&whoAhn>1?Math.floor(whoAhn).toString(2):'';if(!w)return n;const b=Math.floor(n).toString(2);return b.startsWith(w)?parseInt('1'+b.slice(w.length),2):0}
   function ahnLabel(n){
-    if(!num(n)||n<2)return'';const bits=Math.floor(n).toString(2).slice(1).split('');
+    n=ahnRel(n);if(!num(n)||n<2)return'';const bits=Math.floor(n).toString(2).slice(1).split('');
     if(T('en','fr')==='fr'){let s='votre '+(bits[0]==='0'?'père':'mère');for(let i=1;i<bits.length;i++)s=(bits[i]==='0'?'le père de ':'la mère de ')+s;return s}
     return(other?other+'’s ':'your ')+bits.map((b,i)=>(b==='0'?'father':'mother')+(i<bits.length-1?'’s':'')).join(' ')}
   function reconPaint(chs,sm){
@@ -1496,8 +1498,8 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
       const ln=lines(f,first(f)).concat(lines(mo,first(mo)));
       [c.father,c.mother].forEach(i=>used.add(i));
       if(!(num(pp)&&pp>=.5)&&!ln.length)return;
-      const par=f&&num(f.ahn)?Math.floor(f.ahn/2):mo&&num(mo.ahn)?Math.floor(mo.ahn/2):0,pl=par===1?T('you','vous'):ahnLabel(par);
-      pooled.push(cardBody({name:[f&&f.name||c.father,mo&&mo.name||c.mother].filter(Boolean).join(T(' and ',' et ')),rel:par?(par===1?T('your parents','vos parents'):T(pl+'’s parents','les parents de '+pl))+T(', as a couple',', en couple'):'',
+      const par=ahnRel(f&&num(f.ahn)?Math.floor(f.ahn/2):mo&&num(mo.ahn)?Math.floor(mo.ahn/2):0),pl=par===1?(other?other:T('you','vous')):ahnLabel(par);
+      pooled.push(cardBody({name:[f&&f.name||c.father,mo&&mo.name||c.mother].filter(Boolean).join(T(' and ',' et ')),rel:par?(par===1?(other?T(other+'’s parents','les parents de '+other):T('your parents','vos parents')):T(pl+'’s parents','les parents de '+pl))+T(', as a couple',', en couple'):'',
         pct:pp,what:T('of the couple’s DNA recovered, not yet told apart','de l’ADN du couple retrouvé, pas encore départagé'),ancestry:pool.ancestry||c.ancestry,traits:pool.traits||c.traits,painting:pool.painting||c.painting,lines:ln,
         cols:chs.map(x=>[chrKey(x.chr),x.inheritance_resolved_frac*100])}))});
     anc.forEach(a=>{if(used.has(a.id))return;const ln=lines(a);if(!named(a)&&!ln.length)return;
