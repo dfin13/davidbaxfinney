@@ -36,6 +36,65 @@ for k in D["kin"]:
         if m.group(1):
             k["half"] = True
 seen = {p["ahn"]: p for p in D["people"]}
+
+UNPLACED = []
+LIMIT = 2 ** 31 - 1  # the page counts generations with 32-bit numbers: chains reaching further back stay on the characters page only
+def same_person(a, b):
+    ta, tb = set(re.findall(r"[a-z]+", unicodedata.normalize("NFKD", a).encode("ascii", "ignore").decode().lower())), set(re.findall(r"[a-z]+", unicodedata.normalize("NFKD", b).encode("ascii", "ignore").decode().lower()))
+    ta -= {"of", "de", "the", "la", "le", "du"}; tb -= {"of", "de", "the", "la", "le", "du"}
+    return bool(ta and tb) and (ta <= tb or tb <= ta or len(ta & tb) >= 2)
+def place_chain(t, hit):
+    """Put a traced chain into the tree: the steps above the anchor become ancestors, the steps back down become relatives."""
+    path = [x for x in (t.get("path") or []) if isinstance(x, dict)]
+    a = t.get("anchor")
+    if not path or a not in seen or t.get("grade") not in ("documented", "likely", "possible"):
+        return
+    top = next((i for i, x in enumerate(path) if x.get("top")), None)
+    if top is None:
+        top = len(path) - 1 if t.get("kind") == "ancestor" else min(len(path) - 1, t.get("up") or 0)
+    cur, ahns = a, {0: a}
+    for i in range(1, top + 1):
+        x = path[i]
+        nxt = cur * 2 + (1 if x.get("sx") == "f" else 0)
+        if nxt > LIMIT or "not yet named" in x.get("name", ""):
+            UNPLACED.append((t["name"], "too deep" if nxt > LIMIT else "unnamed step", x.get("name")))
+            return
+        old = seen.get(nxt)
+        if old and not old.get("ph"):
+            if not same_person(old["name"], x["name"]):
+                UNPLACED.append((t["name"], "tree has " + old["name"], x["name"]))
+                return  # the tree already has someone else here: leave the chain on the characters page
+        else:
+            if old:
+                D["people"].remove(old)
+            p = {"ahn": nxt, "name": x["name"], "b": x.get("b"), "d": x.get("d"), "note": x.get("note") or "", "src": x.get("src") or "", "chain": True}
+            p = {k: v for k, v in p.items() if v not in (None, "")}
+            seen[nxt] = p
+            D["people"].append(p)
+        cur = nxt
+        ahns[i] = cur
+    if t.get("kind") == "ancestor":
+        for o in hit:
+            if not o.get("ahn"):
+                o["ahn"] = cur
+        return
+    if top < 1:
+        return
+    line = ahns.get(top - 1)  # the child of the shared ancestor on the viewer's side
+    ln, prev = [], path[top - 1]["name"]
+    for j in range(top + 1, len(path)):
+        x = path[j]
+        if "not yet named" in x.get("name", ""):
+            return
+        ln.append(x["name"])
+        word = ("brother" if x.get("sx") == "m" else "sister" if x.get("sx") == "f" else "sibling") if j == top + 1 else ("son" if x.get("sx") == "m" else "daughter" if x.get("sx") == "f" else "child")
+        rel = f"{word} of {prev}"
+        if not any(k["name"].lower() == x["name"].lower() for k in D["kin"]):
+            k = {"name": x["name"], "rel": rel, "near": line, "pos": [line, len(ln)], "ln": list(ln), "sx": x.get("sx"), "b": x.get("b"), "d": x.get("d"),
+                 "note": x.get("note") or "", "src": x.get("src") or "", "chain": True}
+            D["kin"].append({k2: v for k2, v in k.items() if v not in (None, "")})
+        prev = x["name"]
+
 for x in extras:
     for p in x.get("people", []):  # new ancestors, and names for those shown as not yet named
         if p["ahn"] not in seen or seen[p["ahn"]].get("ph") or p.pop("replace", False):  # replace: a record now names them properly
@@ -58,6 +117,10 @@ for x in extras:
     for f in x.get("annot", []):  # sentences added to direct ancestors
         if f["ahn"] in seen:
             seen[f["ahn"]]["note"] = (seen[f["ahn"]].get("note", "") + " " + f["note_add"]).strip()
+    for name, facts in (x.get("fun") or {}).items():  # fun facts for characters, shown on their panel
+        for o in D.get("figures", []) + D.get("profiles", []):
+            if o.get("name", "").lower() == name.lower():
+                o["fun"] = facts
     for t in x.get("ties", []):  # how a character is tied to the family: anchor ancestor, steps up and down, the named chain
         keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why", "weak") if t.get(k) is not None}
         hit = [o for o in D.get("figures", []) + D.get("profiles", []) if o.get("name", "").lower() == t["name"].lower()]
@@ -67,6 +130,7 @@ for x in extras:
                 o["sx"] = t["sx"]
             if not o.get("ahn") and not o.get("near") and t.get("anchor"):
                 o["near"] = t["anchor"]  # the ancestor's card lists them under Notable kin
+        place_chain(t, hit)
         if not hit and t.get("text") and t.get("grade") in ("documented", "likely", "possible"):
             D.setdefault("figures", []).append({"name": t["name"], "b": t.get("b"), "d": t.get("d"), "link": "kin" if t.get("kind") != "ancestor" else "line",
                                                 "quarter": t.get("quarter"), "text": t["text"], "rank": t.get("rank"), "tie": keep, "near": t.get("anchor")})
@@ -171,7 +235,7 @@ if os.path.exists(ORIGP):
     O = json.load(open(ORIGP, encoding="utf-8"))
     o = json.dumps({k: O[k] for k in ("taxonomy", "groups", "aliases", "terminal", "people")}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     sub("const MIXC=new Map();", "const ORIG=" + o + ";\n" + open(HERE + "/origins.js", encoding="utf-8").read() + "\nconst MIXC=new Map();")
-    sub("const m=mixOf(a);if(m&&!p.ph)L+=mixHTML(m,", "const m=mixOf(a);if(m&&!p.ph)L+=ORIGF.html(a,")
+    sub("const m=mixOf(a);if(m&&!p.ph)L+=mixHTML(m,", "const m=mixOf(a);if(m&&!p.ph&&!p.chain)L+=ORIGF.html(a,")
     sub("ORIGF.html(a,p.mix&&a<=3?'Ancestry, from DNA':'Ancestry, from the family tree')", "ORIGF.html(a,a<=7?'Ancestry, from DNA and records':'Ancestry, from the family tree')")
 # sources: every person's records, trees, books and notices (sources.json, made in the vault by sources_build.py);
 # only titles, years, places, repositories and addresses go in, never the vault's file paths or grades
@@ -235,4 +299,5 @@ out = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
        "<style>html{height:100%}body{margin:0}</style></head><body>" + h + "</body></html>")
 os.makedirs(HERE + "/../build", exist_ok=True)
 open(HERE + "/../build/portal.html", "w", encoding="utf-8").write(out)
+print("chains not placed:", len(UNPLACED)); [print("  ", u) for u in UNPLACED[:40]]
 print("people", len(D["people"]), "relatives", len(D["kin"]), "who can sign in by name", sum(1 for k in D["kin"] if k.get("liv") and k.get("pos")), "bytes", len(out))
