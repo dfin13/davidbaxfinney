@@ -14,10 +14,10 @@ const FPDNA=(()=>{
   /* words: English or French; on someone else's page "your" becomes their name ("Isabelle’s genome") */
   const PT=(en,fr)=>typeof FPStore!=='undefined'&&FPStore.get('fp.lang')==='fr'?fr:en;
   let other='';                                    /* first name of the person whose page this is, when it is not the viewer's */
-  const V3={carry:'carries',resemble:'resembles',are:'are',have:'has',look:'looks',come:'comes'};
+  const V3={carry:'carries',resemble:'resembles',are:'are',have:'has',look:'looks',come:'comes',match:'matches',share:'shares',fit:'fits',sit:'sits',inherited:'inherited'};
   function theirs(s){const N=other,P_=N+'’s';
     return s.replace(/how you look, taste, sleep and move/g,`how ${N} looks, tastes, sleeps and moves`)
-      .replace(/\b[Yy]ou (carry|resemble|are|have|look|come)\b/g,(m,v)=>N+' '+(v==='are'?'is':V3[v]))
+      .replace(/\b[Yy]ou (carry|resemble|are|have|look|come|match|share|fit|sit)\b/g,(m,v)=>N+' '+(v==='are'?'is':V3[v]))
       .replace(/\b[Yy]ours\b/g,P_).replace(/\b[Yy]our\b/g,P_).replace(/\b[Yy]ou\b/g,N)}
   const T=(en,fr)=>{const s=PT(en,fr);return other&&s===en&&typeof en==='string'?theirs(s):s};
   const de=n=>/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(n)?'d’'+n:'de '+n;
@@ -181,6 +181,7 @@ html[data-theme="day"] #fp-dna{--g:#F6F7F4;--s:#FFFFFF;--s2:#ECEFEB;--ln:#D5DBD8
 
 /* opening */
 #fp-dna .dna-hero{padding-top:72px}
+#fp-dna .dna-sec,#fp-dna .dna-sec h2,#fp-dna .dna-part{scroll-margin-top:calc(var(--top,0px) + 16px)}
 #fp-dna .dna-who{color:var(--mu);font-size:15px;margin:0 0 4px;letter-spacing:.01em}
 #fp-dna h1{font:400 clamp(56px,11vw,112px)/.92 Fraunces,Georgia,serif;letter-spacing:-.035em;margin:0;font-variation-settings:'opsz' 144}
 #fp-dna .dna-karyo{display:block;height:116px;width:100%;margin:44px 0 0}
@@ -391,13 +392,43 @@ html[data-theme="day"] #fp-dna{--g:#F6F7F4;--s:#FFFFFF;--s2:#ECEFEB;--ln:#D5DBD8
 #fp-dna .dna-idx .pt[aria-current="true"]{border-left-color:transparent}
 #fp-dna .dna-idx li:first-child>.pt[aria-current="true"]{border-left-color:var(--ac)}
 #fp-dna .dna-sub{display:none}
+#fp-dna .dna-idx .ptl{display:block;color:var(--tx);font-weight:500;font-size:14px;line-height:1.35;padding:12px 0 4px 16px}
+#fp-dna .dna-idx li[data-pt]>.pt,#fp-dna .dna-idx .pt .sh{display:none}
 /* percentile bars read on their own: the meaning of each end, the typical middle, the result in words */
 #fp-dna .dna-psay{margin:6px 0 0;font-size:15px;line-height:1.45}
 #fp-dna .dna-psay span{display:block;color:var(--mu);font-size:13.5px;margin-top:2px}
 #fp-dna .dna-track .typ{position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:11.5px;color:var(--mu);line-height:1}
 #fp-dna .dna-track .end{position:absolute;top:24px;font-size:12px;color:var(--mu);line-height:1.2;max-width:48%}
 #fp-dna .dna-track .end.l{left:0}#fp-dna .dna-track .end.r{right:0;text-align:right}
-#fp-dna .dna-prs .dna-track{height:46px;margin-top:16px}
+#fp-dna .dna-prs .dna-track{height:58px;margin-top:16px}
+#fp-dna .dna-prs .dna-track .tk{top:21px;font-size:11px}#fp-dna .dna-prs .dna-track .tk.l{transform:none}#fp-dna .dna-prs .dna-track .tk.r{transform:translateX(-100%)}
+#fp-dna .dna-prs .dna-track .end{top:38px}
+#fp-dna .dna-glf{margin:-4px 0 12px;font-size:12.5px}
+#fp-dna h2+.dna-tech+.dna-glf{margin:-10px 0 16px}
+/* two comparisons on one score: the filled dot is people of similar ancestry, the ring is Europeans */
+#fp-dna .dna-track .dot.e{top:2px;width:19px;height:19px;margin-left:-9.5px;background:transparent;box-shadow:none;border:1.5px solid var(--tx);box-sizing:border-box;opacity:.55}
+#fp-dna .dna-pair{display:flex;flex-wrap:wrap;gap:2px 18px;margin:6px 0 0;font-size:13.5px;color:var(--mu)}
+#fp-dna .dna-pair b{color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums;margin-left:4px}
+#fp-dna .dna-pair i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+#fp-dna .dna-pair i.a{background:var(--ac)}#fp-dna .dna-pair i.e{border:1.5px solid var(--tx);opacity:.6;box-sizing:border-box}
+/* where a measure sits among Europeans and among everyone (1000 Genomes) */
+#fp-dna .dna-cmp{margin:18px 0 0;max-width:620px}
+#fp-dna .dna-cmp .say{margin:0 0 10px;font-size:15px;line-height:1.45}
+#fp-dna .dna-cmpr{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;min-height:24px}
+#fp-dna .dna-cmpr .lb{font-size:12.5px;color:var(--mu)}
+#fp-dna .dna-cmpr>b{font-size:12.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+#fp-dna .dna-cmpr .bar{position:relative;height:18px}
+#fp-dna .dna-cmpr .bar:before{content:'';position:absolute;left:0;right:0;top:8.5px;height:1px;background:var(--ln2)}
+#fp-dna .dna-cmpr .band{position:absolute;top:4px;height:10px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--ln2);border-radius:2px}
+#fp-dna .dna-cmpr .med{position:absolute;top:2px;width:1.5px;height:14px;margin-left:-.75px;background:var(--mu)}
+#fp-dna .dna-cmpr .ct{position:absolute;top:0;width:9px;height:18px;margin-left:-4.5px;cursor:default}
+#fp-dna .dna-cmpr .ct:after{content:'';position:absolute;left:4px;top:3px;width:1px;height:12px;background:var(--mu);opacity:.45}
+#fp-dna .dna-cmpr .me{position:absolute;top:2.5px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 2px var(--g)}
+#fp-dna .dna-cmp .ends{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;font-size:12px;color:var(--mu);margin-top:4px;line-height:1.3}
+#fp-dna .dna-cmp .ends span:nth-child(2){display:flex;justify-content:space-between;gap:12px}
+#fp-dna .dna-cmp .ends em{font-style:normal;max-width:48%}#fp-dna .dna-cmp .ends em+em{text-align:right}
+#fp-dna .dna-cmp .dna-tech{margin-top:8px}#fp-dna .dna-cmp+.dna-tech{margin-top:12px}
+#fp-dna .dna-freq{display:block;color:var(--mu);font-size:13.5px;margin-top:3px}
 /* the one population that fits best: a name, large; the finer mix sits beneath it, quieter */
 #fp-dna .dna-best{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:14px 0 0}
 #fp-dna .dna-best b{font:400 clamp(44px,7.4vw,68px)/1 Fraunces,Georgia,serif;letter-spacing:-.025em;font-variation-settings:'opsz' 144}
@@ -480,6 +511,9 @@ body .main>#fdna{overflow:hidden;background:var(--ink,#060913)}
 #fp-dna.dna-solo .dna-main{max-width:680px}
 #fp-dna .dna-karyo.blank rect{fill:none;stroke:var(--ln2);stroke-width:1}
 #fp-dna .dna-up{padding-top:56px}
+#fp-dna .dna-hup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a b" "c b";column-gap:48px;align-items:start}
+#fp-dna .dna-hup .dna-ha{grid-area:a}#fp-dna .dna-hup .dna-hc{grid-area:c}#fp-dna .dna-hup .dna-up{grid-area:b;padding-top:8px}
+@media(max-width:860px){#fp-dna .dna-hup{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c"}#fp-dna .dna-hup .dna-up{padding-top:20px}}
 #fp-dna .dna-up h2{font-size:clamp(28px,4.2vw,38px)}
 #fp-dna .dna-drop{position:relative;display:grid;gap:4px;justify-items:start;margin:26px 0 0;padding:22px 22px 20px;border:1px dashed var(--ln2);border-radius:10px;transition:border-color .15s,background .15s}
 #fp-dna .dna-drop.on{border-color:var(--ac);background:var(--acs)}
@@ -536,10 +570,24 @@ body .main>#fdna{overflow:hidden;background:var(--ink,#060913)}
 #fp-dna .dna-sub button{font-size:13px;color:var(--mu);padding:9px 8px 8px;width:auto;flex:none}
 #fp-dna .dna-sub button[aria-current="true"]{color:var(--tx)}
 #fp-dna .dna-part{padding-top:56px;margin-bottom:-40px}
+#fp-dna .dna-idx .ptl,#fp-dna .dna-idx .pt .lg{display:none}
+#fp-dna .dna-idx .pt .sh{display:inline}
+#fp-dna .dna-idx ol.dna-parts{display:flex;gap:0;margin:7px 12px 6px;padding:2px;border:1px solid var(--ln2);border-radius:999px;overflow:hidden}
+#fp-dna .dna-idx ol.dna-parts>li{flex:1 1 auto;min-width:0;display:flex}
+#fp-dna .dna-idx ol.dna-parts>li>.pt{display:block;flex:1;text-align:center;border:0;border-radius:999px;padding:7px 8px;font-size:13px;font-weight:500;color:var(--mu);white-space:nowrap}
+#fp-dna .dna-idx ol.dna-parts>li>.pt[aria-current="true"]{background:var(--s2);color:var(--tx);border:0}
+#fp-dna .dna-sub:not([hidden]){-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
+#fp-dna .dna-sub button{padding:7px 8px 7px;font-size:12.5px}
+#fp-dna .dna-tools{flex-wrap:wrap;row-gap:8px}
+#fp-dna .dna-q{flex:1 1 100%}
+#fp-dna .dna-cf{flex:1 1 100%}
+#fp-dna .dna-cf button{flex:1 1 0;justify-content:center;padding:0 4px;gap:5px;font-size:12px}
+#fp-dna .dna-cf button span:last-child{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 /* on a phone the top bar scrolls away with the page; the two-row index stays */
 #fp-dna .dna-top{position:relative}
 #fp-dna .dna-idx{top:0}
 #fp-dna{scroll-padding-top:calc(var(--idxh,46px) + 14px)}
+#fp-dna .dna-sec,#fp-dna .dna-sec h2,#fp-dna .dna-part{scroll-margin-top:calc(var(--idxh,46px) + 14px)}
 #fp-dna .dna-count{top:var(--idxh,46px)}
 #fp-dna .dna-sec{padding-top:56px}#fp-dna .dna-sec+.dna-sec{margin-top:56px}
 #fp-dna .dna-hero{padding-top:44px}
@@ -555,6 +603,7 @@ body .main>#fdna{overflow:hidden;background:var(--ink,#060913)}
 #fp-dna .dna-hl .dna-conf{margin:2px 0 4px}
 #fp-dna .dna-stat{grid-template-columns:1fr}
 #fp-dna .dna-nean{grid-template-columns:1fr}
+#fp-dna .dna-cmpr,#fp-dna .dna-cmp .ends{grid-template-columns:68px minmax(0,1fr);gap:8px}
 #fp-dna .dna-karyo{height:88px;margin-top:32px}
 #fp-dna .dna-paint{row-gap:8px;column-gap:8px;grid-template-columns:18px minmax(0,1fr)}
 #fp-dna .dna-figs{gap:14px 32px}
@@ -660,7 +709,7 @@ body>*:not(#fp-dna){display:none!important}
     het:['How often your two copies differ at the places read. It reflects how mixed and how distant your ancestors were.','La fréquence à laquelle vos deux copies diffèrent aux positions lues. Elle reflète la diversité et l’éloignement de vos ancêtres.'],
     rare:['Spellings at one place in the DNA that fewer than 1 in 200 people carry. On a testing chip, many are reading errors.','Des lettres, à une position de l’ADN, que moins d’une personne sur 200 porte. Sur une puce, beaucoup sont des erreurs de lecture.'],
     marker:['One place in the DNA where people differ by a single letter (a SNP). Your two letters there are your genotype.','Une position de l’ADN où les gens diffèrent d’une seule lettre (un SNP). Vos deux lettres à cet endroit forment votre génotype.'],
-    prs:['A score adding up many small genetic effects, then compared with 100 people of similar ancestry. It shows a tendency, not a certainty.','Un score qui additionne de nombreux petits effets génétiques, puis comparé à 100 personnes d’ascendance proche. Il montre une tendance, pas une certitude.'],
+    prs:['A score adding up many small genetic effects, then compared with 100 people of similar ancestry and with 100 Europeans. It shows a tendency, not a certainty.','Un score qui additionne de nombreux petits effets génétiques, puis comparé à 100 personnes d’ascendance proche et à 100 Européens. Il montre une tendance, pas une certitude.'],
     clinvar:['ClinVar is a public database where laboratories record which variants cause disease. A chip reading of a rare variant needs a clinical test to confirm.','ClinVar est une base publique où les laboratoires indiquent quels variants causent des maladies. Un variant rare lu sur une puce doit être confirmé par un test clinique.'],
     gwas:['Genome-wide association studies compare thousands of people to find DNA letters that are more common with a trait. Each link is usually small.','Les études d’association pangénomique comparent des milliers de personnes pour trouver les lettres d’ADN plus fréquentes avec un caractère. Chaque lien est en général faible.'],
     pgx:['Pharmacogenomics: how your genes change the way your body breaks down or responds to medicines.','Pharmacogénomique : comment vos gènes modifient la façon dont votre corps dégrade les médicaments ou y réagit.'],
@@ -678,7 +727,9 @@ body>*:not(#fp-dna){display:none!important}
   function gloss(k){const g=GL[k];if(!g)return'';const id=nid('gl');
     return`<button type="button" class="dna-gl" aria-expanded="false" aria-controls="${id}" data-show="${id}" data-lbl="keep" title="${esc(T('What this means','Ce que cela veut dire'))}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".9" fill="currentColor"/></svg><span class="dna-sr">${esc(T('What this means','Ce que cela veut dire'))}</span></button><span class="dna-gdef" id="${id}" hidden>${esc(T(g[0],g[1]))}</span>`}
   /* the quiet technical line under a plain title */
-  const techLine=(tech,g)=>tech||g?`<p class="dna-tech">${esc(tech||'')}${gloss(g)}</p>`:'';
+  const FINEGL=new Set(['admix','calc','paint','pca','three','closest','nean']);
+  const techLine=(tech,g)=>{if(!tech&&!g)return'';if(g&&FINEGL.has(g)&&GL[g])return`${tech?`<p class="dna-tech">${esc(tech)}</p>`:''}<p class="dna-cap dna-glf">${esc(T(GL[g][0],GL[g][1]))}</p>`;
+    return`<p class="dna-tech">${esc(tech||'')}${gloss(g)}</p>`};
   /* group titles: plain words, the technical name, its glossary entry, and whether the detail starts folded */
   const GT={"resemble": ["How your DNA compares with people today", "Votre ADN comparé aux peuples actuels", "Admixture against reference populations", "Métissage par rapport à des populations de référence", "admix", 0], "calc": ["Several public tools, side by side", "Plusieurs outils publics, côte à côte", "Admixture calculators (GEDmatch style)", "Calculateurs de métissage (type GEDmatch)", "calc", 1], "paint": ["Your chromosomes, coloured by origin", "Vos chromosomes, colorés par origine", "Local ancestry (chromosome painting)", "Ascendance locale (peinture chromosomique)", "paint", 0], "pca": ["On a map of peoples drawn from DNA", "Sur une carte des peuples dessinée par l’ADN", "Principal component analysis (PCA)", "Analyse en composantes principales (ACP)", "pca", 0], "three": ["Hunters, farmers and herders", "Chasseurs, agriculteurs et pasteurs", "Ancient ancestry model (WHG, EEF, Steppe)", "Modèle d’ascendance ancienne (WHG, EEF, Steppe)", "three", 0], "nean": ["Neanderthal DNA", "ADN néandertalien", "Archaic admixture", "Métissage archaïque", "nean", 0], "nanc": ["The ancient peoples you resemble most", "Les peuples anciens qui vous ressemblent le plus", "Nearest ancient populations (G25-style distances)", "Populations anciennes les plus proches (distances type G25)", "ancient", 0], "nmod": ["The living peoples you resemble most", "Les peuples actuels qui vous ressemblent le plus", "Nearest modern populations", "Populations actuelles les plus proches", "", 0], "models": ["You as a mix of ancient peoples", "Vous, en mélange de peuples anciens", "Ancient source models", "Modèles de sources anciennes", "ancient", 0], "eras": ["Era by era", "Époque par époque", "Outgroup f3 statistics by period", "Statistiques f3 par période", "ancient", 1], "sel": ["What your ancestors survived", "Ce à quoi vos ancêtres ont survécu", "Selection signatures", "Signatures de sélection", "sel", 0], "ycar": ["Ancient men on your father’s line", "Des hommes anciens sur la lignée de votre père", "Ancient carriers of your Y haplogroup", "Porteurs anciens de votre haplogroupe Y", "haplo", 1], "mcar": ["Ancient people on your mother’s line", "Des personnes anciennes sur la lignée de votre mère", "Ancient carriers of your mtDNA haplogroup", "Porteurs anciens de votre haplogroupe ADNmt", "haplo", 1], "roh": ["Runs of identical DNA from both parents", "Portions d’ADN identiques venues des deux parents", "Runs of homozygosity (ROH)", "Segments homozygotes (ROH)", "roh", 0], "het": ["How varied your DNA is", "La diversité de votre ADN", "Heterozygosity and call rate", "Hétérozygotie et taux de lecture", "het", 0], "rare": ["Rare spellings in your DNA", "Lettres rares dans votre ADN", "Rare variants", "Variants rares", "rare", 1], "ptr": ["Traits shaped by many genes", "Caractères façonnés par de nombreux gènes", "Polygenic scores", "Scores polygéniques", "prs", 0], "imp": ["Read by filling in", "Lus en complétant", "Imputed lookups", "Consultations imputées", "imp", 1], "blood": ["Blood groups", "Groupes sanguins", "ABO, Rh and other blood group systems", "ABO, Rh et autres systèmes de groupes sanguins", "", 0], "hla": ["Your immune system types", "Les types de votre système immunitaire", "HLA types", "Types HLA", "hla", 0], "hla2": ["Immune types with a known meaning", "Types immunitaires à la signification connue", "HLA alleles", "Allèles HLA", "hla", 0], "single": ["Single markers linked to conditions", "Marqueurs isolés liés à des maladies", "Single-variant health markers", "Marqueurs de santé à variant unique", "marker", 0], "clinvar": ["Variants listed as disease-causing", "Variants classés pathogènes", "ClinVar findings", "Résultats ClinVar", "clinvar", 0], "prs": ["Scores adding up many small effects", "Scores additionnant de nombreux petits effets", "Polygenic scores", "Scores polygéniques", "prs", 0], "gwas": ["Published links you carry", "Liens publiés que vous portez", "GWAS Catalog associations", "Associations du catalogue GWAS", "gwas", 1], "gwas2": ["Published links", "Liens publiés", "GWAS Catalog associations", "Associations du catalogue GWAS", "gwas", 0], "pgx": ["Genes that handle medicines", "Les gènes qui traitent les médicaments", "Pharmacogenes (CPIC and PharmVar definitions)", "Pharmacogènes (définitions CPIC et PharmVar)", "pgx", 0], "pcat": ["Gene results from PharmCAT", "Résultats par gène de PharmCAT", "PharmCAT diplotypes", "Diplotypes PharmCAT", "pgx", 1], "guide": ["Prescribing guidance for your genes", "Recommandations de prescription pour vos gènes", "CPIC and DPWG guidelines", "Recommandations CPIC et DPWG", "pgx", 0], "gpar": ["Your chromosomes, grandparent by grandparent", "Vos chromosomes, grand-parent par grand-parent", "Phased segments by grandparent", "Segments phasés par grand-parent", "recon", 0], "ggp": ["A generation further back", "Une génération plus haut", "Partial recovery of great-grandparents", "Reconstitution partielle des arrière-grands-parents", "recon", 0], "src": ["Sources", "Sources", "", "", "", 1], "comp": ["Ancestry composition", "Composition des origines", "23andMe Ancestry Composition", "Composition des origines 23andMe", "admix", 0],
     "closest": ["The population you match best", "La population qui vous correspond le mieux", "Closest single population (likelihood against reference panels)", "Population unique la plus proche (vraisemblance face aux panels de référence)", "closest", 0],
@@ -879,7 +930,7 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
     const extra=[t.story,t.explanation,t.interpretation,t.detail,t.markers_recovered,t.basis].filter(x=>str(x)&&x!==res).filter((x,i,a)=>a.indexOf(x)===i);
     const more=g||extra.length;
     return`<li${fa(t.confidence)}><div class="dna-tr"><span class="nm">${esc(itemName(t))}</span>${dots(t.confidence)}${more?`<button type="button" class="dna-tgl" aria-expanded="false" aria-controls="${id}" data-show="${id}" data-lbl="keep">${esc(T('Detail','Détail'))}</button>`:''}</div>
-<span class="res">${esc(res)}</span>${more?`<div class="dna-gt" id="${id}" hidden>${g}${extra.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}</li>`;
+<span class="res">${esc(res)}</span>${freqLine(t)}${more?`<div class="dna-gt" id="${id}" hidden>${g}${extra.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}</li>`;
   }
   const traitList=(items,n)=>items.length?capped('<ul class="dna-traits"','</ul>',items.map(traitLi),n||40):'';
   /* a polygenic score on its 0 to 100 line; the shaded band is the middle half of people */
@@ -887,6 +938,7 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
   const RISK=/disease|diabet|cancer|carcinoma|melanoma|alzheim|dementia|stroke|fibrillation|hypertens|asthma|arthritis|gout|coronary|heart|kidney|psoria|c(o)?eliac|crohn|colitis|lupus|multiple sclerosis|parkinson|osteopor|glaucoma|macular|thrombo|embolism|aneurysm|cirrhosis|fatty liver|obesity/i;
   const MINDRX=/depress|schizo|bipolar|disorder|adhd|autis|anxiety|neurotic|insomnia|anorexia|ptsd/i;
   function ends(name,kind){const n=String(name||'');
+    if(/hair colou?r/i.test(n))return[T('Lighter hair','Cheveux plus clairs'),T('Darker hair','Cheveux plus foncés'),''];
     if(/height/i.test(n))return[T('Shorter','Plus petit'),T('Taller','Plus grand'),''];
     if(/\bhdl\b/i.test(n))return[T('Lower levels','Taux plus bas'),T('Higher levels','Taux plus élevés'),'high'];
     if(/\bldl\b|cholesterol|triglycer|lipoprotein|lp\(a\)/i.test(n))return[T('Lower levels','Taux plus bas'),T('Higher levels','Taux plus élevés'),'low'];
@@ -905,23 +957,78 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
   const lowerConf=(a,b)=>{const i=CONF.indexOf(confKey(a)),j=CONF.indexOf(confKey(b));return i<0?b:j<0?a:CONF[Math.min(i,j)]};
   function prsLi(p,kind){
     const x=pxOf(p),adj=x.adj&&num(x.adj.percentile_ancestry_adjusted)?x.adj.percentile_ancestry_adjusted:null,wf=x.wf&&num(x.wf.direct_effect_share)?x.wf:null;
+    const isEur=/eur|europ/i.test(String(p.reference||p.result||p.caveat||'European'));
+    /* the European rank: from the adjusted record when there is one, else the score's own percentile when its reference is European */
+    const eu=x.adj&&num(x.adj.percentile_eur)?x.adj.percentile_eur:isEur&&num(p.percentile)?p.percentile:null;
     const v=Math.max(0,Math.min(100,adj!=null?adj:p.percentile)),r=Math.round(v),name=itemName(p),[lo,hi,better]=ends(name,kind),conf=wf?lowerConf(p.confidence,wf.confidence):p.confidence;
-    const ref=adj!=null?T('people of similar ancestry','personnes d’ascendance proche'):/eur|europ/i.test(String(p.reference||p.result||'European'))?T('people of European ancestry','personnes d’ascendance européenne'):T('people in the reference group','personnes du groupe de référence');
+    const ref=adj!=null?T('people of similar ancestry','personnes d’ascendance proche'):isEur?T('people of European ancestry','personnes d’ascendance européenne'):T('people in the reference group','personnes du groupe de référence');
     const say=v>=55?T(`Higher than about ${r} of 100 ${ref}.`,`Plus élevé que chez environ ${r} ${ref} sur 100.`):v<=45?T(`Lower than about ${100-r} of 100 ${ref}.`,`Plus bas que chez environ ${100-r} ${ref} sur 100.`):T(`Typical: near the middle of 100 ${ref}.`,`Typique : vers le milieu de 100 ${ref}.`);
+    const two=adj!=null&&eu!=null,ev=two?Math.max(0,Math.min(100,eu)):null;
+    const pair=two?`<p class="dna-pair"><span><i class="a"></i>${esc(T('Among people of similar ancestry','Parmi les personnes d’ascendance proche'))}<b>${esc(fmt(Math.round(v)))}</b></span><span><i class="e"></i>${esc(T('Among Europeans','Parmi les Européens'))}<b>${esc(fmt(Math.round(ev)))}</b></span></p>`:'';
     const side=better==='low'?T('For this score, lower is the healthier side.','Pour ce score, plus bas est le côté le plus favorable.'):better==='high'?T('For this score, higher is the healthier side.','Pour ce score, plus haut est le côté le plus favorable.'):'';
     const ds=wf?pct(wf.direct_effect_share*100,0):'',dir=wf?T(`About ${ds} of this score’s link works through your own genes; the rest comes from family and surroundings.`,`Environ ${ds} du lien de ce score passe par vos propres gènes ; le reste vient de la famille et du milieu.`):'';
     const chip=wf?`<span class="dna-dir" title="${esc(T('Direct genetic effect, from studies of siblings','Effet génétique direct, d’après des études de frères et sœurs'))}">${esc(T(`${ds} direct`,`${ds} direct`))}</span>`:'';
-    const tech=[T(`${ord(v)} percentile`,`${ord(v)} centile`)+(adj!=null?T(', adjusted for ancestry',', ajusté selon l’ascendance'):''),wf?T(`direct-effect share ${ds}`,`part d’effet direct ${ds}`)+(str(wf.basis)?` (${wf.basis})`:''):'',p.n_snps?T(fmt(p.n_snps)+' markers',fmt(p.n_snps)+' marqueurs'):'',p.source||p.basis||'',p.pgs_id&&!String(p.source||'').includes(p.pgs_id)?p.pgs_id:''].filter(Boolean).join(', ');
-    return`<li${fa(conf)}><div class="dna-pp"><div><h4>${esc(name)}${dots(conf)}${chip}</h4><p class="dna-psay">${esc(say)}${side||dir?` <span>${esc([side,dir].filter(Boolean).join(' '))}</span>`:''}</p><p class="dna-tech">${esc(tech)}${wf?gloss('direct'):''}</p></div>
-<div class="dna-track" role="img" aria-label="${esc(name+': '+say+' '+side+' '+dir)}"><span class="mid" style="left:25%;width:50%"></span><span class="typ">${esc(T('Typical','Typique'))}</span><span class="ln"></span><span class="dot" style="left:${v}%"></span><span class="end l">${esc(lo)}</span><span class="end r">${esc(hi)}</span></div></div></li>`;
+    const tech=[T(`${ord(v)} percentile`,`${ord(v)} centile`)+(adj!=null?T(', adjusted for ancestry',', ajusté selon l’ascendance'):''),two?T(`${ord(ev)} among 1000 Genomes Europeans`,`${ord(ev)} parmi les Européens de 1000 Genomes`):'',
+      wf?T(`direct-effect share ${ds}`,`part d’effet direct ${ds}`)+(num(wf.direct_effect_percentile)?T(`, ${ord(wf.direct_effect_percentile)} percentile on the direct part`,`, ${ord(wf.direct_effect_percentile)} centile sur la part directe`):'')+(str(wf.basis)?` (${wf.basis})`:''):'',
+      p.n_snps?T(fmt(p.n_snps)+' markers',fmt(p.n_snps)+' marqueurs')+(num(p.coverage)&&p.coverage<.995?T(` (${pct(p.coverage*100)} of the score’s markers found)`,` (${pct(p.coverage*100)} des marqueurs du score trouvés)`):''):'',p.source||p.basis||'',p.pgs_id&&!String(p.source||'').includes(p.pgs_id)?p.pgs_id:''].filter(Boolean).join(', ');
+    const aria=name+': '+say+(two?' '+T(`Among Europeans: ${Math.round(ev)} of 100.`,`Parmi les Européens : ${Math.round(ev)} sur 100.`):'')+' '+side+' '+dir;
+    return`<li${fa(conf)}><div class="dna-pp"><div><h4>${esc(name)}${dots(conf)}${chip}</h4><p class="dna-psay">${esc(say)}${side||dir?` <span>${esc([side,dir].filter(Boolean).join(' '))}</span>`:''}</p>${pair}<p class="dna-tech">${esc(tech)}${wf?gloss('direct'):''}</p></div>
+<div class="dna-track" role="img" aria-label="${esc(aria)}"><span class="mid" style="left:25%;width:50%"></span><span class="ln"></span>${[0,50,100].map(t=>`<span class="tk${t?t===100?' r':'':' l'}" style="left:${t}%">${esc(t===50?T('50, typical','50, typique'):fmt(t))}</span>`).join('')}<span class="dot" style="left:${v}%"></span>${two?`<span class="dot e" style="left:${ev}%"></span>`:''}<span class="end l">${esc(lo)}</span><span class="end r">${esc(hi)}</span></div></div></li>`;
   }
   const prsList=(items,n,kind)=>items.length?capped('<ul class="dna-prs"','</ul>',items.map(x=>prsLi(x,kind)),n||24):'';
-  const PRSNOTE=()=>T('Each score adds up many small genetic effects and places you among 100 people of similar ancestry. The shaded middle is where half of people fall.','Chaque score additionne de nombreux petits effets génétiques et vous situe parmi 100 personnes d’ascendance proche. Le milieu grisé est l’endroit où se trouve la moitié des gens.');
+  const PRSNOTE=()=>T('Each score adds up many small genetic effects and lines you up with 100 people. Left end (0): the lowest score of the 100; right end (100): the highest; 50 is the middle. The gold dot places you among people of similar ancestry; the ring, where shown, among Europeans. The shaded middle is where half of people fall.','Chaque score additionne de nombreux petits effets génétiques et vous aligne avec 100 personnes. Extrémité gauche (0) : le score le plus bas des 100 ; extrémité droite (100) : le plus haut ; 50 est le milieu. Le point doré vous situe parmi les personnes d’ascendance proche ; l’anneau, quand il figure, parmi les Européens. Le milieu grisé est l’endroit où se trouve la moitié des gens.');
+  /* said once, under the health scores: why there is no worldwide rank, and how the ancestry adjustment was made */
+  const PRSFINE=d=>{const rf=obj((obj(d.prs_extended)||{}).reference)||{};
+    return`<p class="dna-cap">${esc(T('No score is ranked against the whole world: average scores differ between continents for technical reasons (allele frequencies and linkage patterns), so a worldwide rank would mislead.','Aucun score n’est classé face au monde entier : les moyennes diffèrent entre continents pour des raisons techniques (fréquences des allèles et liaisons), un classement mondial induirait donc en erreur.')+
+      (num(rf.pcs)?' '+T(`“Similar ancestry” means the score is adjusted for ${rf.pcs} genetic ancestry coordinates`+(num(rf.pc_snps)?`, read from ${fmt(rf.pc_snps)} markers,`:'')+` against ${str(rf.panel)||'1000 Genomes'}.`,`« Ascendance proche » signifie que le score est ajusté sur ${rf.pcs} coordonnées d’ascendance génétique`+(num(rf.pc_snps)?`, lues sur ${fmt(rf.pc_snps)} marqueurs,`:'')+` face à ${str(rf.panel)||'1000 Genomes'}.`):''))}</p>`};
   /* names with a share of closeness: [{name,sub,w}] */
   const rank=(items,n)=>capped('<ol class="dna-rank"','</ol>',items.map(x=>`<li${fa(x.c)}><span>${esc(x.name)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</span>${num(x.w)?`<span class="br" aria-hidden="true"><i style="width:${Math.max(3,Math.min(100,x.w*100)).toFixed(1)}%"></i></span>`:'<span></span>'}</li>`),n||8);
   function dateText(s){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s));const t=m?new Date(+m[1],m[2]-1,+m[3]).getTime():Date.parse(s);return isFinite(t)?new Date(t).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}):String(s)}
 
   /* ---------- the sections ---------- */
+  /* ---------- against 1000 Genomes: where a measure sits among Europeans and among everyone ---------- */
+  let CMP=null,CMPT={},cmpKey=false;
+  function cmpIndex(d){CMP=live(d.comparisons);CMPT={};cmpKey=false;
+    if(CMP)arr(CMP.traits).forEach(x=>{if(obj(x)&&x.name)CMPT[x.name+'|'+(x.rsid||'')]=x})}
+  const GRPN={EUR:['Europeans','Européens'],AFR:['Africans','Africains'],EAS:['East Asians','Asiatiques de l’Est'],SAS:['South Asians','Sud-Asiatiques'],AMR:['Admixed Americans','Américains métissés'],ALL:['Everyone','Tout le monde']};
+  const gName=k=>GRPN[k]?T(GRPN[k][0],GRPN[k][1]):k;
+  /* "higher than about 70 of 100 Europeans" */
+  const rankSay=(p,who)=>{const r=Math.round(p);return p>=55?T(`higher than about ${r} of 100 ${who}`,`plus élevé que chez environ ${r} ${who} sur 100`):p<=45?T(`lower than about ${100-r} of 100 ${who}`,`plus bas que chez environ ${100-r} ${who} sur 100`):T(`near the middle among ${who}`,`vers le milieu parmi les ${who}`)};
+  /* how one measure's value is written */
+  const CMPF={heterozygosity:v=>pct(v*100,1),roh_total_mb:v=>fmt(v,v<10?1:0)+' Mb',rare_variants:v=>fmt(v,0),neanderthal_pct:v=>pct(v,2)};
+  /* what the two ends of each strip mean, and the one caution some of them need */
+  const CMPE={heterozygosity:[['Less variety: parents’ families more alike','Moins de diversité : familles des parents plus proches'],['More variety: parents from more different backgrounds','Plus de diversité : parents d’origines plus différentes']],
+    roh_total_mb:[['Less: parents’ families unrelated','Moins : familles des parents sans lien'],['More: a small or close-knit ancestral community','Plus : une communauté ancestrale petite ou soudée']],
+    rare_variants:[['Fewer rare letters','Moins de lettres rares'],['More rare letters','Plus de lettres rares'],['Read this one loosely: the reference people were fully sequenced, while a chip often misreads very rare letters.','À lire avec souplesse : les personnes de référence ont été entièrement séquencées, alors qu’une puce lit souvent mal les lettres très rares.']],
+    neanderthal_pct:[['Less Neanderthal DNA','Moins d’ADN néandertalien'],['More Neanderthal DNA','Plus d’ADN néandertalien'],['African groups sit near zero partly by design: the telling places were chosen because the Neanderthal letter is absent in Yoruba and Mbuti people.','Les groupes africains sont proches de zéro en partie par construction : les positions informatives ont été choisies parce que la lettre néandertalienne est absente chez les Yoruba et les Mbuti.']]};
+  function cmpStrip(key){
+    const m=CMP&&live(obj(CMP.measures)&&CMP.measures[key]);if(!m||!num(m.mine))return'';
+    const G_=obj(m.groups)||{},eu=obj(G_.EUR),al=obj(G_.ALL);if(!eu||!al||!num(eu.percentile)||!num(al.percentile))return'';
+    const f=CMPF[key]||(v=>fmt(v,2)),sup=['EUR','AFR','EAS','SAS','AMR'].filter(k=>obj(G_[k])&&num(G_[k].median));
+    const vals=[m.mine,eu.p02,eu.p98,al.p02,al.p98].concat(sup.map(k=>G_[k].median)).filter(num);
+    let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.04||1;lo-=pad;hi+=pad;
+    const X=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)).toFixed(2);
+    const row=(k,g,extra)=>`<div class="dna-cmpr"><span class="lb">${esc(gName(k))}</span><div class="bar">${num(g.p10)&&num(g.p90)?`<span class="band" style="left:${X(g.p10)}%;width:${(X(g.p90)-X(g.p10)).toFixed(2)}%"></span>`:''}${num(g.median)?`<span class="med" style="left:${X(g.median)}%"></span>`:''}${extra||''}<span class="me" style="left:${X(m.mine)}%" data-t="${tip(`<b>${esc(T('You','Vous'))}</b><span>${esc(f(m.mine))}</span>`)}"></span></div></div>`;
+    const ticks=sup.filter(k=>k!=='EUR').map(k=>`<span class="ct" style="left:${X(G_[k].median)}%" data-t="${tip(`<b>${esc(gName(k))}</b><span>${esc(T('Middle value ','Valeur médiane ')+f(G_[k].median))}</span><span>${esc(T(`You are ${rankSay(G_[k].percentile,gName(k))}`,`Vous êtes ${rankSay(G_[k].percentile,gName(k))}`))}</span>`)}"></span>`).join('');
+    const say=cap1(rankSay(eu.percentile,gName('EUR')))+T('; ',' ; ')+rankSay(al.percentile,T('people worldwide','personnes dans le monde'))+'.';
+    const tech=[T(`Yours ${f(m.mine)}`,`Le vôtre ${f(m.mine)}`)+(num(m.mine_pipeline)&&key!=='heterozygosity'&&f(m.mine_pipeline)!==f(m.mine)?T(` on the sites shared with the reference (${f(m.mine_pipeline)} on every chip site)`,` sur les positions communes avec la référence (${f(m.mine_pipeline)} sur toutes les positions de la puce)`):''),
+      T(`Europeans: middle ${f(eu.median)}, most between ${f(eu.p10)} and ${f(eu.p90)}`,`Européens : milieu ${f(eu.median)}, la plupart entre ${f(eu.p10)} et ${f(eu.p90)}`),
+      T(`everyone: middle ${f(al.median)}`,`tout le monde : milieu ${f(al.median)}`),
+      T(`percentiles ${fmt(eu.percentile,0)} (Europeans) and ${fmt(al.percentile,0)} (all ${fmt(al.n)} people in 1000 Genomes)`,`centiles ${fmt(eu.percentile,0)} (Européens) et ${fmt(al.percentile,0)} (les ${fmt(al.n)} personnes de 1000 Genomes)`)].join('; ')+'.';
+    const key1=!cmpKey;cmpKey=true;
+    return`<div class="dna-cmp"${fa(key==='rare_variants'?'low':'')} role="group" aria-label="${esc(say)}"><p class="say">${esc(say)}</p>${row('EUR',eu)}${row('ALL',al,ticks)}
+<div class="ends" aria-hidden="true"><span></span><span><em>${esc(CMPE[key]?T(...CMPE[key][0]):T('Lower','Plus bas'))}</em><em>${esc(CMPE[key]?T(...CMPE[key][1]):T('Higher','Plus haut'))}</em></span></div>
+<p class="dna-tech">${esc(tech+(CMPE[key]&&CMPE[key][2]?' '+T(...CMPE[key][2]):''))}</p>${key1?`<p class="dna-cap">${esc(T('Compared with the 2,504 people of 1000 Genomes, measured the same way on the same places. Shaded: where 8 in 10 people fall; line: the middle person; faint ticks on the lower row: the middle of each other continental group (point at one to read it).','Comparé aux 2 504 personnes de 1000 Genomes, mesurées de la même façon aux mêmes positions. En grisé : là où se trouvent 8 personnes sur 10 ; trait : la personne du milieu ; repères pâles sur la ligne du bas : le milieu de chaque autre groupe continental (pointez-en un pour le lire).'))}</p>`:''}</div>`;
+  }
+  /* how common the person's genotype is at one trait marker */
+  function freqLine(t){
+    const rs=Object.keys(obj(t.genotypes)||{})[0]||t.rsid||'',c=CMPT[(t.name||'')+'|'+rs];if(!c)return'';
+    const one=(g,who)=>{if(!obj(g)||!num(g.genotype_freq))return'';const f=g.genotype_freq;
+      return f>=.3?T(`${pct(f*100,0)} of ${who}`,`${pct(f*100,0)} des ${who}`):f>0?T(`about 1 in ${fmt(Math.max(2,Math.round(1/f)))} ${who}`,`environ 1 sur ${fmt(Math.max(2,Math.round(1/f)))} parmi les ${who}`):T(`none of the ${who} in the reference`,`aucun des ${who} de la référence`)};
+    const a=one(c.EUR,T('Europeans','Européens')),b=one(c.ALL,T('people worldwide','personnes dans le monde'));if(!a&&!b)return'';
+    return`<span class="dna-freq">${esc(T('Your genotype here is shared by ','Votre génotype ici est partagé par ')+[a,b].filter(Boolean).join(T(' and ',' et '))+'.')}</span>`;
+  }
+
   const SEC={ancestry:'anc',roots:'ro',lineages:'lin',structure:'str',traits:'tr',blood:'bl',health:'he',medicines:'rx',pharmacogenomics:'rx',mind:'mi',reconstructed:'rc',speculative:'sp',methods:'me'};
   function secOpening(d,chroms){
     const m=obj(d.meta)||{},name=whose;
@@ -929,7 +1036,8 @@ ${srTable(T('Principal components','Composantes principales'),[T('Population','P
     if(num(m.snps))stat=`<div class="dna-stat"><b>${esc(fmt(m.snps))}</b><span>${esc(num(m.call_rate)?T(`places in your DNA were read, ${rate(m.call_rate)} of them cleanly.`,`positions de votre ADN ont été lues, dont ${rate(m.call_rate)} sans erreur.`):T('places in your DNA were read.','positions de votre ADN ont été lues.'))}</span></div>`;
     else{const f=partsOf(d.ancestry&&d.ancestry.admixture&&d.ancestry.admixture.fine,famHex);if(f.length)stat=`<div class="dna-stat"><b>${esc(String(f.length))}</b><span>${esc(T('populations can be read in your DNA.','populations se lisent dans votre ADN.'))}</span></div>`}
     const bits=[m.chip,m.generated?T('prepared ','préparé le ')+dateText(m.generated):''].filter(Boolean);
-    const hl=arr(d.highlights).filter(h=>h&&(h.title||h.text));
+    const pgm=live(d.pigmentation),pgHL=arr(d.highlights).some(h=>h&&/hirisplex/i.test(String(h.title||'')));
+    const hl=arr(d.highlights).filter(h=>h&&(h.title||h.text)).filter(h=>!(pgm&&pgHL&&/^(eye colou?r|hair( colou?r)?)$/i.test(String(h.title||'').trim())));
     return`<section class="dna-sec dna-hero" id="dna-op" aria-labelledby="dna-op-h"><p class="dna-who">${esc(name)}</p><h1 id="dna-op-h" tabindex="-1">${esc(title())}</h1>
 ${karyoMini(chroms)}${stat}${bits.length?`<p class="dna-meta">${esc(bits.join(', '))}</p>`:''}${m.chip?`<p class="dna-meta dna-chip" style="max-width:62ch;opacity:.75;font-size:12.5px;line-height:1.5">${esc(chipNote(m))}</p>`:''}
 ${hl.length?grp(T('What stands out','Ce qui ressort'),`<ul class="dna-hl">${hl.map(h=>{const s=SEC[String(h.section||'').toLowerCase()];
@@ -1017,10 +1125,15 @@ ${hl.length?grp(T('What stands out','Ce qui ressort'),`<ul class="dna-hl">${hl.m
     const nd=obj(a.neanderthal)||obj(ar.f4_ratio)||{},v=num(a.neanderthal_pct)?a.neanderthal_pct:nd.pct,sc=obj(ar.segments_and_counts)||{},ac=obj(nd.archaic_allele_count)||{};
     let b='';
     if(num(v)){const lo=num(nd.se)?Math.max(.1,2-2*nd.se):1.8,hi=num(nd.se)?2+2*nd.se:2.6,d0=Math.min(1,lo-.3,v-.2),d1=Math.max(3.2,hi+.3,v+.2),W=360,X=x=>8+(Math.min(d1,Math.max(d0,x))-d0)/(d1-d0)*(W-16);
-      b+=`<div class="dna-nean"${fa(nd.confidence)}><b>${esc(pct(v))}</b><div><p>${esc(T('of your genome comes from Neanderthals, through ancestors who met them about 50,000 years ago.','de votre génome vient de Néandertal, par des ancêtres qui l’ont croisé il y a environ 50 000 ans.')+(num(ac.percentile_vs_gbr)?' '+T(`You carry more Neanderthal variants than ${fmt(ac.percentile_vs_gbr)}% of British people.`,`Vous portez plus de variants néandertaliens que ${fmt(ac.percentile_vs_gbr)} % des Britanniques.`):''))}</p>
+      b+=`<div class="dna-nean"${fa(nd.confidence)}><b>${esc(pct(v))}</b><div><p>${esc(T('of your genome comes from Neanderthals, through ancestors who met them about 50,000 years ago.','de votre génome vient de Néandertal, par des ancêtres qui l’ont croisé il y a environ 50 000 ans.')+(num(ac.percentile_vs_gbr)&&!(CMP&&obj(CMP.measures)&&live(CMP.measures.neanderthal_pct))?' '+T(`You carry more Neanderthal variants than ${fmt(ac.percentile_vs_gbr)}% of British people.`,`Vous portez plus de variants néandertaliens que ${fmt(ac.percentile_vs_gbr)} % des Britanniques.`):''))}</p>
 <svg viewBox="0 0 ${W} 44" role="img" aria-label="${esc(T(`You: ${pct(v)}. Most Europeans: ${pct(lo,1)} to ${pct(hi,1)}.`,`Vous : ${pct(v)}. La plupart des Européens : de ${pct(lo,1)} à ${pct(hi,1)}.`))}"><rect x="${X(lo)}" y="10" width="${X(hi)-X(lo)}" height="10" rx="2" fill="var(--s2)"/><line x1="8" x2="${W-8}" y1="15" y2="15" stroke="var(--ln2)"/>
 ${[[d0,'start',8],[lo,'middle',X(lo)],[hi,'middle',X(hi)],[d1,'end',W-8]].map(([t,an,x])=>`<text x="${x}" y="38" text-anchor="${an}">${esc(pct(t,1))}</text>`).join('')}
-<circle cx="${X(v)}" cy="15" r="6" fill="var(--ac)" stroke="var(--g)" stroke-width="2"/></svg></div></div><p class="dna-cap">${esc(T('The shaded band is where most Europeans fall.','La bande grisée est la plage de la plupart des Européens.'))}</p>`}
+<circle cx="${X(v)}" cy="15" r="6" fill="var(--ac)" stroke="var(--g)" stroke-width="2"/></svg></div></div><p class="dna-cap">${esc(T('The shaded band is where most Europeans fall.','La bande grisée est la plage de la plupart des Européens.'))}</p>`;
+      const cs=cmpStrip('neanderthal_pct');
+      if(cs)b=b.replace(/<svg[\s\S]*?<\/svg>/,'').replace(/<p class="dna-cap">[^<]*<\/p>$/,'')+cs;
+      const rp=obj(nd.reference_pops)||{},rpt=Object.entries(rp).filter(([k,x])=>num(x)).map(([k,x])=>(REFPOP[k]?T(REFPOP[k][0],REFPOP[k][1]):k)+' '+pct(x,2));
+      if(num(nd.f4_ratio_raw_pct)||num(ac.informative_snps))b+=`<p class="dna-tech">${esc([num(ac.informative_snps)?T(`${fmt(ac.my_count)} Neanderthal variants on ${fmt(ac.informative_snps)} telling places`+(num(ac.gbr_mean)?` (British average ${fmt(ac.gbr_mean)})`:''),`${fmt(ac.my_count)} variants néandertaliens sur ${fmt(ac.informative_snps)} positions informatives`+(num(ac.gbr_mean)?` (moyenne britannique ${fmt(ac.gbr_mean)})`:'')):'',
+        num(nd.f4_ratio_raw_pct)?T(`cross-check by f4-ratio ${pct(nd.f4_ratio_raw_pct,2)} raw`,`contrôle par rapport f4 ${pct(nd.f4_ratio_raw_pct,2)} brut`)+(num(nd.f4_ratio_se)?` ± ${fmt(nd.f4_ratio_se,2)}`:'')+(num(nd.f4_ratio_calibrated_pct)?T(`, ${pct(nd.f4_ratio_calibrated_pct,2)} calibrated`,`, ${pct(nd.f4_ratio_calibrated_pct,2)} calibré`):'')+(rpt.length?T(` (raw for references: ${rpt.join(', ')}; raw values run low on chip data)`,` (brut pour les références : ${rpt.join(', ')} ; les valeurs brutes sont basses sur puce)`):''):''].filter(Boolean).join('; ')+'.')}</p>`}
     b+=figs([[sc.neanderthal_segment_count,T('Neanderthal stretches found','portions néandertaliennes trouvées')],[sc.neanderthal_segment_total_mb,T('their total length','leur longueur totale'),'Mb'],[num(sc.nean_allele_copies)?sc.nean_allele_copies:ac.my_count,T('Neanderthal variants carried','variants néandertaliens portés')],[sc.den_allele_copies,T('Denisovan variants carried','variants dénisoviens portés')]]);
     const segs=arr(sc.neanderthal_segments).filter(s=>s&&s.chr!=null&&num(s.start)&&num(s.end));
     if(segs.length){const two=segs.some(s=>s.hap===1);
@@ -1163,7 +1276,9 @@ ${alt.length?`<p class="dna-note">${esc(T('Next closest: ','Les plus proches ens
     const r=obj(d.roots)||{};
     const y=one(l.y,T('Your father’s line','La lignée de votre père'),r.y_story,T('Y-DNA haplogroup','Haplogroupe ADN-Y')),mt=one(l.mt,T('Your mother’s line','La lignée de votre mère'),r.mt_story,T('mtDNA haplogroup','Haplogroupe ADNmt'));
     let h='';
-    if(y||mt)h+=`<div class="dna-grp" data-h=""><div class="dna-lin">${y}${mt}</div><p class="dna-cap" style="margin-top:20px">${esc(T('Steps are shown in order, not to scale; each age is when that branch’s last common ancestor lived.','Les étapes sont dans l’ordre, pas à l’échelle ; chaque âge indique quand vivait le dernier ancêtre commun de la branche.'))}</p></div>`;
+    /* no Y line: for a woman that is expected, said in one quiet line; for a man, the chip read too few Y markers */
+    const fem=/^f/i.test(String((obj(d.meta)||{}).inferred_sex||'')),noY=!y&&mt?`<div${fa()}><h3>${esc(T('Your father’s line','La lignée de votre père'))}</h3><p class="dna-calm" style="margin-top:10px">${esc(fem?T('Not in this test: the Y chromosome passes only from father to son, so a woman carries none. Your father’s line can be read from a brother, your father or a paternal uncle.','Absente de ce test : le chromosome Y ne passe que de père en fils, une femme n’en porte donc pas. La lignée paternelle peut se lire chez un frère, le père ou un oncle paternel.'):T('Too few Y markers were read to place this line.','Trop peu de marqueurs Y ont été lus pour situer cette lignée.'))}</p></div>`:'';
+    if(y||mt)h+=`<div class="dna-grp" data-h=""><div class="dna-lin">${y}${noY}${mt}</div><p class="dna-cap" style="margin-top:20px">${esc(T('Steps are shown in order, not to scale; each age is when that branch’s last common ancestor lived.','Les étapes sont dans l’ordre, pas à l’échelle ; chaque âge indique quand vivait le dernier ancêtre commun de la branche.'))}</p></div>`;
     const car=(list,key)=>table([T('Who','Qui'),T('Where','Où'),T('When','Quand'),T('Branch','Branche')],arr(list).filter(x=>x&&(x.group||x.id)).map(x=>({cells:[esc(nice(x.group||x.id))+(x.id&&x.group?`<small>${esc(x.id)}</small>`:''),esc([x.locality,x.country].filter(v=>v&&v!=='..'&&v!=='nan').join(', ')),esc(x.date||(num(x.date_bp)?ago(x.date_bp):'')),esc(x[key]||'')+(x.match?`<small>${esc(x.match)}</small>`:'')]})),8);
     const cy=car(hc.y_carriers,'y'),cm=car(hc.mt_carriers,'mt');
     if(cy)h+=grp(G('ycar'),cy,num(hc.y_carriers_total)?T(`${fmt(hc.y_carriers_total)} sequenced ancient men share a branch of your Y line. The closest come first.`,`${fmt(hc.y_carriers_total)} hommes anciens séquencés partagent une branche de votre lignée Y. Les plus proches d’abord.`):'');
@@ -1179,27 +1294,32 @@ ${alt.length?`<p class="dna-note">${esc(T('Next closest: ','Les plus proches ens
         t:tip(`<b>${esc(T('Run of homozygosity','Segment homozygote'))}</b><span>${esc(cap1(chrName(chrKey(x.chr))))}</span><span>${esc(mbText(x.start/1e6,x.end/1e6))}</span><span>${esc(fmt(num(x.mb)?x.mb:(x.end-x.start)/1e6,1)+' Mb')}</span>`)})),'var(--ac)')}</div>
 <figcaption class="dna-cap">${esc(T('Chromosomes drawn to scale. Gold marks are stretches where both copies match.','Chromosomes à l’échelle. Les marques dorées sont les portions où les deux copies sont identiques.'))}</figcaption>
 ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chromosome'),T('Start (Mb)','Début (Mb)'),T('End (Mb)','Fin (Mb)'),T('Length (Mb)','Longueur (Mb)')],segs.map(x=>[chrKey(x.chr),fmt(x.start/1e6,1),fmt(x.end/1e6,1),num(x.mb)?fmt(x.mb,1):'']))}</figure>`;
-      if(str(r.interpretation))b+=`<p class="dna-say"${fa()}>${esc(r.interpretation)}</p>`;
-      if(str(r.reference))b+=`<p class="dna-cap">${esc(r.reference)}</p>`;
+      /* said from the numbers, with the pipeline's thresholds, so the words fit whoever's page this is */
+      const t15=r.total_mb_over_1_5,lg=r.longest_mb,rohSay=num(t15)&&num(lg)?(lg>=20||t15>120?T('Long runs like these mean the parents were likely related within a few generations (second cousins or closer).','De si longs segments signifient que les parents étaient probablement apparentés à quelques générations près (cousins issus de germains ou plus proches).'):lg>=8||t15>50?T('Some long runs: the parents may share ancestry within roughly 5 to 8 generations, or come from a small, close-knit community.','Quelques longs segments : les parents partagent peut-être des ancêtres à 5 à 8 générations environ, ou viennent d’une petite communauté soudée.'):T('Few and short runs, typical of parents whose families were not related. These runs measure how related the mother’s and the father’s families were, not either side on its own.','Des segments peu nombreux et courts, typiques de parents dont les familles n’étaient pas apparentées. Ils mesurent la parenté entre la famille de la mère et celle du père, pas chaque côté isolément.')):'';
+      if(rohSay||str(r.interpretation))b+=`<p class="dna-say"${fa()}>${esc(rohSay||r.interpretation)}</p>`;
+      if(str(r.reference))b+=`<p class="dna-cap">${esc(/^Outbred Europeans on chip data/.test(r.reference)?T('Outbred Europeans on chip data typically show 0 to 40 Mb in runs over 1.5 Mb, the longest under 5 Mb; children of first cousins average about 180 Mb (6% of the genome).','Sur puce, les Européens sans consanguinité montrent en général 0 à 40 Mb en segments de plus de 1,5 Mb, le plus long sous 5 Mb ; les enfants de cousins germains en ont environ 180 Mb (6 % du génome).'):r.reference)}</p>`;
       const u=r.uniparental_isodisomy_screen,ul=arr(u).filter(x=>x&&x.chr!=null);
       if(str(u))b+=`<p class="dna-say"${fa()}>${esc(u)}.</p>`;
       else if(ul.length)b+=`<p class="dna-say"${fa()}>${esc(ul.map(x=>T(`${cap1(chrName(chrKey(x.chr)))} is ${num(x.fraction)?pct(x.fraction*100):''} homozygous${num(x.roh_mb)?` (${fmt(x.roh_mb,1)} Mb)`:''}`,`${cap1(chrName(chrKey(x.chr)))} est homozygote à ${num(x.fraction)?pct(x.fraction*100):''}${num(x.roh_mb)?` (${fmt(x.roh_mb,1)} Mb)`:''}`)).join('. ')+'.')}</p>`;
+      b+=cmpStrip('roh_total_mb');
       h+=grp(G('roh'),b,T('Long stretches where the copy from your mother and the copy from your father are identical show how closely your parents were related.','Les longues portions où la copie de votre mère et celle de votre père sont identiques montrent à quel point vos parents étaient apparentés.'))}
     const het=s.heterozygosity,cr=num(s.call_rate)?s.call_rate:(obj(d.meta)||{}).call_rate;let v='';
     if(num(het)||num(cr))v=figs([[num(het)?pct(het<=1?het*100:het,1):'',T('of tested places where your two copies differ','des positions testées où vos deux copies diffèrent')],[num(cr)?rate(cr):'',T('of places read cleanly','des positions lues sans erreur')]]);
     else if(str(het))v=`<p class="dna-say">${esc(het)}</p>`;
     else if(obj(het))v=generic(het);
+    v+=cmpStrip('heterozygosity');
     if(v)h+=grp(G('het'),`<div${fa()}>${v}</div>`);
     const rv=obj(s.rare_variants);
     if(rv&&num(rv.checked)){const ex=arr(rv.examples).filter(x=>x&&x.rsid);
       h+=grp(G('rare'),`<div${fa()}>${figs([[rv.checked,T('places compared','positions comparées')],[rv.rare_lt_0_5pct,T('carry a variant seen in under 0.5% of people','portent un variant vu chez moins de 0,5 % des gens')],[rv.rare_lt_0_1pct_or_singletonish,T('of those, under 0.1%','dont moins de 0,1 %')],[rv.nonref_not_in_1kg_panel,T('not seen in the reference at all','jamais vus dans la référence')]])}</div>`+
-        (ex.length?table([T('Marker','Marqueur'),T('Position','Position'),T('Yours','Le vôtre'),T('Seen in','Vu chez')],ex.map(x=>({cells:[esc(x.rsid),esc(T('chr','chr')+' '+x.chr+(num(x.pos)?', '+fmt(x.pos):'')),esc((x.gt||'')+(x.alt?T(`, rare letter ${x.alt}`,`, lettre rare ${x.alt}`):'')),esc(num(x.af_1kg)?(x.af_1kg>0?pct(x.af_1kg*100):T('nobody','personne')):'')]})),6):''))}
+        cmpStrip('rare_variants')+(ex.length?table([T('Marker','Marqueur'),T('Position','Position'),T('Yours','Le vôtre'),T('Seen in','Vu chez')],ex.map(x=>({cells:[esc(x.rsid),esc(T('chr','chr')+' '+x.chr+(num(x.pos)?', '+fmt(x.pos):'')),esc((x.gt||'')+(x.alt?T(`, rare letter ${x.alt}`,`, lettre rare ${x.alt}`):'')),esc(num(x.af_1kg)?(x.af_1kg>0?pct(x.af_1kg*100):T('nobody','personne')):'')]})),6):''))}
     return h;
   }
 
   const pctOf=t=>{const m=/([\d.]+)\s*(?:st|nd|rd|th)?\s+percentile/i.exec(str(t.result));return num(t.percentile)?t.percentile:m?+m[1]:null};
   /* eye and hair colour from the combined model; the single markers it weighs become its supporting detail */
   const PIGRX=/eye|iris|hair colou?r|blond|red[- ]hair|\bMC1R\b|HERC2|OCA2|KITLG/i,PIGNOT=/skin|freckl|grey|gray|texture|curl|tann|balding/i;
+  const OLDPIG=/prediction|plex-style|rule based/i;let pgHair=null;
   const isPigCall=t=>/pigment/i.test(t.category||'')&&PIGRX.test(itemName(t))&&!PIGNOT.test(itemName(t));
   function pigment(pg,support){
     if(!pg||!(obj(pg.eye)||obj(pg.hair)))return'';
@@ -1212,15 +1332,20 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     const sh=obj(pg.hair)&&obj(pg.hair.shade)?Object.entries(pg.hair.shade).filter(([k,v])=>num(v)).sort((a,b)=>b[1]-a[1])[0]:null;
     const shade=sh?`<p class="dna-cap">${esc(/light/i.test(sh[0])?T(`A light shade is more likely (${pct(sh[1]*100)}).`,`Une nuance claire est plus probable (${pct(sh[1]*100)}).`):T(`A dark shade is more likely (${pct(sh[1]*100)}).`,`Une nuance foncée est plus probable (${pct(sh[1]*100)}).`))}</p>`:'';
     const cards=one(pg.eye,EYE,T('Eyes','Yeux'))+one(pg.hair,HAIR,T('Hair','Cheveux'),shade);if(!cards)return'';
+    /* the older rule-based colour summaries are superseded by the model above, so they are not shown as rival answers */
+    support=support.filter(t=>!OLDPIG.test(itemName(t)));
+    const sk=obj(pg.skin),skin=sk&&sk.computed===false?`<p class="dna-calm" style="margin-top:14px">${esc(T('Skin colour is not predicted here: the published skin model cannot be run on this computer without sending DNA away, and that is never done.','La couleur de peau n’est pas prédite ici : le modèle publié ne peut pas tourner sur cet ordinateur sans envoyer l’ADN ailleurs, ce qui n’est jamais fait.'))}</p>`:'';
+    const ph=pgHair&&num(pctOf(pgHair))&&obj(pg.hair)&&/blond/i.test(String(pg.hair.call||''))&&pctOf(pgHair)>=60?`<p class="dna-cap">${esc(T(`A separate many-marker score (under Polygenic traits) puts your hair darker than about ${Math.round(pctOf(pgHair))} of 100 Europeans. It ranks shade among Europeans, while the model here predicts the colour itself; the two can differ, and childhood blond often darkens with age.`,`Un score à nombreux marqueurs (dans Caractères polygéniques) place vos cheveux plus foncés que chez environ ${Math.round(pctOf(pgHair))} Européens sur 100. Il classe la nuance parmi les Européens, alors que le modèle ci-dessus prédit la couleur elle-même ; les deux peuvent différer, et le blond de l’enfance fonce souvent avec l’âge.`))}</p>`:'';
     const sm=obj(pg.snps_summary)||{},ms=arr(sm.missing),id=nid('g'),snps=arr(pg.snps).filter(s=>s&&s.rsid);
     const how=s=>/chip/i.test(s.source||'')?T('read directly','lu directement'):/imput/i.test(s.source||'')?T('filled in','complété'):T('not available','indisponible');
     const det=(snps.length?table([T('Marker','Marqueur'),T('Gene','Gène'),T('Yours','Le vôtre'),T('How it was read','Comment il a été lu')],snps.map(s=>({cells:[esc(s.rsid),esc(s.gene||''),esc(s.genotype||T('not read','non lu')),esc(how(s))]})),8):'')+
       (support.length?`<h4 class="dna-h4">${esc(T('The single markers, one at a time','Les marqueurs isolés, un par un'))}</h4><p class="dna-note">${esc(T('The model above weighs these together, so where one of them points elsewhere, the model is the better guide.','Le modèle ci-dessus les pèse ensemble : quand l’un d’eux indique autre chose, c’est le modèle qui fait foi.'))}</p>${traitList(support,12)}`:'');
     const foot=num(sm.total)?T(`Read from ${fmt(sm.total)} markers: ${fmt(sm.read_directly||0)} read directly, ${fmt(sm.imputed||0)} filled in`+(ms.length?`, ${fmt(ms.length)} not available.`:'.'),`Lu sur ${fmt(sm.total)} marqueurs : ${fmt(sm.read_directly||0)} lus directement, ${fmt(sm.imputed||0)} complétés`+(ms.length?`, ${fmt(ms.length)} indisponibles.`:'.')):'';
-    return grp(G('pig'),`<div class="dna-pig">${cards}</div>${foot||det?`<div class="dna-tr" style="margin-top:18px"><span class="nm">${esc(foot)}</span>${det?`<button type="button" class="dna-tgl" aria-expanded="false" aria-controls="${id}" data-show="${id}" data-lbl="keep">${esc(T('Detail','Détail'))}</button>`:''}</div>${det?`<div class="dna-fb" id="${id}" hidden>${det}</div>`:''}`:''}`);
+    return grp(G('pig'),`<div class="dna-pig">${cards}</div>${ph}${skin}${foot||det?`<div class="dna-tr" style="margin-top:18px"><span class="nm">${esc(foot)}</span>${det?`<button type="button" class="dna-tgl" aria-expanded="false" aria-controls="${id}" data-show="${id}" data-lbl="keep">${esc(T('Detail','Détail'))}</button>`:''}</div>${det?`<div class="dna-fb" id="${id}" hidden>${det}</div>`:''}`:''}`);
   }
   function secTraits(d){
     let list=arr(d.traits).filter(tested).filter(t=>!isSpec(t));const by=new Map(),pg=live(d.pigmentation);
+    pgHair=list.find(t=>/polygenic/i.test(t.category||'')&&/hair colou?r/i.test(itemName(t)))||null;
     let pig='';if(pg&&(obj(pg.eye)||obj(pg.hair))){const sup=list.filter(isPigCall);pig=pigment(pg,sup);if(pig)list=list.filter(t=>!isPigCall(t))}
     list.forEach(t=>{const c=t.category||T('Other','Autres');if(!by.has(c))by.set(c,[]);by.get(c).push(t)});
     return pig+[...by].map(([c,ts])=>{const sc=ts.map(t=>({t,p:pctOf(t)})),poly=/polygenic/i.test(c)&&sc.every(x=>x.p!=null);
@@ -1233,7 +1358,7 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     if(bl.length)h+=grp(G('blood'),traitList(bl.map(b=>({...b,name:b.system}))));
     const calls=arr(hl.calls).filter(c=>c&&c.locus&&(c.allele1||c.allele2));
     if(calls.length)h+=grp(G('hla'),table([T('Gene','Gène'),T('Your two types','Vos deux types')],calls.map(c=>({c:c.confidence||(num(c.posterior)?c.posterior:''),cells:[esc(c.locus),esc([c.allele1,c.allele2].filter(Boolean).join(' / '))]})),20),
-      T('The genes your immune system uses to tell self from other.','Les gènes dont votre système immunitaire se sert pour distinguer le soi du non-soi.'));
+      T('The genes your immune system uses to tell self from other.','Les gènes dont votre système immunitaire se sert pour distinguer le soi du non-soi.'))+(str(hl.caveat)?`<p class="dna-cap">${esc(hl.caveat)}</p>`:'');
     const nb=arr(hl.notable_alleles).filter(x=>x&&x.allele),cq=arr(hl.coeliac_dq).filter(str);
     if(nb.length||cq.length)h+=grp(G('hla2'),traitList(nb.map(x=>({name:x.allele+(x.kind?', '+x.kind:''),result:x.meaning,confidence:x.confidence})))+(cq.length?`<p class="dna-say"${fa()}>${esc(T('Coeliac types: ','Types cœliaques : ')+cq.join(', ')+'.')}</p>`:''));
     return h;
@@ -1251,14 +1376,14 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
       T('Single variants with a known link to a condition. Each stays closed until you open it.','Des variants isolés liés à une maladie connue. Chacun reste fermé jusqu’à ce que vous l’ouvriez.'));
     const ca=arr(he.carrier).filter(obj);
     if(ca.length)h+=grp(G('clinvar'),showAll()+ca.map(c=>disclosure(c.condition||c.gene||'',c.gene||'',
-      `<p class="r">${esc(cap1(c.status||c.zygosity||''))}</p><p>${esc(c.variant||'')}</p><p class="mu">${esc([c.genotype?T('genotype ','génotype ')+c.genotype:'',str(c.clinvar_significance).replace(/_/g,' '),num(c.review_stars)?T(`${c.review_stars} of 4 review stars`,`${c.review_stars} étoiles de revue sur 4`):''].filter(Boolean).join(', '))}</p>${c.all_conditions&&c.all_conditions!==c.condition?`<p class="mu">${esc(String(c.all_conditions).replace(/\|/g,', '))}</p>`:''}`,c.confidence)).join(''),
+      `<p class="r">${esc(cap1(c.status||c.zygosity||''))}</p>${c.confirm?`<p>${esc(T('Read from a testing chip, which often misreads rare variants: confirm with a clinical test before acting on it.','Lu sur une puce, qui lit souvent mal les variants rares : à confirmer par un test clinique avant d’agir.'))}</p>`:''}<p>${esc(c.variant||'')}</p><p class="mu">${esc([c.genotype?T('genotype ','génotype ')+c.genotype:'',str(c.clinvar_significance).replace(/_/g,' '),num(c.review_stars)?T(`${c.review_stars} of 4 review stars`,`${c.review_stars} étoiles de revue sur 4`):''].filter(Boolean).join(', '))}</p>${c.all_conditions&&c.all_conditions!==c.condition?`<p class="mu">${esc(String(c.all_conditions).replace(/\|/g,', '))}</p>`:''}`,c.confidence)).join(''),
       T('Variants listed as disease-causing in the ClinVar database that your file shows you carry.','Des variants classés pathogènes dans la base ClinVar et que votre fichier indique chez vous.'));
     const pr=arr(he.prs).filter(p=>p&&num(p.percentile)&&!isSpec(p));
-    if(pr.length)h+=grp(G('prs'),prsList(pr),PRSNOTE());
+    if(pr.length)h+=grp(G('prs'),prsList(pr)+PRSFINE(d),PRSNOTE());
     const top=arr(gw.top).filter(x=>x&&(x.trait||x.mapped_trait)&&!isSpec(x)),bt=Object.entries(obj(gw.carried_by_trait_top60)||{}).filter(([k,v])=>num(v));
     if(top.length||bt.length||num(gw.carried))h+=grp(G('gwas'),
       `<div${fa()}>${figs([[gw.carried,T('associations carried','associations portées')],[gw.associations_tested,T('could be checked','vérifiables')]])}</div>`+table(GWHEAD(),gwasRows(top),12)+
-      (bt.length?`<h4 class="dna-h4">${esc(T('Traits with the most associations','Caractères aux associations les plus nombreuses'))}</h4>${capped('<ul class="dna-tags"','</ul>',bt.map(([k,v])=>`<li${fa()}>${esc(k)}<b>${esc(fmt(v))}</b></li>`),24)}`:''),
+      (bt.length?`<h4 class="dna-h4">${esc(bt.filter(([k])=>/^[A-Z][\w'’ -]* [A-Z]{1,3}$/.test(k)).length>bt.length/2?T('Studies with the most associations you carry, by first author','Études aux associations portées les plus nombreuses, par premier auteur'):T('Traits with the most associations','Caractères aux associations les plus nombreuses'))}</h4>${capped('<ul class="dna-tags"','</ul>',bt.map(([k,v])=>`<li${fa()}>${esc(k)}<b>${esc(fmt(v))}</b></li>`),24)}`:''),
       T('Every variant of yours that a published genome-wide study has tied to a trait, strongest first.','Chacun de vos variants qu’une étude pangénomique publiée a relié à un caractère, les plus forts d’abord.'));
     h+=varEffects(live(d.variant_effects));
     return h?medLine()+h:'';
@@ -1404,7 +1529,7 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   }
 
   /* ---------- keys this file does not know: nothing is dropped, it lands here ---------- */
-  const KNOWN={'':['meta','highlights','ancestry','lineages','structure','traits','health','mind','roots','speculative','blood','hla','archaic','annotation','pharmcat','imputation','methods','caveats','reconstructed','pigmentation','selection_overlay','ancient_ibd','variant_effects','prs_extended'],
+  const KNOWN={'':['meta','highlights','ancestry','lineages','structure','traits','health','mind','roots','speculative','blood','hla','archaic','annotation','pharmcat','imputation','methods','caveats','reconstructed','pigmentation','selection_overlay','ancient_ibd','variant_effects','prs_extended','comparisons'],
     meta:['file','sha256','chip','file_date','snps','call_rate','inferred_sex','generated','sources','pipeline','step_errors','runtime_seconds','name','rows','called','autosomal_called','autosomal_het','heterozygosity','x_het_rate','y_called'],
     ancestry:['calculators','admixture','painting','ancient','neanderthal_pct','neanderthal','pca','periods'],lineages:['y','mt','ancient_carriers'],structure:['roh','heterozygosity','rare_variants','chip','call_rate'],
     health:['pharmacogenomics','carrier','risk','prs'],roots:['ancient_matches','g25_style','haplogroup_ancient_carriers','admixture_dates','selection','y_story','mt_story','fine_scale_limits'],
@@ -1436,6 +1561,8 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     if(src.length)h+=grp(G('src'),capped('<ul class="dna-list"','</ul>',src.map(x=>`<li>${esc(String(x))}</li>`),12));
     const rows=[[T('File','Fichier'),m.file],[T('Chip','Puce'),m.chip],[T('File dated','Fichier daté du'),m.file_date],[T('Markers','Marqueurs'),num(m.snps)?fmt(m.snps):null],[T('Call rate','Taux de lecture'),num(m.call_rate)?rate(m.call_rate):null],[T('Sex read from the file','Sexe lu dans le fichier'),m.inferred_sex],[T('Prepared','Préparé le'),m.generated?dateText(m.generated):null],
       [T('Markers used to fill in the rest','Marqueurs utilisés pour compléter le reste'),(()=>{const im=Object.values(obj(d.imputation)||{}).filter(x=>obj(x)&&num(x.typed_used));return im.length?T(`${fmt(im.reduce((a,x)=>a+x.typed_used,0))} on ${im.length} chromosomes`,`${fmt(im.reduce((a,x)=>a+x.typed_used,0))} sur ${im.length} chromosomes`):null})()]].filter(r=>r[1]);
+    const se=Object.entries(obj(m.step_errors)||{}).filter(([k,v])=>v);
+    if(se.length)h+=grp(T('Steps that did not finish','Étapes non terminées'),`<ul class="dna-list">${se.map(([k,v])=>`<li><b>${esc(k)}</b>: ${esc(String(obj(v)?v.error||JSON.stringify(v):v).slice(0,240))}</li>`).join('')}</ul>`,T('These parts of the analysis failed, so their results are missing from this page.','Ces parties de l’analyse ont échoué : leurs résultats manquent sur cette page.'));
     if(rows.length)h+=grp(T('The file','Le fichier'),`<dl class="dna-dl">${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(String(r[1]))}</dd>`).join('')}</dl>`);
     return h;
   }
@@ -1485,6 +1612,8 @@ ${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`
     ['body',['Your body and health','Votre corps et votre santé'],['tr','bl','he','rx','mi']],
     ['about',['Behind the results','Derrière les résultats'],['sp','xx','me']]];
   const partOf=k=>(PARTS.find(p=>p[2].includes(k))||[''])[0];
+  const SHORT={op:['Overview','Aperçu'],from:['Origins','Origines'],body:['Body & health','Corps et santé'],about:['About','Coulisses']};
+  const partShort=pk=>SHORT[pk]?T(SHORT[pk][0],SHORT[pk][1]):partName(pk);
   const partName=pk=>{const p=PARTS.find(x=>x[0]===pk);return p?T(p[1][0],p[1][1]):''};
   const secName=k=>k==='op'&&!inline?title():T(NAMES[k][0],NAMES[k][1]);
   const secTech=k=>NAMES[k]&&NAMES[k][2]?techLine(T(NAMES[k][2],NAMES[k][3]),NAMES[k][4]):'';
@@ -1497,7 +1626,7 @@ ${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`
   const $=s=>root.querySelector(s);
 
   function render(d){
-    tips=[];pal=[];uid=0;present={};lazy={};pcas=[];zreg=[];pxIndex(d);
+    tips=[];pal=[];uid=0;present={};lazy={};pcas=[];zreg=[];pxIndex(d);cmpIndex(d);
     const a=obj(d.ancestry)||{},chroms=chromList(a.painting);
     const parts={
       anc:()=>secAncestry(d,a,chroms),ro:()=>secRoots(d),lin:()=>secLineages(d),str:()=>secStructure(d),tr:()=>secTraits(d),
@@ -1545,7 +1674,7 @@ ${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`
     const end=other?PT(`Only ${other} and the people ${other} allows can open this page.`,`Seuls ${other} et les personnes autorisées peuvent ouvrir cette page.`):PT('Only you can open this page. Nothing on it is shared with the rest of the family.','Vous seul pouvez ouvrir cette page. Rien n’y est partagé avec le reste de la famille.');
     root.innerHTML=`<header class="dna-top">${brand}${tools}
 ${solo?'':`<button type="button" class="dna-btn dna-print">${esc(T('Save as PDF','Enregistrer en PDF'))}</button>`}${inline?'':`<button type="button" class="dna-btn dna-close">${esc(T('Close','Fermer'))}</button>`}</header>
-<div class="dna-wrap">${idx.length?`<nav class="dna-idx" aria-label="${esc(T('Sections','Sections'))}"><ol class="dna-parts"><li><button type="button" class="pt" data-go="dna-op" data-pt="op">${esc(secName('op'))}</button></li>${PARTS.map(([pk,,ks])=>{const in_=ks.filter(k=>idx.includes(k));return in_.length?`<li data-pt="${pk}"><button type="button" class="pt" data-go="dna-p-${pk}" data-pt="${pk}">${esc(partName(pk))}</button><ol>${in_.map(k=>`<li><button type="button" data-go="dna-${k}">${esc(secName(k))}</button></li>`).join('')}</ol></li>`:''}).join('')}${idx.filter(k=>k!=='op'&&!partOf(k)).map(k=>`<li><button type="button" class="pt" data-go="dna-${k}">${esc(secName(k))}</button></li>`).join('')}</ol><div class="dna-sub" hidden></div></nav>`:''}
+<div class="dna-wrap">${idx.length?`<nav class="dna-idx" aria-label="${esc(T('Sections','Sections'))}"><ol class="dna-parts"><li><button type="button" class="pt" data-go="dna-op" data-pt="op" aria-label="${esc(secName('op'))}"><span class="lg">${esc(secName('op'))}</span><span class="sh">${esc(partShort('op'))}</span></button></li>${PARTS.map(([pk,,ks])=>{const in_=ks.filter(k=>idx.includes(k));return in_.length?`<li data-pt="${pk}"><span class="ptl">${esc(partName(pk))}</span><button type="button" class="pt" data-go="dna-p-${pk}" data-pt="${pk}" aria-label="${esc(partName(pk))}">${esc(partShort(pk))}</button><ol>${in_.map(k=>`<li><button type="button" data-go="dna-${k}">${esc(secName(k))}</button></li>`).join('')}</ol></li>`:''}).join('')}${idx.filter(k=>k!=='op'&&!partOf(k)).map(k=>`<li><button type="button" class="pt" data-go="dna-${k}">${esc(secName(k))}</button></li>`).join('')}</ol><div class="dna-sub" hidden></div></nav>`:''}
 <main class="dna-main"><p class="dna-count" role="status" hidden></p>${html}<p class="dna-none" hidden>${esc(T('Nothing matches.','Rien ne correspond.'))}</p><p class="dna-end">${esc(end)}</p></main></div>
 <div class="dna-tip" role="tooltip" hidden></div>`;
     if(!calm())root.classList.add('dna-anim');
@@ -1584,17 +1713,19 @@ ${solo?'':`<button type="button" class="dna-btn dna-print">${esc(T('Save as PDF'
   function invite(w,failed){
     tips=[];pal=[];uid=0;present={};lazy={};pcas=[];zreg=[];
     const own=w.own,me=first(ownerName()),isOwner=ownerName()&&ownerName()===viewer();
-    let h=`<section class="dna-sec dna-hero" id="dna-op" aria-labelledby="dna-op-h"><p class="dna-who">${esc(whose)}</p><h1 id="dna-op-h" tabindex="-1">${esc(title())}</h1>${karyoBlank()}`;
+    /* the invitation sits beside the hero (above the unread chromosomes on a phone), so it is seen first */
+    const up=own&&!failed;
+    let h=`<section class="dna-sec dna-hero${up?' dna-hup':''}" id="dna-op" aria-labelledby="dna-op-h"><div class="dna-ha"><p class="dna-who">${esc(whose)}</p><h1 id="dna-op-h" tabindex="-1">${esc(title())}</h1></div><div class="dna-hc">${karyoBlank()}</div>`;
     if(own&&failed)h+=`<p class="dna-say">${esc(PT('Your results could not be opened just now.','Vos résultats n’ont pas pu être ouverts pour le moment.'))}</p><button type="button" class="dna-btn" data-who="${cur}">${esc(PT('Try again','Réessayer'))}</button>`;
     else if(!own)h+=`<p class="dna-say">${esc(PT(`${other}’s results are not ready yet.`,`Les résultats ${de(other)} ne sont pas encore prêts.`))}</p>`;
-    h+='</section>';
-    if(own&&!failed)h+=`<section class="dna-sec dna-up" id="dna-up" aria-labelledby="dna-up-h"><h2 id="dna-up-h" tabindex="-1">${esc(PT('Send your raw DNA file','Envoyez votre fichier ADN brut'))}</h2>
+    if(up)h+=`<div class="dna-up" id="dna-up" role="region" aria-labelledby="dna-up-h"><h2 id="dna-up-h" tabindex="-1">${esc(PT('Send your raw DNA file','Envoyez votre fichier ADN brut'))}</h2>
 <p class="dna-lede">${esc(PT('If you have tested with 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA or LivingDNA, download your raw data file from their site and send it here. Your results will appear on this page.','Si vous avez fait un test chez 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA ou LivingDNA, téléchargez votre fichier de données brutes sur leur site et envoyez-le ici. Vos résultats apparaîtront sur cette page.'))}</p>
 <p class="dna-note" style="margin-top:12px">${esc(isOwner?PT('The file stays private to the family archive.','Le fichier reste privé, dans les archives de la famille.'):PT(`The file stays private to the family archive and is analysed only with ${me}’s go-ahead.`,`Le fichier reste privé, dans les archives de la famille, et n’est analysé qu’avec l’accord de ${me}.`))}</p>
 <div class="dna-state"></div>
 <form class="dna-form" novalidate><div class="dna-drop"><input type="file" id="dna-file" accept=".txt,.csv,.zip,.gz,text/plain,text/csv,application/zip"><label for="dna-file">${esc(PT('Choose the file','Choisir le fichier'))}</label><span>${esc(PT('or drop it here. A .txt, .csv or .zip file of up to 50 MB; on their site, look for “Download raw data”.','ou déposez-le ici. Un fichier .txt, .csv ou .zip de 50 Mo au plus ; sur leur site, cherchez « Télécharger les données brutes ».'))}</span></div>
 <p class="dna-chosen" hidden></p><button type="submit" class="dna-btn dna-send" disabled>${esc(PT('Send privately','Envoyer en privé'))}</button>
-<div class="dna-bar" hidden><i></i></div><p class="dna-st" role="status" aria-live="polite"></p></form></section>`;
+<div class="dna-bar" hidden><i></i></div><p class="dna-st" role="status" aria-live="polite"></p></form></div>`;
+    h+='</section>';
     const rep=secReported(whoAhn);
     if(rep){present.tm=1;h+=`<section class="dna-sec" id="dna-tm" aria-labelledby="dna-tm-h"><h2 id="dna-tm-h" tabindex="-1">${esc(secName('tm'))}</h2>${secTech('tm')}<p class="dna-lede">${esc(tmLede())}</p>${rep}</section>`}
     shell(h,[],true);
