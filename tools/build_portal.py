@@ -59,7 +59,7 @@ for x in extras:
         if f["ahn"] in seen:
             seen[f["ahn"]]["note"] = (seen[f["ahn"]].get("note", "") + " " + f["note_add"]).strip()
     for t in x.get("ties", []):  # how a character is tied to the family: anchor ancestor, steps up and down, the named chain
-        keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why") if t.get(k) is not None}
+        keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why", "weak") if t.get(k) is not None}
         hit = [o for o in D.get("figures", []) + D.get("profiles", []) if o.get("name", "").lower() == t["name"].lower()]
         for o in hit:
             o["tie"] = keep
