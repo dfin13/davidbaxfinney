@@ -38,7 +38,11 @@ for p in sorted(glob.glob(os.path.join(E, "drafts/**/proof_*.json"), recursive=T
             order = {"proven": 4, "contradicted": 3, "strengthened": 2, "unchanged": 1}
             if k not in proofs or order.get(l["verdict"], 0) > order.get(proofs[k]["verdict"], 0):
                 proofs[k] = l
+peds = []
+for p in sorted(glob.glob(os.path.join(E, "drafts/peds/*.json"))):
+    peds.extend(load(p).get("parents", []))
+json.dump({"made": "auto", "parents": peds}, open(os.path.join(E, "kin_peds.json"), "w"), ensure_ascii=False, indent=1)
 out = [t for _, t in ties.values()]
 json.dump({"made": "auto", "note": "Chains from the line, hub and gateway researchers", "ties": out}, open(os.path.join(E, "kin_ties_more.json"), "w"), ensure_ascii=False, indent=1)
 json.dump({"made": "auto", "kind": "proof", "links": list(proofs.values())}, open(os.path.join(E, "kin_proofs.json"), "w"), ensure_ascii=False, indent=1)
-print("ties", len(out), "proofs", len(proofs), {v: sum(1 for l in proofs.values() if l["verdict"] == v) for v in ("proven", "strengthened", "unchanged", "contradicted")})
+print("pedigree entries", len(peds), "ties", len(out), "proofs", len(proofs), {v: sum(1 for l in proofs.values() if l["verdict"] == v) for v in ("proven", "strengthened", "unchanged", "contradicted")})

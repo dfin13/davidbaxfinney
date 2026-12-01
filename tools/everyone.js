@@ -9,7 +9,7 @@ FPViews.all=()=>{
   const fr=()=>FPStore.get('fp.lang')==='fr',de=n=>/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(n)?'d’'+n:'de '+n;
   const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s,num=n=>n.toLocaleString(fr()?'fr-FR':'en-GB');
   const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-  const side=a=>{while(a>7)a>>=1;while(a<4)a*=2;return a};   /* 1 and 2 count with the Finney side, 3 with Bax: the surname each carries */
+  const side=a=>{while(a>7)a=Math.floor(a/2);while(a<4)a*=2;return a};   /* 1 and 2 count with the Finney side, 3 with Bax: the surname each carries */
   const yr=x=>+(String((x&&x.b)||'').match(/\d{4}/)||[9999])[0];
   const people=n=>n===1?T('1 person','1 personne'):num(n)+T(' people',' personnes');
 

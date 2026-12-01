@@ -10,7 +10,7 @@ FPViews.tree=()=>{
   const {yrs,people,alive}=FPStyle,FAM=OLD?(DAY?{4:'#9C3B3B',5:'#A8741F',6:'#3F5E8C',7:'#2F6F68'}:{4:'#D98C82',5:'#D9A957',6:'#8FA9D0',7:'#7FB8AE'}):DAY?{4:'#D9486A',5:'#C98A1E',6:'#2F6FE0',7:'#1E9E92'}:{4:'#ff7391',5:'#f0ab45',6:'#5b93ff',7:'#35d0c0'},SEP='\u0001',HALF=90;
   /* every card wears its birth family's colour, as on the star map: an ancestor by the grandparent line they descend from (the father by
      the Finney line, the mother by the Bax line), a relative by the ancestor they hang from; the viewer's own brothers and sisters stay plain */
-  const famOf=a=>{let f=a===2?4:a===3?6:a;while(f>7)f>>=1;return` style="--fam:${f>=4?FAM[f]:'var(--dm)'}"`}; /* HALF: left edge of a child column to the middle of its card */
+  const famOf=a=>{let f=a===2?4:a===3?6:a;while(f>7)f=Math.floor(f/2);return` style="--fam:${f>=4?FAM[f]:'var(--dm)'}"`}; /* HALF: left edge of a child column to the middle of its card */
   const st=el('style',{});st.textContent=`#ftree{position:fixed;inset:0;z-index:80;overflow:auto;display:flex;flex-direction:column;background:var(--g);color:var(--tx);font:14px/1.4 Geist,system-ui,sans-serif;color-scheme:dark;--g:#060913;--s:#0d1526;--b:#0a1020;--l:#1a2640;--l2:#2b3c60;--tx:#eef1f8;--mt:#9ba7c0;--dm:#66738f;--a:#e9bd5b;--at:var(--a);--on:color-mix(in srgb,var(--a) 14%,var(--s));--t2:color-mix(in srgb,var(--tx) 70%,var(--mt));--liv:#7CC2B0;--wed:1px solid var(--l2);--kid:1.5px solid var(--l2)}
 html[data-theme="day"] #ftree{color-scheme:light;--g:#F6F7F4;--s:#FFFFFF;--b:#EEF1EE;--l:#D5DBD8;--l2:#9AA7A6;--tx:#14233B;--mt:#55677A;--dm:#7A8A94;--a:#B8862B;--at:color-mix(in srgb,var(--a) 55%,var(--tx));--liv:#2F6B4F}
 #ftree *{box-sizing:border-box}
@@ -122,7 +122,7 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
   function node(n,deep,big){const c=n.kids.length,open=n.i in exp?exp[n.i]:!(big&&deep>=2);
     return`<li><div class="nd">${pcard(`data-k="${n.i}"${famOf(n.k.pos[0])}`,POV.shown(n.k),yrs(n.k),POV.kinLine(n.k),n.k.hid?'hid':'',alive(n.k))}${n.k.sp?`<span class="sp">${T('and','et')} ${esc(n.k.sp)}</span>`:c?unk('sp '):''}</div>${c?`<ul class="sub"><li><button class="tg" data-x="${n.i}" aria-expanded="${open}">${open?T('Hide ','Masquer '):''}${c===1?T('1 child','1 enfant'):c+T(' children',' enfants')}</button></li>${open?n.kids.sort(byYr).map(x=>node(x,deep+1,big)).join(''):''}</ul>`:''}</li>`}
   function mainLi(){const mate=m>1&&real(m^1);
-    return`<li class="main"><div class="nd">${anc(m,'ml')}${mate?`<button class="sp" data-a="${m^1}">${T('and','et')} <span${alive(mate)?' class="fp-liv"':''}>${esc(mate.name)}</span></button>`:m>1?unk('sp '):''}</div>${m>1&&okRoot(m>>1)?`<ul class="sub"><li><button class="dn" data-m="${m>>1}">${T('Follow this line down','Descendre cette lignée')}</button></li></ul>`:''}</li>`}
+    return`<li class="main"><div class="nd">${anc(m,'ml')}${mate?`<button class="sp" data-a="${m^1}">${T('and','et')} <span${alive(mate)?' class="fp-liv"':''}>${esc(mate.name)}</span></button>`:m>1?unk('sp '):''}</div>${m>1&&okRoot(Math.floor(m/2))?`<ul class="sub"><li><button class="dn" data-m="${Math.floor(m/2)}">${T('Follow this line down','Descendre cette lignée')}</button></li></ul>`:''}</li>`}
   function draw(){const pair=[real(2*m),real(2*m+1)].filter(Boolean).map(p=>esc(p.name)).join(T(' and ',' et '));
     const k0=tree.querySelector('.kids'),sx=k0&&!fresh?k0.scrollLeft:0;fresh=false; /* a new couple starts at the left; opening a branch keeps your place */
     const up=(a,label)=>okRoot(a)?`<button class="up" data-m="${a}">${label}</button>`:okRoot(2*m)||okRoot(2*m+1)?'<span class="up0" aria-hidden="true"></span>':''; /* both sides keep the same height */
@@ -150,7 +150,7 @@ html[data-theme="night"] #ftree[data-look=chart] .scroll{color-scheme:dark;--g:#
   function show(html,key,moved){sel=key;card.innerHTML=`<button class="x">${T('Close','Fermer')}</button>`+html;card.hidden=false;card.scrollTop=0;mark(moved?'center':'nearest')}
   /* an ancestor: seen as one of the top couple, so the root is that ancestor's child */
   function person(a){let moved=false;
-    if(![2*m,2*m+1,m,m>1?m^1:0].includes(a)){const to=a>1?a>>1:1;if(okRoot(to)){setRoot(to);draw();moved=true}}
+    if(![2*m,2*m+1,m,m>1?m^1:0].includes(a)){const to=a>1?Math.floor(a/2):1;if(okRoot(to)){setRoot(to);draw();moved=true}}
     show(FPStyle.personCard(a),'a'+a,moved)}
   function kin(i){const k=D.kin[i];if(!k)return;let moved=false;
     if(k.pos&&k.pos[0]!==m&&okRoot(k.pos[0])){setRoot(k.pos[0]);moved=true}

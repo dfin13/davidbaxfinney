@@ -39,7 +39,8 @@ seen = {p["ahn"]: p for p in D["people"]}
 
 UNPLACED = []
 PROOFS = []
-LIMIT = 2 ** 31 - 1  # the page counts generations with 32-bit numbers: chains reaching further back stay on the characters page only
+PEDS = []
+LIMIT = 2 ** 53  # the page counts generations with whole numbers kept exact up to here
 def same_person(a, b):
     ta, tb = set(re.findall(r"[a-z]+", unicodedata.normalize("NFKD", a).encode("ascii", "ignore").decode().lower())), set(re.findall(r"[a-z]+", unicodedata.normalize("NFKD", b).encode("ascii", "ignore").decode().lower()))
     ta -= {"of", "de", "the", "la", "le", "du"}; tb -= {"of", "de", "the", "la", "le", "du"}
@@ -130,6 +131,7 @@ for x in extras:
         for o in D.get("figures", []) + D.get("profiles", []):
             if o.get("name", "").lower() == name.lower():
                 o["fun"] = facts
+    PEDS.extend(x.get("parents", []))
     PROOFS.extend(x.get("links", []) if x.get("kind") == "proof" else [])
     for t in x.get("ties", []):  # how a character is tied to the family: anchor ancestor, steps up and down, the named chain
         keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why", "weak") if t.get(k) is not None}
@@ -151,6 +153,50 @@ for x in extras:
         if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
             continue
         D["kin"].append(k)
+
+# pedigrees handed over by researchers: each entry names a child already in the tree and gives both parents with sources;
+# resolved in passes, so a parent added in one pass can be the child of the next
+def quarter_of(a):
+    while a > 7:
+        a //= 2
+    return a if a >= 4 else None
+def _byname(n):
+    n = n.strip().lower()
+    hits = [a for a, p in seen.items() if not p.get("ph") and p["name"].strip().lower() == n]
+    return min(hits) if hits else None
+for _ in range(60):
+    moved = False
+    for e in PEDS:
+        if e.get("_done"):
+            continue
+        c = e.get("child_ahn") if e.get("child_ahn") in seen else _byname(e.get("child", ""))
+        if not c:
+            continue
+        e["_done"] = True
+        for role, bit in (("father", 0), ("mother", 1)):
+            x = e.get(role)
+            if not x or not x.get("name") or "not yet named" in x["name"]:
+                continue
+            a = 2 * c + bit
+            if a > LIMIT:
+                continue
+            old = seen.get(a)
+            if old and not old.get("ph"):
+                continue
+            if old:
+                D["people"].remove(old)
+            p = {k: v for k, v in {"ahn": a, "name": x["name"], "b": x.get("b"), "d": x.get("d"), "bp": x.get("bp"), "note": x.get("note") or x.get("text") or "",
+                                   "src": x.get("src") or "", "chain": True, "grade": x.get("grade")}.items() if v not in (None, "")}
+            seen[a] = p
+            D["people"].append(p)
+            moved = True
+            if (x.get("fame") or 0) >= 2 and x.get("text"):  # a notable ancestor also gets a card on the characters page
+                D.setdefault("figures", []).append({"name": x["name"], "b": x.get("b"), "d": x.get("d"), "link": "line", "ahn": a, "quarter": quarter_of(a),
+                                                    "text": x["text"], "rank": x.get("rank"), "fun": x.get("fun"), "sx": "f" if bit else "m",
+                                                    "tie": {"kind": "ancestor", "grade": x.get("grade") or "likely", "fame": x.get("fame"), "why": x.get("why")}})
+    if not moved:
+        break
+print("pedigree entries placed:", sum(1 for e in PEDS if e.get("_done")), "of", len(PEDS))
 
 # proof verdicts: a proven link stops being "likely"; a contradicted one makes the chain only "possible"
 def _k(a, b):

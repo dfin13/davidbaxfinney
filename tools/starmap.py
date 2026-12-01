@@ -371,13 +371,13 @@ NET_JS = r"""  // ---- surname runs and relatives' branches (starmap.py) ----
     else return false;if(k.indexOf('Arrow')===0)ZT=null;return true}
   // a point on the link between two neighbouring stars, f from 0 (at a) to 1 (at b); out is reused
   const PTO=[0,0];
-  function linkAt(a,b,f){if(!a.k&&!b.k){if(a.a>>1===b.a&&a.a>1){const p=bez(edgePath(a,b),f);PTO[0]=p[0];PTO[1]=p[1];return PTO}if(b.a>>1===a.a&&b.a>1){const p=bez(edgePath(b,a),1-f);PTO[0]=p[0];PTO[1]=p[1];return PTO}}
+  function linkAt(a,b,f){if(!a.k&&!b.k){if(Math.floor(a.a/2)===b.a&&a.a>1){const p=bez(edgePath(a,b),f);PTO[0]=p[0];PTO[1]=p[1];return PTO}if(Math.floor(b.a/2)===a.a&&b.a>1){const p=bez(edgePath(b,a),1-f);PTO[0]=p[0];PTO[1]=p[1];return PTO}}
     let p=null;
     // relatives: along the link that is drawn between them
     if(a.k&&a.lk===b)p=kinAt(a,b,1-f);else if(b.k&&b.lk===a)p=kinAt(b,a,f);
     // a brother or sister and the person they sit beside, or that person's parent: along the ring, then up that person's line
     else{const rk=a.k&&a.lt===1?a:b.k&&b.lt===1?b:null;if(rk&&rk.c0){const o=rk===a?b:a,c=rk.c0,u=rk===a?f:1-f,ring=w=>kinAt(rk,c,1-w);
-        if(o===c)p=ring(u);else if(o.a&&o.a>>1===c.a)p=u<.5?ring(u*2):bez(edgePath(c,o),u*2-1)}}
+        if(o===c)p=ring(u);else if(o.a&&Math.floor(o.a/2)===c.a)p=u<.5?ring(u*2):bez(edgePath(c,o),u*2-1)}}
     if(!p)p=toScr(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a._z+(b._z-a._z)*f);PTO[0]=p[0];PTO[1]=p[1];return PTO}
   // the path from the viewer to the selected person draws itself once, then stays
   function pathDraw(){if(!PATH||PATH.length<2)return;const n=PATH.length-1,e=1-Math.pow(1-PGROW,2),g=e*n;cx.strokeStyle=FPSK.hi;cx.lineWidth=2.2;cx.lineCap='round';cx.globalAlpha=.9;cx.beginPath();
