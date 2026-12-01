@@ -12,9 +12,13 @@ E = sys.argv[1]
 RANK = {"documented": 3, "likely": 2, "possible": 1}
 
 
+import re
+AHN = re.compile(r"\(?\bahn\s*\d+\)?[;,:]?\s*", re.I)
+
+
 def load(p):
     try:
-        return json.load(open(p, encoding="utf-8"))
+        return json.loads(AHN.sub("", open(p, encoding="utf-8").read()))
     except Exception as e:  # a draft still being written
         print("skip", os.path.basename(p), e)
         return {}
