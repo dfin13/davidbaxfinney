@@ -52,6 +52,9 @@ chk = load(os.path.join(E, "drafts/characters/fun_checked.json")).get("fun", {})
 for _, t in ties.values():
     if t["name"] in chk:
         t["fun"] = chk[t["name"]]
+fx = load(os.path.join(E, "drafts/characters/fixes_pass2.json"))
+json.dump({"made": "auto", "note": "Corrections from contradictions review pass 2", **{k: fx[k] for k in ("correct", "remove", "people", "annot") if k in fx}},
+          open(os.path.join(E, "kin_fixes_pass2.json"), "w"), ensure_ascii=False, indent=1)
 out = [t for _, t in ties.values()]
 json.dump({"made": "auto", "note": "Chains from the line, hub and gateway researchers", "ties": out}, open(os.path.join(E, "kin_ties_more.json"), "w"), ensure_ascii=False, indent=1)
 json.dump({"made": "auto", "kind": "proof", "links": list(proofs.values())}, open(os.path.join(E, "kin_proofs.json"), "w"), ensure_ascii=False, indent=1)
