@@ -1481,6 +1481,19 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     else if(o.cols&&o.cols.length)h+=`<h5>${esc(T('Share recovered, chromosome by chromosome','Part retrouvée, chromosome par chromosome'))}</h5><div class="dna-cols" role="img" aria-label="${esc(o.cols.map(c=>c[0]+': '+pct(c[1])).join(', '))}">${o.cols.map(c=>`<i style="height:${Math.max(2,Math.min(100,c[1])).toFixed(0)}%" data-t="${tip(`<b>${esc(cap1(chrName(c[0])))}</b><span>${esc(pct(c[1]))}</span>`)}"></i>`).join('')}</div>`;
     return`<article class="dna-card"${fa()}>${h}</article>`;
   }
+  /* ---------- from each parent: a child tested beside one parent (FamilyDNA/pipeline/duo.sh, duo.json) ---------- */
+  function secDuo(du){
+    const ck=obj(du.checks)||{},kin=obj(ck.kinship)||{},an=obj(du.ancestry)||{},m=obj(du.meta)||{};
+    const half=(h,label)=>{const b=obj(h)||{},tot=Object.values(obj(b.broad)||{}).filter(num).reduce((x,y)=>x+y,0)||1;
+      const br=partsOf(Object.fromEntries(Object.entries(obj(b.broad)||{}).map(([k,v])=>[k,num(v)?v/tot*100:0])),()=>'').filter(p=>p.v>=.3);
+      const col=distinct(br.map(p=>p.label));br.forEach(p=>p.hex=col[p.label]);
+      const fine=Object.entries(obj(b.fine)||{}).filter(([k,v])=>num(v)&&v>=2).sort((a,c)=>c[1]-a[1]).slice(0,5);
+      return`<div class="dna-card"><h4>${esc(label)}</h4>${br.length?segBar(br,{thin:1,name:label})+legend(br,1):''}${fine.length?`<p class="sub">${esc(T('Closest groups: ','Groupes les plus proches : ')+fine.map(([k,v])=>k.replace(/\s*\(.*\)/,'')+' '+pct(v)).join(', '))}</p>`:''}</div>`};
+    let h='';
+    if(num(kin.shared_ibd_pct))h+=`<p class="dna-lede">${esc(T(`The two files agree: you share ${fmt(kin.shared_ibd_pct,1)}% of your DNA with your mother, exactly what a son and mother share (kinship ${fmt(kin.king_robust_phi,3)}, against 0.25 expected). Everything below splits your DNA into the copy she gave you and the copy that came from your father.`,`Les deux fichiers concordent : vous partagez ${fmt(kin.shared_ibd_pct,1)} % de votre ADN avec votre mère, exactement ce qu’un fils et sa mère partagent (parenté ${fmt(kin.king_robust_phi,3)}, pour 0,25 attendu). Ci-dessous, votre ADN est séparé entre la copie qu’elle vous a donnée et celle venue de votre père.`))}</p>`;
+    h+=`<div class="dna-cards">${half(an.maternal_half,T('From your mother','De votre mère'))}${half(an.paternal_half,T('From your father','De votre père'))}</div>`;
+    h+=`<p class="dna-cap">${esc(T('Shares are of the DNA that could be assigned to a region; the rest is too close between neighbouring populations to call.','Les parts portent sur l’ADN attribuable à une région ; le reste est trop proche entre populations voisines pour être tranché.'))}</p>`;
+    return h}
   function secRecon(rc){
     const anc=arr(rc.ancestors).filter(a=>obj(a)&&(a.id||a.name)),couples=arr(rc.couples).filter(obj),m=obj(rc.meta)||{};
     const names={};arr(m.inputs).forEach(i=>{if(obj(i)&&i.id)names[i.id]=i.name||i.id});
@@ -1531,7 +1544,7 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   }
 
   /* ---------- keys this file does not know: nothing is dropped, it lands here ---------- */
-  const KNOWN={'':['meta','highlights','ancestry','lineages','structure','traits','health','mind','roots','speculative','blood','hla','archaic','annotation','pharmcat','imputation','methods','caveats','reconstructed','pigmentation','selection_overlay','ancient_ibd','variant_effects','prs_extended','comparisons'],
+  const KNOWN={'':['meta','highlights','duo','ancestry','lineages','structure','traits','health','mind','roots','speculative','blood','hla','archaic','annotation','pharmcat','imputation','methods','caveats','reconstructed','pigmentation','selection_overlay','ancient_ibd','variant_effects','prs_extended','comparisons'],
     meta:['file','sha256','chip','file_date','snps','call_rate','inferred_sex','generated','sources','pipeline','step_errors','runtime_seconds','name','rows','called','autosomal_called','autosomal_het','heterozygosity','x_het_rate','y_called'],
     ancestry:['calculators','admixture','painting','ancient','neanderthal_pct','neanderthal','pca','periods'],lineages:['y','mt','ancient_carriers'],structure:['roh','heterozygosity','rare_variants','chip','call_rate'],
     health:['pharmacogenomics','carrier','risk','prs'],roots:['ancient_matches','g25_style','haplogroup_ancient_carriers','admixture_dates','selection','y_story','mt_story','fine_scale_limits'],
@@ -1599,6 +1612,7 @@ ${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`
     ro:['Your ancient ancestors','Vos ancêtres lointains','Ancient DNA comparisons','Comparaisons avec l’ADN ancien','ancient'],
     lin:['Your father’s and mother’s lines','Les lignées de votre père et de votre mère','Y-DNA and mtDNA haplogroups','Haplogroupes ADN-Y et ADNmt','haplo'],
     str:['Your two copies of DNA','Vos deux copies d’ADN','Genome structure','Structure du génome','roh'],
+    pa:['From each parent','De chaque parent','Your two halves','Vos deux moitiés','duo'],
     rc:['Grandparents rebuilt from DNA','Des grands-parents reconstitués par l’ADN','Reconstructed ancestors','Ancêtres reconstitués','recon'],
     tm:['What 23andMe reported','Ce que 23andMe a donné','23andMe report','Rapport 23andMe',''],
     tr:['Looks, taste and habits','Apparence, goûts et habitudes','Traits','Caractères','marker'],
@@ -1610,7 +1624,7 @@ ${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`
     xx:['Other results','Autres résultats','More results','Résultats supplémentaires',''],
     me:['How this was made','Comment cela a été fait','Methods and sources','Méthodes et sources','']};
   /* the few top-level parts the sections sit under */
-  const PARTS=[['from',['Where you come from','D’où vous venez'],['anc','ro','lin','str','rc','tm']],
+  const PARTS=[['from',['Where you come from','D’où vous venez'],['anc','pa','ro','lin','str','rc','tm']],
     ['body',['Your body and health','Votre corps et votre santé'],['tr','bl','he','rx','mi']],
     ['about',['Behind the results','Derrière les résultats'],['sp','xx','me']]];
   const partOf=k=>(PARTS.find(p=>p[2].includes(k))||[''])[0];
@@ -1633,7 +1647,7 @@ ${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`
     const parts={
       anc:()=>secAncestry(d,a,chroms),ro:()=>secRoots(d),lin:()=>secLineages(d),str:()=>secStructure(d),tr:()=>secTraits(d),
       bl:()=>{const h=secBlood(d);return h?medLine()+h:''},he:()=>secHealth(d),rx:()=>secMeds(d),mi:()=>secMind(d),
-      rc:()=>obj(d.reconstructed)?secRecon(d.reconstructed):'',sp:()=>{const h=secSpec(d);return h?medLine()+h:''},tm:()=>secReported(whoAhn),xx:()=>secMore(d),me:()=>secMethods(d)};
+      pa:()=>obj(d.duo)?secDuo(d.duo):'',      rc:()=>obj(d.reconstructed)?secRecon(d.reconstructed):'',sp:()=>{const h=secSpec(d);return h?medLine()+h:''},tm:()=>secReported(whoAhn),xx:()=>secMore(d),me:()=>secMethods(d)};
     const LEDE={anc:T('Where your ancestors came from: by region, by calculator, chromosome by chromosome, on the map of peoples, and back to the first farmers.','D’où viennent vos ancêtres : par région, par calculateur, chromosome par chromosome, sur la carte des peuples, et jusqu’aux premiers agriculteurs.'),
       ro:T('The ancient people your DNA sits closest to, era by era, and what your ancestors lived through.','Les peuples anciens dont votre ADN est le plus proche, époque par époque, et ce que vos ancêtres ont traversé.'),
       lin:T('Two lines passed down almost unchanged: the Y chromosome from father to son, and mitochondrial DNA from mother to child.','Deux lignées transmises presque intactes : le chromosome Y de père en fils, et l’ADN mitochondrial de mère en enfant.'),
@@ -1643,6 +1657,7 @@ ${own&&str(story)?`<ul class="dna-story"><li>${esc(story)}</li></ul>`:''}</div>`
       he:T('Known markers, ClinVar findings, polygenic scores and every published association you carry.','Marqueurs connus, résultats ClinVar, scores polygéniques et toutes les associations publiées que vous portez.'),
       rx:T('How your genes handle medicines, and what the prescribing guidelines say about it.','Comment vos gènes traitent les médicaments, et ce qu’en disent les recommandations de prescription.'),
       mi:T('Scores and markers that studies have tied to temperament, attention, mood and learning.','Les scores et marqueurs que des études ont reliés au tempérament, à l’attention, à l’humeur et à l’apprentissage.'),
+      pa:T('Which half of your DNA came from your mother and which from your father.','Quelle moitié de votre ADN vient de votre mère, et laquelle de votre père.'),
       rc:T('Grandparents who never took a test, rebuilt in part from the DNA their descendants carry.','Des grands-parents jamais testés, reconstitués en partie à partir de l’ADN que portent leurs descendants.'),
       sp:T('Results that rest on thin evidence, kept apart from everything else.','Des résultats qui reposent sur des preuves minces, tenus à l’écart de tout le reste.'),
       tm:tmLede(),
