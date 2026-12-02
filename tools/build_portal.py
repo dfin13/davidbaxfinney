@@ -256,6 +256,81 @@ for o in D.get("figures", []) + D.get("profiles", []):
     elif not left and t.get("grade") == "likely":
         t["grade"] = "documented"
 
+# one person, one record: characters reached by several researchers or under several names are merged, and so are relatives
+def _nm(n):
+    n = unicodedata.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower()
+    n = re.sub(r"\(.*?\)|'[^']*'", " ", n)
+    n = re.sub(r"\b(sir|saint|st|lady|lord|dame|hon|rev|dr|col|gov|capt|captain|king|queen)\b\.?", " ", n)
+    return " ".join(re.sub(r"[^a-z ]", " ", n).split())
+def _yr(v):
+    m = re.match(r"\d{4}", str(v or ""))
+    return m.group(0) if m else ""
+_GR = {"documented": 3, "likely": 2, "possible": 1}
+def _same(a, b):
+    na, nb = _nm(a.get("name")), _nm(b.get("name"))
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+    ta, tb = na.split(), nb.split()
+    if ta[0] != tb[0]:
+        return False
+    ba, bb, da, db = _yr(a.get("b")), _yr(b.get("b")), _yr(a.get("d")), _yr(b.get("d"))
+    if ba and ba == bb and da and da == db:
+        return True
+    return bool(ba and ba == bb and (set(ta) <= set(tb) or set(tb) <= set(ta)))
+def _merge(keep, o):
+    for k, v in o.items():
+        if k == "fun":
+            have = {_nm(f.get("t", ""))[:60] for f in keep.get("fun") or []}
+            keep["fun"] = (keep.get("fun") or []) + [f for f in v or [] if _nm(f.get("t", ""))[:60] not in have]
+        elif k == "tie":
+            t0 = keep.get("tie")
+            if not t0 or _GR.get((v or {}).get("grade"), 0) > _GR.get(t0.get("grade"), 0) or (_GR.get((v or {}).get("grade"), 0) == _GR.get(t0.get("grade"), 0) and len(json.dumps(v)) > len(json.dumps(t0))):
+                keep["tie"] = v
+        elif k == "text":
+            if len(v or "") > len(keep.get("text") or ""):
+                keep["text"] = v
+        elif keep.get(k) in (None, "", []):
+            keep[k] = v
+def _dedupe(items):
+    out = []
+    for o in sorted(items, key=lambda o: (0 if o.get("ahn") else 1, o.get("ahn") or 0, -len(o.get("text") or ""))):
+        hit = next((k for k in out if _same(k, o)), None)
+        if hit:
+            if o.get("ahn") and not hit.get("ahn"):
+                hit["ahn"] = o["ahn"]
+            _merge(hit, o)
+        else:
+            out.append(o)
+    return out
+_n0 = len(D.get("figures", [])) + len(D.get("profiles", []))
+_prof = _dedupe(D.get("profiles", []))
+_pn = {_nm(p["name"]) for p in _prof}
+_figs = _dedupe([f for f in D.get("figures", [])])
+for f in list(_figs):  # a person with a profile keeps the profile; what the figure knew is folded into it
+    m = next((p for p in _prof if _same(p, f)), None)
+    if m:
+        _merge(m, f)
+        _figs.remove(f)
+D["profiles"], D["figures"] = _prof, _figs
+_k0 = len(D["kin"])
+_seen_k = {}
+_kin = []
+for k in D["kin"]:
+    nm = _nm(k["name"])
+    if "not known" in k["name"] or "not yet named" in k["name"] or not nm:
+        _kin.append(k)
+        continue
+    key = (nm, _yr(k.get("b")) or re.sub(r"\W+", " ", (k.get("rel") or "").lower()).strip())
+    if key in _seen_k:
+        _merge(_seen_k[key], k)
+        continue
+    _seen_k[key] = k
+    _kin.append(k)
+D["kin"] = _kin
+print("duplicates merged: characters", _n0 - len(D["figures"]) - len(D["profiles"]), "relatives", _k0 - len(D["kin"]))
+
 # "brother of X": X is the line person the record names. Some records set near to X's parent (where the star
 # hangs on the map), so the name decides, and near is used only when the name cannot be matched.
 def toks(s):
