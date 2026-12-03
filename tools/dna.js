@@ -1328,7 +1328,8 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
     const one=(o,M,title,extra)=>{if(!obj(o)||!obj(o.probabilities))return'';
       const ps=Object.entries(o.probabilities).filter(([k,v])=>num(v)&&v>0).map(([k,v])=>({k,label:M[k]?M[k][1]:k,v:v*100,hex:M[k]?M[k][0]:GREY})).sort((a,b)=>b.v-a.v);if(!ps.length)return'';
       const call=ps.find(p=>p.k.toLowerCase()===String(o.call||'').toLowerCase())||ps[0];
-      return`<div class="dna-pigc"${fa(o.confidence)}><p class="k">${esc(title)}</p><p class="a">${esc(T(`${call.label}, most likely`,`${call.label}, le plus probable`))}${dots(o.confidence)}</p>${segBar(ps,{name:title,minLabel:13})}${legend(ps,1)}${extra||''}</div>`};
+      const close=ps.length>1&&ps[0].v-ps[1].v<5;
+      return`<div class="dna-pigc"${fa(o.confidence)}><p class="k">${esc(title)}</p><p class="a">${esc(close?T(`${ps[0].label} or ${ps[1].label.toLowerCase()}: too close to call`,`${ps[0].label} ou ${ps[1].label.toLowerCase()} : trop proche pour trancher`):T(`${call.label}, most likely`,`${call.label}, le plus probable`))}${dots(o.confidence)}</p>${segBar(ps,{name:title,minLabel:13})}${legend(ps,1)}${extra||''}</div>`};
     const sh=obj(pg.hair)&&obj(pg.hair.shade)?Object.entries(pg.hair.shade).filter(([k,v])=>num(v)).sort((a,b)=>b[1]-a[1])[0]:null;
     const shade=sh?`<p class="dna-cap">${esc(/light/i.test(sh[0])?T(`A light shade is more likely (${pct(sh[1]*100)}).`,`Une nuance claire est plus probable (${pct(sh[1]*100)}).`):T(`A dark shade is more likely (${pct(sh[1]*100)}).`,`Une nuance foncée est plus probable (${pct(sh[1]*100)}).`))}</p>`:'';
     const cards=one(pg.eye,EYE,T('Eyes','Yeux'))+one(pg.hair,HAIR,T('Hair','Cheveux'),shade);if(!cards)return'';
@@ -1485,7 +1486,7 @@ ${srTable(T('Runs of homozygosity','Segments homozygotes'),[T('Chromosome','Chro
   function secDuo(du){
     const ck=obj(du.checks)||{},kin=obj(ck.kinship)||{},an=obj(du.ancestry)||{},m=obj(du.meta)||{};
     const half=(h,label)=>{const b=obj(h)||{},tot=Object.values(obj(b.broad)||{}).filter(num).reduce((x,y)=>x+y,0)||1;
-      const br=partsOf(Object.fromEntries(Object.entries(obj(b.broad)||{}).map(([k,v])=>[k,num(v)?v/tot*100:0])),()=>'').filter(p=>p.v>=.3);
+      const br=partsOf(Object.fromEntries(Object.entries(obj(b.broad)||{}).map(([k,v])=>[k,num(v)?v/tot*100:0])),()=>'').filter(p=>p.v>=2);
       const col=distinct(br.map(p=>p.label));br.forEach(p=>p.hex=col[p.label]);
       const fine=Object.entries(obj(b.fine)||{}).filter(([k,v])=>num(v)&&v>=2).sort((a,c)=>c[1]-a[1]).slice(0,5);
       return`<div class="dna-card"><h4>${esc(label)}</h4>${br.length?segBar(br,{thin:1,name:label})+legend(br,1):''}${fine.length?`<p class="sub">${esc(T('Closest groups: ','Groupes les plus proches : ')+fine.map(([k,v])=>k.replace(/\s*\(.*\)/,'')+' '+pct(v)).join(', '))}</p>`:''}</div>`};

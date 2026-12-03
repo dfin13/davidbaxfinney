@@ -36,7 +36,7 @@ def drop(x):
         if t in hidden:
             return None
         c = x.get("condition") or ""
-        if DOMINANT.search(c) and re.search(r"homozygous", str(x.get("status", "")), re.I):
+        if DOMINANT.search(c) and re.search(r"homozygous|two copies", str(x.get("status", "")) + " " + str(x.get("zygosity", "")), re.I):
             hidden.add(c)
             return None
         return {k: v for k, v in ((k, drop(v)) for k, v in x.items()) if v is not None or x[k] is None}
@@ -47,7 +47,17 @@ def drop(x):
     return x
 
 src = json.load(open(sys.argv[1]))
+for k in ("indel_probes",):  # ambiguous chip indel readings stay in the vault
+    (src.get("health") or {}).pop(k, None)
 judge(src)
 out = drop(src)
-json.dump(out, open(sys.argv[2], "w"), ensure_ascii=False)
+def clean(x):  # NaN and infinity are not JSON: the page could not read the file
+    if isinstance(x, float) and (x != x or x in (float("inf"), float("-inf"))):
+        return None
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [clean(v) for v in x]
+    return x
+json.dump(clean(out), open(sys.argv[2], "w"), ensure_ascii=False, allow_nan=False)
 print("left out:", "; ".join(sorted(hidden)) or "nothing")
