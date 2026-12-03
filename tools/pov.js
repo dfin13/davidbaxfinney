@@ -223,7 +223,19 @@ const POV=(()=>{
     const sh=fr()?RELF[t.shape]:t.shape,rest=fr()?relF(t.rest):t.rest;
     if(!fr())return cap(sh)+' of '+who+', '+rest;
     return cap(sh)+(/^le /.test(who)?' du '+who.slice(3):' de '+(/^(votre|vous|David|la |l')/.test(who)?who:"l'"+who))+', '+rest}
+  /* someone married into the family, or a parent of such a person, who is the viewer's own ancestor: the viewer's line runs
+     through a child whose record names them as a parent (Jean Poupinel de Valencé is Hugo's great-grandfather, not only
+     "husband of your great-grandmother") */
+  function inlawUp(k,seen){const me=self();if(me<0||!k||!k.rel)return 0;seen=seen||new Set();if(seen.has(k.name))return 0;seen.add(k.name);
+    const v=D.kin[me],ln=(v.ln&&v.ln.length?v.ln:[v.name]).map(n=>(D.kin.find(x=>x.name===n||x.name.startsWith(n+' '))||{name:n}));
+    const at=n=>{for(let i=ln.length-1;i>=0;i--){const c=ln[i].name;if(c===n||n.startsWith(c+' ')||c.startsWith(n+' '))return ln.length-1-i}return-1};
+    let m=k.rel.match(/^(?:first |second |third )?(?:husband|wife|widow|widower) of (.+?)(?:,|$)/i);
+    if(m){const d=at(m[1].trim());if(d>0){const ch=ln[ln.length-d];if(ch&&ch.rel&&ch.rel.includes(k.name))return d}return 0}
+    m=k.rel.match(/^(father|mother) of (.+?)(?:,|$)/i);
+    if(m){const y=m[2].trim();let d=at(y);if(d<=0){const yr=D.kin.find(x=>x.name===y);d=yr?inlawUp(yr,seen):0}return d>0?d+1:0}
+    return 0}
   const kinLine=k=>{if(!k)return'';const d=k.rel&&fr()?relF(k.rel):k.rel,mr=meRef(),me=mr?(nameOf(mr)||'').split(' ')[0]:'';
+    {const up=inlawUp(k);if(up){const sx=k.sx||(/^(husband|widower|father)/i.test(k.rel)?'m':/^(wife|widow|mother)/i.test(k.rel)?'f':'u');return your()+anc(up,sx)+(d?', '+d:'')}}
     const r=k.rel&&SPOUSE.test(k.rel)?'':kin(k);
     if(r)return d&&!(me&&new RegExp('\\b(of|de) '+me+'\\b').test(d))?r+', '+d:r;
     return k.rel&&tieLine(k,d)||d||''};
