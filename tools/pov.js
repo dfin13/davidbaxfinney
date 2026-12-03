@@ -236,6 +236,12 @@ const POV=(()=>{
     return 0}
   const kinLine=k=>{if(!k)return'';const d=k.rel&&fr()?relF(k.rel):k.rel,mr=meRef(),me=mr?(nameOf(mr)||'').split(' ')[0]:'';
     {const up=inlawUp(k);if(up){const sx=k.sx||(/^(husband|widower|father)/i.test(k.rel)?'m':/^(wife|widow|mother)/i.test(k.rel)?'f':'u');return your()+anc(up,sx)+(d?', '+d:'')}}
+    {const m=String(k.rel||'').match(/^(son|daughter|child) of (.+?)(?:,|$)/i);const me=self();
+      const onLine=me>=0&&(D.kin[me].ln||[D.kin[me].name]).some(n=>n===k.name||k.name.startsWith(n+' '));
+      if(m&&me>=0&&!onLine){const ps=m[2].split(/\s+and\s+/).map(x=>x.trim());let best=0;
+        for(const n of ps){const r=D.kin.find(x=>x.name===n);const up=r?inlawUp(r):0;if(up>best)best=up}
+        if(best>=2){const sx=k.sx||(/^son/i.test(m[1])?'m':/^daughter/i.test(m[1])?'f':'u'),g=best-1,base=sx==='f'?(fr()?'tante':'aunt'):sx==='m'?(fr()?'oncle':'uncle'):(fr()?'oncle ou tante':'uncle or aunt');
+          const w=g===1?base:g===2?(fr()?'grand-'+base:'great-'+base):(fr()?(g-1)+'× grand-'+base:(g-1)+'× great-'+base);return your()+w+(d?', '+d:'')}}}
     const r=k.rel&&SPOUSE.test(k.rel)?'':kin(k);
     if(r)return d&&!(me&&new RegExp('\\b(of|de) '+me+'\\b').test(d))?r+', '+d:r;
     return k.rel&&tieLine(k,d)||d||''};

@@ -93,6 +93,8 @@ def place_chain(t, hit):
         x = path[j]
         if "not yet named" in x.get("name", ""):
             return
+        if re.match(r"\s*((his|her|their) )?(husband|wife|spouse|second husband|second wife)\b", x.get("note") or "", re.I):
+            return  # a marriage step, not a child: the chain stops being a line of descent here
         if j == top + 1 and x["name"].strip().lower() == prev.strip().lower():
             UNPLACED.append((t["name"], "chain does not branch at the shared ancestor", x["name"]))
             return
@@ -163,6 +165,11 @@ for x in extras:
         else:
             p[c["field"]] = c["new"]
     PROOFS.extend(x.get("links", []) if x.get("kind") == "proof" else [])
+    for k in x.get("add", []) + x.get("kin", []):
+        same = [o for o in D["kin"] if o["name"].lower() == k["name"].lower()]  # one person reached by two routes
+        if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
+            continue
+        D["kin"].append(k)
     for t in x.get("ties", []):  # how a character is tied to the family: anchor ancestor, steps up and down, the named chain
         keep = {k: t[k] for k in ("kind", "anchor", "up", "down", "path", "spouse_of", "grade", "fame", "why", "weak") if t.get(k) is not None}
         hit = [o for o in D.get("figures", []) + D.get("profiles", []) if o.get("name", "").lower() == t["name"].lower()]
@@ -178,11 +185,6 @@ for x in extras:
         if not hit and t.get("text") and t.get("grade") in ("documented", "likely", "possible"):
             D.setdefault("figures", []).append({"name": t["name"], "b": t.get("b"), "d": t.get("d"), "link": "kin" if t.get("kind") != "ancestor" else "line",
                                                 "quarter": t.get("quarter"), "text": t["text"], "rank": t.get("rank"), "tie": keep, "near": t.get("anchor"), "fun": t.get("fun"), "sx": t.get("sx")})
-    for k in x.get("add", []) + x.get("kin", []):
-        same = [o for o in D["kin"] if o["name"].lower() == k["name"].lower()]  # one person reached by two routes
-        if any(not o.get("b") or not k.get("b") or o["b"] == k["b"] for o in same) or k["near"] not in seen:
-            continue
-        D["kin"].append(k)
 
 # pedigrees handed over by researchers: each entry names a child already in the tree and gives both parents with sources;
 # resolved in passes, so a parent added in one pass can be the child of the next
