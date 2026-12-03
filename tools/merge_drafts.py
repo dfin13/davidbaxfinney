@@ -59,6 +59,15 @@ for fp in sorted(glob.glob(os.path.join(E, "drafts/characters/fixes_pass*.json")
         fx[k].extend(one.get(k, []))
 json.dump({"made": "auto", "note": "Corrections from contradictions reviews after pass 1", **fx},
           open(os.path.join(E, "kin_fixes_pass2.json"), "w"), ensure_ascii=False, indent=1)
+tier = {"made": "auto", "note": "Families of the contacts David invites (drafts/living/kin_tier2_*.json)", "add": [], "patch": {}, "ties": []}
+for fp in sorted(glob.glob(os.path.join(E, "drafts/living/kin_tier2_*.json"))):
+    one = load(fp)
+    seen_n = {a["name"] for a in tier["add"]}
+    tier["add"] += [a for a in one.get("add", []) if isinstance(a, dict) and a.get("name") and a["name"] not in seen_n]
+    for n, f in (one.get("patch") or {}).items():
+        tier["patch"].setdefault(n, {}).update(f)
+    tier["ties"] += [t for t in one.get("ties", []) if isinstance(t, dict)]
+json.dump(tier, open(os.path.join(E, "kin_tier2.json"), "w"), ensure_ascii=False, indent=1)
 out = [t for _, t in ties.values()]
 json.dump({"made": "auto", "note": "Chains from the line, hub and gateway researchers", "ties": out}, open(os.path.join(E, "kin_ties_more.json"), "w"), ensure_ascii=False, indent=1)
 json.dump({"made": "auto", "kind": "proof", "links": list(proofs.values())}, open(os.path.join(E, "kin_proofs.json"), "w"), ensure_ascii=False, indent=1)
