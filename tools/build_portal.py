@@ -472,7 +472,15 @@ sub("[7,'Fondaumière']", "[7,'Juppin de Fondaumière']", 2)
 sub("7:'Fondaumière'}", "7:'Juppin de Fondaumière'}")
 sub("\nshow(location.hash.slice(1)||'net',false);", "\nshow(location.hash.slice(1)||'net',false);POV.start();")
 i = h.rindex("</script>")  # the other styles load after the main page script
-h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "livemap.js", "story.js", "oldmap.js", "tree.js", "everyone.js", "timeline.js", "welcome.js", "dna.js", "i18n.js")) + h[i:]
+h = h[:i] + "".join(open(HERE + "/" + f, encoding="utf-8").read() for f in ("tabs.js", "styles.js", "share.js", "sharecard.js", "livemap.js", "story.js", "oldmap.js", "tree.js", "everyone.js", "timeline.js", "welcome.js", "dna.js", "roots.js", "i18n.js")) + h[i:]
+# the "Where we come from" map: region outlines (tools/origins_geo.py) and, when present, the reference-panel painting summary
+_og = os.path.join(os.path.dirname(os.path.abspath(src)), "origins_geo.json")
+if os.path.exists(_og):
+    _gj = open(_og, encoding="utf-8").read().replace("</", "<\\/")
+    _df = os.path.join(os.path.dirname(os.path.abspath(src)), "dna_fine.json")
+    _dj = open(_df, encoding="utf-8").read().replace("</", "<\\/") if os.path.exists(_df) else "{}"
+    i = h.rindex("</script>")
+    h = h[:i] + "\nwindow.FP_OGEO=" + _gj + ";window.FP_DNAFINE=" + _dj + ";\n" + h[i:]
 sub("const LAND=", "const LAND=window.FP_LAND=")  # the Old Map style draws the same coastlines
 sub("<title>Bax Finney Lineage</title>", "<title>Family: Explained</title>")
 sub('<div class="brand">Bax de Savignac <span>&amp;</span> Finney</div>', '<div class="brand">Family<i class="fp-colon"></i> Explained</div>')

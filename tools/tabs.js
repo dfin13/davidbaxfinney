@@ -5,10 +5,10 @@
    Needs show, $, el from the page; FPViews.* are filled in by tree.js, timeline.js, oldmap.js. */
 const FPViews={};
 ;(()=>{
-  const GROUPS={net:[['net','Map'],['tree','Family tree'],['all','Whole family']],globe:[['globe','Voyages'],['places','Places']],
+  const GROUPS={net:[['net','Map'],['tree','Family tree'],['all','Whole family'],['roots','Where we come from']],globe:[['globe','Voyages'],['places','Places']],
     stories:[['stories','Stories'],['people','Characters'],['origins','Origins'],['timeline','Timeline'],['read','One at a time']]};
-  const EXTRA={tree:{head:'net',el:'ftree'},all:{head:'net',el:'fall'},timeline:{head:'stories',el:'ftime'},chart:{head:'globe',el:'chart'},dna:{head:'dna',el:'fdna'}}; /* views this file adds; the DNA tab is dna.js */
-  const FR={'Map':'Carte','Family tree':'Arbre','Whole family':'Toute la famille','Voyages':'Voyages','Places':'Lieux','Stories':'Histoires','Characters':'Personnages','Origins':'Origines','Timeline':'Chronologie','One at a time':'Une à une'};
+  const EXTRA={tree:{head:'net',el:'ftree'},all:{head:'net',el:'fall'},timeline:{head:'stories',el:'ftime'},chart:{head:'globe',el:'chart'},dna:{head:'dna',el:'fdna'},roots:{head:'net',el:'froots'}}; /* views this file adds; the DNA tab is dna.js */
+  const FR={'Map':'Carte','Family tree':'Arbre','Whole family':'Toute la famille','Where we come from':'Nos origines','Voyages':'Voyages','Places':'Lieux','Stories':'Histoires','Characters':'Personnages','Origins':'Origines','Timeline':'Chronologie','One at a time':'Une à une'};
   const headOf={};Object.keys(GROUPS).forEach(h=>GROUPS[h].forEach(([v])=>headOf[v]=h));
   Object.keys(headOf).forEach(v=>{if(!GROUPS[v]){const t=$('t-'+v);if(t)t.hidden=true}});
   /* Two separate choices. Theme (night or day) is for the whole site. Map style (the star map or globe, or the
@@ -63,7 +63,7 @@ html[data-theme="day"] .fp-acct .fp-av{color:#14233B}
 .subtabs .sw button{border:0;border-radius:0;padding:5px 12px}.subtabs .sw .sh{display:none}@media(max-width:600px){.subtabs .sw .lg{display:none}.subtabs .sw .sh{display:inline}}.subtabs .sw button[aria-pressed=true]{background:var(--fg);color:var(--ink);border:0}
 /* the added views sit inside the page, under the same header, not over it */
 .main{position:relative}
-.main>#ftree,.main>#fall,.main>#ftime,.main>#chart,.main>#fdna{position:absolute!important;inset:0!important;z-index:15!important}
+.main>#ftree,.main>#fall,.main>#ftime,.main>#chart,.main>#fdna,.main>#froots{position:absolute!important;inset:0!important;z-index:15!important}
 #ftree header h1,#ftree .ft-menu,#ftime header h1,#ftime .tl-menu,#chart .ch-menu,#ch-title,#ftree .fp-acct,#ftime .fp-acct,#chart .fp-acct{display:none!important}`;
   document.head.appendChild(st);
   const bar=document.querySelector('header.bar'),main=document.querySelector('.main');bar.parentNode.insertBefore(sub,bar.nextSibling);
